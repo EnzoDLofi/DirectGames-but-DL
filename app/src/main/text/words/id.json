@@ -253,6 +253,8 @@
 "Dead zone to skip": "Zona mati yang dilewati",
 "Reverse gyro up and down": "Balik giroskop atas dan bawah",
 "Fit gyro to this game": "Sesuaikan giroskop dengan game ini",
+"The app is watching how this game turns. Please do not touch anything.": "Aplikasi sedang mengamati cara game ini berputar. Jangan sentuh apa pun.",
+"The app could not see it by itself. Please help it:": "Aplikasi tidak bisa melihatnya sendiri. Mohon bantu:",
 "Gyro smoothing": "Penghalusan giroskop",
 "Strong": "Kuat",
 "Stand where you can look all the way round. The view will turn by itself.": "Berdirilah di tempat Anda bisa melihat ke segala arah. Pandangan akan berputar sendiri.",

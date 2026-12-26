@@ -253,6 +253,8 @@
 "Dead zone to skip": "略過的死區",
 "Reverse gyro up and down": "陀螺儀上下反轉",
 "Fit gyro to this game": "讓陀螺儀配合此遊戲",
+"The app is watching how this game turns. Please do not touch anything.": "應用程式正在觀察此遊戲如何轉動。請不要觸碰任何東西。",
+"The app could not see it by itself. Please help it:": "應用程式無法自行判斷。請協助:",
 "Gyro smoothing": "陀螺儀平滑",
 "Strong": "強",
 "Stand where you can look all the way round. The view will turn by itself.": "請站在可以環顧四周的地方。視角會自動轉動。",

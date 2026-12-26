@@ -377,7 +377,8 @@ class CoreTest {
                     com.directgames.play.Tuner.Step.FULL, com.directgames.play.Tuner.Step.HALF -> angle - mark > 30
                     else -> angle - mark >= 360
                 }
-                if (press) t.press(now)
+                // Asked again, the player waits for the view to start once more.
+                if (press) { t.press(now); seen = 0 }
                 now += 8
             }
             assertEquals(com.directgames.play.Tuner.Step.DONE, t.step)

@@ -253,6 +253,8 @@
 "Dead zone to skip": "Мъртва зона за прескачане",
 "Reverse gyro up and down": "Обръщане на жироскопа нагоре и надолу",
 "Fit gyro to this game": "Настройване на жироскопа за играта",
+"The app is watching how this game turns. Please do not touch anything.": "Приложението наблюдава как се върти тази игра. Моля, не докосвайте нищо.",
+"The app could not see it by itself. Please help it:": "Приложението не успя да го види само. Моля, помогнете му:",
 "Gyro smoothing": "Изглаждане на жироскопа",
 "Strong": "Силно",
 "Stand where you can look all the way round. The view will turn by itself.": "Застанете там, където можете да се огледате наоколо. Изгледът ще се завърти сам.",

@@ -22,6 +22,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -600,6 +601,9 @@ class GameActivity : ComponentActivity() {
     /** The game is being measured for aiming with the phone (Gyro.kt). */
     var tuner by mutableStateOf<Tuner?>(null); private set
     var tunerStep by mutableStateOf(Tuner.Step.READY); private set
+    /** How far the app has come by itself, 0 to 1. */
+    var tunerPart by mutableFloatStateOf(0f); private set
+    private var watchedFrom = 0L
     private var tunerAt = 0L
 
     fun measureGyro() {
@@ -607,6 +611,7 @@ class GameActivity : ComponentActivity() {
         pads?.release(); buttons.release()
         tunerStep = Tuner.Step.READY
         tuner = Tuner(Handling.now.gyro == "mouse")
+        tunerPart = 0f
         showButtons()
         tunerAt = 0L
         ui.post(measuring)
@@ -618,23 +623,53 @@ class GameActivity : ComponentActivity() {
             val t = tuner ?: return
             val now = android.os.SystemClock.uptimeMillis()
             if (away || paused || ending || leaving) { stopMeasuring(); return }
-            val x = t.drive(now)
+            val watch = tunerStep == Tuner.Step.WATCH
+            val x = if (watch) watched(now) else t.drive(now)
+            if (tuner == null) return
             if (Handling.now.gyro == "mouse") {
                 if (tunerAt > 0) owed += x * Tuner.PACE * (now - tunerAt) / 1000f
                 val n = owed.toInt(); owed -= n
                 if (n != 0) Screen.pointer(Screen.MOVE, n.toFloat(), 0f, 0)
-                pads?.force(if (t.running) 0f else null)
-            } else pads?.force(if (t.running) x else null)
+                pads?.force(if (watch || t.running) 0f else null)
+            } else pads?.force(if (watch || t.running) x else null)
             tunerAt = now
-            tunerStep = t.step
+            if (tunerStep != Tuner.Step.WATCH && tunerStep != Tuner.Step.DONE) tunerStep = t.step
             ui.postDelayed(this, 8)
         }
     }
 
+    /** What the app sees in the pictures; when that is not enough, the player is asked. */
+    private fun watched(now: Long): Float {
+        val v = FloatArray(8)
+        Screen.turning(v)
+        tunerPart = v[1]
+        val how = Handling.now
+        if (v[2] == 1f) {
+            if (how.gyro == "mouse") how.gyroSteps = (Tuner.PACE / v[4] * 100).roundToInt().coerceAtLeast(1)
+            else { how.gyroSkip = (v[3] * 100).roundToInt(); how.gyroTop = v[4].roundToInt().coerceAtLeast(1); how.gyroCurve = (v[5] * 100).roundToInt() }
+            endWatching()
+            tunerStep = Tuner.Step.DONE
+            return 0f
+        }
+        // An HDR game's pictures do not come by.
+        if (v[2] > 1f || v[7] == 0f && now - watchedFrom > 3000) { endWatching(); tuner?.press(now); tunerStep = tuner?.step ?: Tuner.Step.FAILED; return 0f }
+        return v[0]
+    }
+
+    private fun endWatching() { Screen.turner(0); game?.let(::applyLook) }
+
     /** A, or a touch anywhere. */
     fun markGyro() {
         val t = tuner ?: return
-        if (t.step == Tuner.Step.DONE || t.step == Tuner.Step.FAILED) { stopMeasuring(); return }
+        if (tunerStep == Tuner.Step.DONE || tunerStep == Tuner.Step.FAILED) { stopMeasuring(); return }
+        if (tunerStep == Tuner.Step.WATCH) return
+        if (tunerStep == Tuner.Step.READY) {
+            Screen.turner(if (Handling.now.gyro == "mouse") 2 else 1)
+            game?.let(::applyLook)
+            watchedFrom = android.os.SystemClock.uptimeMillis()
+            tunerStep = Tuner.Step.WATCH
+            return
+        }
         t.press(android.os.SystemClock.uptimeMillis())
         tunerStep = t.step
         if (t.step != Tuner.Step.DONE) return
@@ -644,7 +679,7 @@ class GameActivity : ComponentActivity() {
         pads?.force(null)
     }
 
-    fun stopMeasuring() { pads?.force(null); tuner = null; showButtons(); view.requestFocus() }
+    fun stopMeasuring() { if (tunerStep == Tuner.Step.WATCH) endWatching(); pads?.force(null); tuner = null; showButtons(); view.requestFocus() }
 
     fun editLayout() {
         menu = false

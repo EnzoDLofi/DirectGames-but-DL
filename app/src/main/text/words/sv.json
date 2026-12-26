@@ -253,6 +253,8 @@
 "Dead zone to skip": "Dödzon att hoppa över",
 "Reverse gyro up and down": "Vänd gyroskopet upp och ner",
 "Fit gyro to this game": "Anpassa gyroskopet till spelet",
+"The app is watching how this game turns. Please do not touch anything.": "Appen ser hur spelet vrider sig. Rör ingenting.",
+"The app could not see it by itself. Please help it:": "Appen kunde inte se det själv. Hjälp den:",
 "Gyro smoothing": "Utjämning av gyroskop",
 "Strong": "Stark",
 "Stand where you can look all the way round. The view will turn by itself.": "Stå där du kan se dig om helt runt. Vyn vrider sig av sig själv.",

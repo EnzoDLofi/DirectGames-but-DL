@@ -253,6 +253,8 @@
 "Dead zone to skip": "Zonă moartă de sărit",
 "Reverse gyro up and down": "Inversează giroscopul sus și jos",
 "Fit gyro to this game": "Potrivește giroscopul cu acest joc",
+"The app is watching how this game turns. Please do not touch anything.": "Aplicația urmărește cum se rotește acest joc. Nu atinge nimic.",
+"The app could not see it by itself. Please help it:": "Aplicația nu a putut vedea singură. Ajut-o:",
 "Gyro smoothing": "Netezirea giroscopului",
 "Strong": "Puternică",
 "Stand where you can look all the way round. The view will turn by itself.": "Stai acolo unde poți privi de jur împrejur. Imaginea se va roti singură.",

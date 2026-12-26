@@ -253,6 +253,8 @@
 "Dead zone to skip": "Zona morta a saltar",
 "Reverse gyro up and down": "Inverter giroscópio para cima e para baixo",
 "Fit gyro to this game": "Ajustar o giroscópio a este jogo",
+"The app is watching how this game turns. Please do not touch anything.": "A aplicação está a observar como este jogo roda. Não toque em nada.",
+"The app could not see it by itself. Please help it:": "A aplicação não conseguiu ver sozinha. Ajude-a:",
 "Gyro smoothing": "Suavização do giroscópio",
 "Strong": "Forte",
 "Stand where you can look all the way round. The view will turn by itself.": "Coloque-se onde possa olhar em toda a volta. A vista irá rodar sozinha.",

@@ -82,7 +82,7 @@ fun GameOverlay(a: GameActivity) = AppTheme {
                 }
             }
         }
-        a.tuner?.let { TunerPanel(a.tunerStep, a::markGyro, a::stopMeasuring) }
+        a.tuner?.let { TunerPanel(a.tunerStep, a.tunerPart, a::markGyro, a::stopMeasuring) }
         a.editor?.let { e -> DisposableEffect(Unit) { a.menuInFront(true); onDispose { a.menuInFront(false) } }; EditorPanel(e) }
         if (a.paused) {
             DisposableEffect(Unit) { a.menuInFront(true); onDispose { a.menuInFront(false) } }

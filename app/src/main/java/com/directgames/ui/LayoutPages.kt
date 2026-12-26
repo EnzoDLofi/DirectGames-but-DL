@@ -82,19 +82,23 @@ private fun times(n: Int) = (if (n % 100 == 0) "${n / 100}" else "${n / 100f}") 
 
 /** Finding out how a game turns the view: what to do now, over the game. A touch anywhere counts like A. */
 @Composable
-fun TunerPanel(step: Tuner.Step, onPress: () -> Unit, onStop: () -> Unit) {
+fun TunerPanel(step: Tuner.Step, part: Float, onPress: () -> Unit, onStop: () -> Unit) {
     val touch = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(Modifier.fillMaxSize().clickable(touch, null) { onPress() }) {
         Column(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 24.dp).widthIn(max = 560.dp).background(Color(0xE6121828), RoundedCornerShape(24.dp)).padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(Words.of(when (step) {
                 Tuner.Step.READY -> "Stand where you can look all the way round. The view will turn by itself."
+                Tuner.Step.WATCH -> "The app is watching how this game turns. Please do not touch anything."
                 Tuner.Step.START, Tuner.Step.AGAIN -> "Press A as soon as the view starts to turn"
                 Tuner.Step.FULL, Tuner.Step.HALF -> "Press A when something easy to recognise is in the middle"
                 Tuner.Step.FULL_ROUND, Tuner.Step.HALF_ROUND -> "Press A when it is in the middle again"
                 Tuner.Step.DONE -> "Done. The gyro now fits this game."
                 Tuner.Step.FAILED -> "The view did not turn. Try again where you can look around."
             }), color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            if (step == Tuner.Step.WATCH) LinearProgressIndicator({ part }, Modifier.width(240.dp).height(6.dp), gapSize = 0.dp, drawStopIndicator = {})
+            // Asked only where the pictures did not say it.
+            if (step == Tuner.Step.START) Text(Words.of("The app could not see it by itself. Please help it:"), color = Color.White, style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (step == Tuner.Step.READY || step == Tuner.Step.DONE || step == Tuner.Step.FAILED) PillButton(if (step == Tuner.Step.READY) "Start" else "Done", main = true) { onPress() }
                 if (step != Tuner.Step.DONE && step != Tuner.Step.FAILED) PillButton("Cancel") { onStop() }

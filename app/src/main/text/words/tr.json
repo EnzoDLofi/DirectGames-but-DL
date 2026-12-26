@@ -253,6 +253,8 @@
 "Dead zone to skip": "Atlanacak ölü bölge",
 "Reverse gyro up and down": "Jiroskopu yukarı ve aşağı ters çevir",
 "Fit gyro to this game": "Jiroskopu bu oyuna uydur",
+"The app is watching how this game turns. Please do not touch anything.": "Uygulama bu oyunun nasıl döndüğünü izliyor. Lütfen hiçbir şeye dokunmayın.",
+"The app could not see it by itself. Please help it:": "Uygulama bunu kendisi göremedi. Lütfen yardım edin:",
 "Gyro smoothing": "Jiroskop yumuşatma",
 "Strong": "Güçlü",
 "Stand where you can look all the way round. The view will turn by itself.": "Çepeçevre bakabileceğiniz bir yerde durun. Görüş kendiliğinden dönecek.",

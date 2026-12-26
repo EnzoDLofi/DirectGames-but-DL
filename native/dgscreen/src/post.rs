@@ -7,6 +7,7 @@
 //! exists and frames go to the display untouched.
 
 use crate::ndk::{log, Buffer};
+use crate::turn;
 use ash::vk;
 use bwl_framegen::{Consumer, FrameGen, RunInput, VsyncSlot, VsyncTimeline};
 use bwl_fx::{EffectsChain, EffectsControl, FxDevice, FxInput, FxOrder};
@@ -137,7 +138,11 @@ struct Slot {
     waits: Vec<vk::Semaphore>,
     scene: Option<(vk::Image, vk::DeviceMemory, (u32, u32))>,
     used: bool,
+    small: Option<Tiny>,
 }
+
+/// A small copy of a picture that the processor can read, made in two steps so that nothing is skipped.
+struct Tiny { half: (vk::Image, vk::DeviceMemory), image: (vk::Image, vk::DeviceMemory), buffer: vk::Buffer, memory: vk::DeviceMemory, at: *const u8, made: u64 }
 
 struct Gpu {
     _entry: ash::Entry,
@@ -245,6 +250,7 @@ impl Gpu {
                 waits: Vec::new(),
                 scene: None,
                 used: false,
+                small: None,
             });
         }
         bwl_fx::set_log_sink(|_, m| log(m));
@@ -361,11 +367,68 @@ impl Gpu {
         Ok(s)
     }
 
+    unsafe fn tiny(&self) -> Result<Tiny, String> {
+        let half = self.plain_image(turn::W as u32 * 2, turn::H as u32 * 2)?;
+        let image = self.plain_image(turn::W as u32, turn::H as u32)?;
+        let size = (turn::W * turn::H * 4) as u64;
+        let buffer = self.dev.create_buffer(&vk::BufferCreateInfo::default().size(size).usage(vk::BufferUsageFlags::TRANSFER_DST), None).map_err(e("buffer"))?;
+        let need = self.dev.get_buffer_memory_requirements(buffer);
+        use vk::MemoryPropertyFlags as M;
+        let find = |want: M| self.memory.memory_types_as_slice().iter().enumerate().position(|(i, t)| need.memory_type_bits & 1 << i != 0 && t.property_flags.contains(want));
+        let kind = find(M::HOST_VISIBLE | M::HOST_COHERENT | M::HOST_CACHED).or_else(|| find(M::HOST_VISIBLE | M::HOST_COHERENT)).ok_or("no memory to read")? as u32;
+        let memory = self.dev.allocate_memory(&vk::MemoryAllocateInfo::default().allocation_size(need.size).memory_type_index(kind), None).map_err(e("memory"))?;
+        self.dev.bind_buffer_memory(buffer, memory, 0).map_err(e("bind"))?;
+        let at = self.dev.map_memory(memory, 0, size, vk::MemoryMapFlags::empty()).map_err(e("map"))? as *const u8;
+        Ok(Tiny { half, image, buffer, memory, at, made: 0 })
+    }
+
+    unsafe fn drop_tiny(&self, t: Tiny) {
+        for (image, memory) in [t.half, t.image] { self.dev.destroy_image(image, None); self.dev.free_memory(memory, None); }
+        self.dev.destroy_buffer(t.buffer, None);
+        self.dev.free_memory(t.memory, None);
+    }
+
+    /// The small copy of `scene` for turn.rs; it is read when this slot comes round again.
+    unsafe fn copy_small(&mut self, k: usize, scene: vk::Image, size: (u32, u32), when: u64) -> Result<(), String> {
+        if self.slots[k].small.is_none() { self.slots[k].small = Some(self.tiny()?); }
+        let cmd = self.slots[k].cmd;
+        let t = self.slots[k].small.as_mut().ok_or("no copy")?;
+        t.made = when;
+        let (half, image, buffer) = (t.half.0, t.image.0, t.buffer);
+        let (w, h) = (turn::W as u32, turn::H as u32);
+        use vk::{AccessFlags as A, ImageLayout as L};
+        const NONE: u32 = vk::QUEUE_FAMILY_IGNORED;
+        self.barrier(cmd, half, (L::UNDEFINED, A::empty(), NONE), (L::TRANSFER_DST_OPTIMAL, A::TRANSFER_WRITE, NONE));
+        self.barrier(cmd, image, (L::UNDEFINED, A::empty(), NONE), (L::TRANSFER_DST_OPTIMAL, A::TRANSFER_WRITE, NONE));
+        self.blit(cmd, scene, L::GENERAL, size, half, (w * 2, h * 2), vk::Filter::LINEAR);
+        self.barrier(cmd, half, (L::TRANSFER_DST_OPTIMAL, A::TRANSFER_WRITE, NONE), (L::TRANSFER_SRC_OPTIMAL, A::TRANSFER_READ, NONE));
+        self.blit(cmd, half, L::TRANSFER_SRC_OPTIMAL, (w * 2, h * 2), image, (w, h), vk::Filter::LINEAR);
+        self.barrier(cmd, image, (L::TRANSFER_DST_OPTIMAL, A::TRANSFER_WRITE, NONE), (L::TRANSFER_SRC_OPTIMAL, A::TRANSFER_READ, NONE));
+        let region = vk::BufferImageCopy::default().image_subresource(LAYER).image_extent(vk::Extent3D { width: w, height: h, depth: 1 });
+        self.dev.cmd_copy_image_to_buffer(cmd, image, L::TRANSFER_SRC_OPTIMAL, buffer, &[region]);
+        let b = vk::BufferMemoryBarrier::default().buffer(buffer).size(vk::WHOLE_SIZE).src_access_mask(A::TRANSFER_WRITE).dst_access_mask(A::HOST_READ).src_queue_family_index(NONE).dst_queue_family_index(NONE);
+        self.dev.cmd_pipeline_barrier(cmd, vk::PipelineStageFlags::TRANSFER, vk::PipelineStageFlags::HOST, vk::DependencyFlags::empty(), &[], &[b], &[]);
+        Ok(())
+    }
+
+    /// The chip has finished this slot's last frame.
+    unsafe fn read_small(&mut self, k: usize) {
+        let Some(t) = self.slots[k].small.as_mut().filter(|t| t.made > 0) else { return };
+        let when = std::mem::take(&mut t.made);
+        let mut watch = turn::WATCH.lock().unwrap();
+        let Some(w) = watch.as_mut().filter(|w| w.done.is_none()) else { return };
+        let all = std::slice::from_raw_parts(t.at, turn::W * turn::H * 4);
+        w.see(turn::Small { at: when, px: all.chunks_exact(4).map(|p| ((p[0] as u32 * 77 + p[1] as u32 * 150 + p[2] as u32 * 29) >> 8) as u8).collect() });
+        if let Some(d) = &w.done { log(&format!("how the game turns: {d:?} after {} pictures; stick and speed: {:?}", w.pictures, w.points)); }
+    }
+
     unsafe fn frame(&mut self, job: Job) -> Result<Made, String> {
+        let came = now();
         let k = self.serial as usize % SLOTS;
         if self.slots[k].used {
             self.dev.wait_for_fences(&[self.slots[k].done], true, 1_000_000_000).map_err(e("the chip is stuck"))?;
             self.slots[k].used = false;
+            self.read_small(k);
         }
         self.serial += 1;
         self.fx.begin_frame(self.serial, self.serial.saturating_sub(SLOTS as u64));
@@ -413,6 +476,10 @@ impl Gpu {
         self.blit(cmd, game, L::TRANSFER_SRC_OPTIMAL, size, scene, size, vk::Filter::NEAREST);
         self.barrier(cmd, game, (L::TRANSFER_SRC_OPTIMAL, A::TRANSFER_READ, self.family), (L::GENERAL, A::empty(), self.foreign));
         self.barrier(cmd, scene, (L::TRANSFER_DST_OPTIMAL, A::TRANSFER_WRITE, NONE), (L::GENERAL, A::MEMORY_READ, NONE));
+
+        if turn::watching() {
+            if let Err(x) = self.copy_small(k, scene, size, came) { log(&format!("no small copy: {x}")); }
+        } else if let Some(t) = self.slots[k].small.take() { self.drop_tiny(t); }
 
         // Pictures in between, then the frame itself.
         let mut list: Vec<(vk::Image, u64)> = Vec::new();
@@ -478,8 +545,9 @@ impl Drop for Gpu {
             ManuallyDrop::drop(&mut self.fg);
             ManuallyDrop::drop(&mut self.fx);
             for i in self.games.drain().map(|(_, i)| i).chain(self.outs.drain(..).map(|o| o.image)).collect::<Vec<_>>() { self.destroy(i); }
-            for s in self.slots.drain(..) {
+            for s in std::mem::take(&mut self.slots) {
                 if let Some((image, memory, _)) = s.scene { self.dev.destroy_image(image, None); self.dev.free_memory(memory, None); }
+                if let Some(t) = s.small { self.drop_tiny(t); }
                 for x in s.waits.into_iter().chain([s.finished]) { self.dev.destroy_semaphore(x, None); }
                 self.dev.destroy_fence(s.done, None);
             }
@@ -555,7 +623,7 @@ impl Look {
         f::set_lsfg_model(self.model, 0);
         let on = self.made != 0 && (self.made != 1 || shaders.is_some());
         f::set_armed(on, self.times);
-        on || self.scaling == PIXELS || c.snapshot().active()
+        on || self.scaling == PIXELS || c.snapshot().active() || turn::watching()
     }
 }
 

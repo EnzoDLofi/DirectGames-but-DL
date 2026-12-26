@@ -253,6 +253,8 @@
 "Dead zone to skip": "Dødsone som hoppes over",
 "Reverse gyro up and down": "Snu gyroskop opp og ned",
 "Fit gyro to this game": "Tilpass gyroskop til dette spillet",
+"The app is watching how this game turns. Please do not touch anything.": "Appen følger med på hvordan spillet snur. Ikke rør noe.",
+"The app could not see it by itself. Please help it:": "Appen klarte ikke å se det selv. Hjelp den:",
 "Gyro smoothing": "Utjevning av gyroskop",
 "Strong": "Kraftig",
 "Stand where you can look all the way round. The view will turn by itself.": "Still deg der du kan se hele veien rundt. Synsfeltet snur av seg selv.",

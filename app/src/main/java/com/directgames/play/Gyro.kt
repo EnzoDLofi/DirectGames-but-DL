@@ -156,7 +156,8 @@ class AimButton {
  * starts and when it has gone all the way round. Times are in milliseconds; no Android in here.
  */
 class Tuner(private val mouse: Boolean) {
-    enum class Step { READY, START, AGAIN, FULL, FULL_ROUND, HALF, HALF_ROUND, DONE, FAILED }
+    /** WATCH: the app finds it out by itself from the pictures (native/dgscreen/src/turn.rs); this class is for games where it cannot. */
+    enum class Step { READY, WATCH, START, AGAIN, FULL, FULL_ROUND, HALF, HALF_ROUND, DONE, FAILED }
     var step = Step.READY; private set
     /** The part of the stick's way that does nothing, degrees a second all the way, the curve; for a mouse the steps for a degree. */
     var dead = 0f; private set
@@ -169,7 +170,7 @@ class Tuner(private val mouse: Boolean) {
     private var mark = 0L
     private var half = 0f
 
-    val running get() = step != Step.READY && step != Step.DONE && step != Step.FAILED
+    val running get() = step != Step.READY && step != Step.WATCH && step != Step.DONE && step != Step.FAILED
 
     private fun go(s: Step, now: Long) { step = s; since = now }
 
@@ -193,7 +194,8 @@ class Tuner(private val mouse: Boolean) {
             Step.READY -> go(if (mouse) Step.FULL else Step.START, now)
             // A quarter of a second goes by between seeing and pressing.
             Step.START -> { first = x - 0.04f * 0.25f; go(Step.AGAIN, now) }
-            Step.AGAIN -> { first = (x - 0.02f * 0.25f).coerceAtLeast(0f); go(Step.FULL, now) }
+            // It moved already when it began again: the true start lies lower.
+            Step.AGAIN -> if (now - since < REST + 900 && first > 0.05f) { first -= 0.06f; go(Step.AGAIN, now) } else { first = (x - 0.02f * 0.25f).coerceAtLeast(0f); go(Step.FULL, now) }
             Step.FULL -> { mark = now; go(Step.FULL_ROUND, now) }
             Step.FULL_ROUND -> {
                 val round = (now - mark) / 1000f

@@ -253,6 +253,8 @@
 "Dead zone to skip": "المنطقة الميتة المتخطاة",
 "Reverse gyro up and down": "عكس الجيروسكوب لأعلى ولأسفل",
 "Fit gyro to this game": "ضبط الجيروسكوب لهذه اللعبة",
+"The app is watching how this game turns. Please do not touch anything.": "يراقب التطبيق كيف تدور هذه اللعبة. الرجاء عدم لمس أي شيء.",
+"The app could not see it by itself. Please help it:": "لم يتمكن التطبيق من رؤية ذلك بنفسه. ساعده من فضلك:",
 "Gyro smoothing": "تنعيم الجيروسكوب",
 "Strong": "قوي",
 "Stand where you can look all the way round. The view will turn by itself.": "قف حيث يمكنك النظر في كل الاتجاهات. ستدور الرؤية من تلقاء نفسها.",

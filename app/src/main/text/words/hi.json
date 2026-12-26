@@ -253,6 +253,8 @@
 "Dead zone to skip": "छोड़ा जाने वाला डेड ज़ोन",
 "Reverse gyro up and down": "जाइरो ऊपर-नीचे उलटें",
 "Fit gyro to this game": "जाइरो को इस गेम के अनुसार ढालें",
+"The app is watching how this game turns. Please do not touch anything.": "ऐप देख रहा है कि यह गेम कैसे घूमता है। कृपया कुछ न छुएँ।",
+"The app could not see it by itself. Please help it:": "ऐप इसे खुद नहीं देख पाया। कृपया मदद करें:",
 "Gyro smoothing": "जाइरो स्मूदिंग",
 "Strong": "तेज़",
 "Stand where you can look all the way round. The view will turn by itself.": "ऐसी जगह खड़े हों जहाँ चारों ओर देख सकें। दृश्य अपने आप घूमेगा।",

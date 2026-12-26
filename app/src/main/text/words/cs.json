@@ -253,6 +253,8 @@
 "Dead zone to skip": "Přeskočit mrtvou zónu",
 "Reverse gyro up and down": "Obrátit gyroskop nahoru a dolů",
 "Fit gyro to this game": "Přizpůsobit gyroskop této hře",
+"The app is watching how this game turns. Please do not touch anything.": "Aplikace sleduje, jak se tato hra otáčí. Ničeho se prosím nedotýkejte.",
+"The app could not see it by itself. Please help it:": "Aplikace to sama nepoznala. Pomozte jí prosím:",
 "Gyro smoothing": "Vyhlazení gyroskopu",
 "Strong": "Silné",
 "Stand where you can look all the way round. The view will turn by itself.": "Postavte se tam, kde se můžete rozhlédnout dokola. Pohled se bude otáčet sám.",

@@ -253,6 +253,8 @@
 "Dead zone to skip": "Átugrott holtzóna",
 "Reverse gyro up and down": "Giroszkóp fel-le megfordítása",
 "Fit gyro to this game": "Giroszkóp igazítása ehhez a játékhoz",
+"The app is watching how this game turns. Please do not touch anything.": "Az alkalmazás figyeli, hogyan fordul ez a játék. Kérjük, ne érj semmihez.",
+"The app could not see it by itself. Please help it:": "Az alkalmazás magától nem látta. Segíts neki:",
 "Gyro smoothing": "Giroszkóp simítása",
 "Strong": "Erős",
 "Stand where you can look all the way round. The view will turn by itself.": "Állj oda, ahol teljesen körül tudsz nézni. A nézet magától fordul.",

@@ -253,6 +253,8 @@
 "Dead zone to skip": "Παράλειψη νεκρής ζώνης",
 "Reverse gyro up and down": "Αντιστροφή γυροσκοπίου πάνω και κάτω",
 "Fit gyro to this game": "Προσαρμογή γυροσκοπίου στο παιχνίδι",
+"The app is watching how this game turns. Please do not touch anything.": "Η εφαρμογή παρακολουθεί πώς γυρίζει το παιχνίδι. Μην αγγίζετε τίποτα.",
+"The app could not see it by itself. Please help it:": "Η εφαρμογή δεν μπόρεσε να το δει μόνη της. Βοηθήστε την:",
 "Gyro smoothing": "Εξομάλυνση γυροσκοπίου",
 "Strong": "Ισχυρή",
 "Stand where you can look all the way round. The view will turn by itself.": "Σταθείτε όπου μπορείτε να κοιτάξετε γύρω γύρω. Η οπτική θα γυρίσει μόνη της.",

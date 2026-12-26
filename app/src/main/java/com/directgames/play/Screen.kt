@@ -29,6 +29,10 @@ object Screen {
     @JvmStatic external fun options(vsync: Int, graph: Boolean)
     /** Upscaling, effects and frame generation (Look.values); LSFG's shaders; the driver file, null = the phone's own. */
     @JvmStatic external fun look(values: FloatArray, shaders: String?, driver: String?)
+    /** Watches the game's pictures to find out how it turns the view: 1 by the stick, 2 by the mouse, 0 ends it. [look] has to be sent again after it. */
+    @JvmStatic external fun turner(how: Int)
+    /** Eight numbers, see native/dgscreen/src/lib.rs. */
+    @JvmStatic external fun turning(out: FloatArray)
     /** The display's refresh rate, and how many pictures a second will be shown (0 = any number). */
     @JvmStatic external fun refresh(hz: Float, shown: Float)
     @JvmStatic external fun stats(out: FloatArray)

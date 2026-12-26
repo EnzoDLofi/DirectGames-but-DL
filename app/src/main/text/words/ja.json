@@ -253,6 +253,8 @@
 "Dead zone to skip": "飛ばすデッドゾーン",
 "Reverse gyro up and down": "ジャイロの上下を反転",
 "Fit gyro to this game": "ジャイロをこのゲームに合わせる",
+"The app is watching how this game turns. Please do not touch anything.": "このゲームの視点の回り方をアプリが見ています。何も触らないでください。",
+"The app could not see it by itself. Please help it:": "アプリだけでは分かりませんでした。手伝ってください:",
 "Gyro smoothing": "ジャイロの平滑化",
 "Strong": "強",
 "Stand where you can look all the way round. The view will turn by itself.": "周りをぐるりと見渡せる場所に立ってください。視点は自動で回ります。",

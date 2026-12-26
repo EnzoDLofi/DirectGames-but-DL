@@ -4,6 +4,7 @@ mod desktop;
 pub mod engine;
 pub mod ndk;
 pub mod post;
+pub mod turn;
 pub mod video;
 
 use dglink::{kind, Message};
@@ -152,6 +153,29 @@ pub extern "system" fn Java_com_directgames_play_Screen_look(mut env: JNIEnv, _:
     let mut text = |s: &JString| if s.is_null() { None } else { env.get_string(s).ok().map(String::from) };
     let (shaders, driver) = (text(&shaders), text(&driver));
     post(Event::Look(post::Look::from(&v), shaders, driver));
+}
+
+/// Begins to find out how the game turns the view (turn.rs), 1 = by the stick, 2 = by the mouse; 0 ends it.
+/// The choices of `look` have to be sent again after it, so that the pictures come by.
+#[no_mangle]
+pub extern "system" fn Java_com_directgames_play_Screen_turner(_: JNIEnv, _: JClass, how: jint) {
+    *turn::WATCH.lock().unwrap() = (how > 0).then(|| turn::Turner::new(how == 2, post::now()));
+}
+
+/// Where the stick is to stand, how far it has come (0 to 1), 0 = at it, 1 = found, 2 = nothing turned,
+/// 3 = lost its way, 4 = nothing to see; then the dead part, degrees a second, the curve, the spread, pictures seen.
+#[no_mangle]
+pub extern "system" fn Java_com_directgames_play_Screen_turning(env: JNIEnv, _: JClass, out: JFloatArray) {
+    let mut v = [0f32; 8];
+    if let Some(t) = turn::WATCH.lock().unwrap().as_ref() {
+        (v[0], v[1], v[7]) = (t.stick(), t.progress(), t.pictures as f32);
+        match t.done {
+            Some(Ok(f)) => { v[2] = 1.0; (v[3], v[4], v[5], v[6]) = (f.dead, f.top, f.curve, f.spread); }
+            Some(Err(w)) => v[2] = match w { turn::Why::Still => 2.0, turn::Why::Lost => 3.0, turn::Why::Blind => 4.0 },
+            None => {}
+        }
+    }
+    let _ = env.set_float_array_region(&out, 0, &v);
 }
 
 /// Fills: processes, games, frames per second, slowest 1 % in ms, frames, width, height, relative

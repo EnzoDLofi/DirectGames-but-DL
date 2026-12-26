@@ -253,6 +253,8 @@
 "Dead zone to skip": "건너뛸 데드존",
 "Reverse gyro up and down": "자이로 위아래 반전",
 "Fit gyro to this game": "이 게임에 자이로 맞추기",
+"The app is watching how this game turns. Please do not touch anything.": "앱이 이 게임의 시점 회전을 살펴보고 있습니다. 아무것도 만지지 마세요.",
+"The app could not see it by itself. Please help it:": "앱이 스스로 알아내지 못했습니다. 도와주세요:",
 "Gyro smoothing": "자이로 부드럽게",
 "Strong": "강하게",
 "Stand where you can look all the way round. The view will turn by itself.": "사방을 둘러볼 수 있는 곳에 서세요. 시점이 저절로 돌아갑니다.",

@@ -253,6 +253,8 @@
 "Dead zone to skip": "เดดโซนที่ข้าม",
 "Reverse gyro up and down": "กลับไจโรขึ้นและลง",
 "Fit gyro to this game": "ปรับไจโรให้เข้ากับเกมนี้",
+"The app is watching how this game turns. Please do not touch anything.": "แอปกำลังดูว่าเกมนี้หมุนอย่างไร กรุณาอย่าแตะอะไร",
+"The app could not see it by itself. Please help it:": "แอปมองไม่ออกเอง ช่วยหน่อย:",
 "Gyro smoothing": "ความนุ่มนวลของไจโร",
 "Strong": "มาก",
 "Stand where you can look all the way round. The view will turn by itself.": "ยืนในที่ที่มองได้รอบตัว มุมมองจะหมุนเอง",

@@ -253,6 +253,8 @@
 "Dead zone to skip": "Ohitettava katvealue",
 "Reverse gyro up and down": "Käännä gyroskoopin ylös ja alas",
 "Fit gyro to this game": "Sovita gyroskooppi tähän peliin",
+"The app is watching how this game turns. Please do not touch anything.": "Sovellus tarkkailee, miten tämä peli kääntyy. Älä koske mihinkään.",
+"The app could not see it by itself. Please help it:": "Sovellus ei nähnyt sitä itse. Auta sitä:",
 "Gyro smoothing": "Gyroskoopin tasoitus",
 "Strong": "Vahva",
 "Stand where you can look all the way round. The view will turn by itself.": "Seiso paikassa, jossa voit katsoa joka suuntaan. Näkymä kääntyy itsestään.",
