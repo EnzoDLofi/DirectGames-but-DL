@@ -82,6 +82,7 @@ fun GameOverlay(a: GameActivity) = AppTheme {
                 }
             }
         }
+        a.tuner?.let { TunerPanel(a.tunerStep, a::markGyro, a::stopMeasuring) }
         a.editor?.let { e -> DisposableEffect(Unit) { a.menuInFront(true); onDispose { a.menuInFront(false) } }; EditorPanel(e) }
         if (a.paused) {
             DisposableEffect(Unit) { a.menuInFront(true); onDispose { a.menuInFront(false) } }
@@ -160,7 +161,7 @@ fun GameOverlay(a: GameActivity) = AppTheme {
                                         if (a.openGl) Line("OpenGL FPS graph", onOff(game?.graph == true)) { a.graph(game?.graph != true) }
                                     }
                                     4 -> {
-                                        ControlLines(com.directgames.core.Handling.now, a.layout, true, version, { version++ }, { a.redrawButtons() }, { a.editLayout() }) { a.layout(it) }
+                                        ControlLines(com.directgames.core.Handling.now, a.layout, true, version, { version++ }, { a.redrawButtons() }, { a.editLayout() }, { a.measureGyro() }) { a.layout(it) }
                                     }
                                     5 -> {
                                         TaskTabs(listOf("Programs", "Performance", "Details"), a.taskPage) { a.taskPage = it; a.picks.open = null }

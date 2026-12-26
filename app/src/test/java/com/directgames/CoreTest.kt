@@ -342,20 +342,62 @@ class CoreTest {
     }
 
     @Test fun `the movement of the phone is added to the stick`() {
-        fun stick(x: Float, y: Float, r: Float, u: Float, speed: Int = 100, dead: Float = 0.25f) = com.directgames.play.Tilt.stick(x, y, r, u, speed, dead)
+        // A game that turns 60 degrees a second at most, one degree for one.
+        fun stick(x: Float, y: Float, r: Float, u: Float, ratio: Float = 1f, dead: Float = 0.25f, curve: Float = 1f) = com.directgames.play.Tilt.stick(x, y, r, u, ratio, dead, 60f, curve)
         fun same(a: Pair<Float, Float>, x: Float, y: Float) { assertEquals(x, a.first, 0.01f); assertEquals(y, a.second, 0.01f) }
         // Nothing moves: the thumb's stick stays what it is, inside the dead zone as well.
         same(stick(0.1f, 0.6f, 0f, 0f), 0.1f, 0.6f)
         // The smallest movement already gets past the part games ignore; up is less, as with every stick.
         stick(0f, 0f, 0.02f, 0f).let { assertTrue(it.first in 0.25f..0.28f && it.second == 0f) }
         stick(0f, 0f, 0f, 0.02f).let { assertTrue(it.second in -0.28f..-0.25f) }
-        // 60 degrees a second is all the way, twice the speed needs half of it, more is not possible.
-        same(stick(0f, 0f, 1.0472f, 0f), 1f, 0f); same(stick(0f, 0f, 0.5236f, 0f, 200), 1f, 0f); same(stick(0f, 0f, 9f, 0f), 1f, 0f)
-        // Both together, with and against each other, without a jump where the movement begins.
-        same(stick(0.6f, 0f, 0.003f, 0f), 0.6f, 0f)
+        same(stick(0f, 0f, 1.0472f, 0f), 1f, 0f); same(stick(0f, 0f, 0.5236f, 0f, 2f), 1f, 0f); same(stick(0f, 0f, 9f, 0f), 1f, 0f)
+        // Both together, with and against each other, without a jump where the movement begins, whatever the curve.
+        for (c in listOf(1f, 1.5f, 2f)) { same(stick(0.6f, 0f, 0.001f, 0f, curve = c), 0.6f, 0f); same(stick(-0.3f, 0.9f, 0.001f, 0f, curve = c), -0.3f, 0.9f) }
         assertTrue(stick(0.6f, 0f, 0.3f, 0f).first > 0.75f && stick(0.6f, 0f, -0.3f, 0f).first < 0.5f)
         same(stick(1f, 1f, 0.01f, 0f), 1f, 1f)
-        assertEquals(30f, com.directgames.play.Tilt.steps(1f, 0.02f, 100), 0.01f)
+        assertEquals(40f, com.directgames.play.Tilt.steps(Math.toRadians(50.0).toFloat(), 0.02f, 2f, 20f), 0.01f)
+    }
+
+    /** A game as they are: ignores the first part of the stick, then turns with a curve. Degrees a second. */
+    private class Turning(val dead: Float, val curve: Float, val top: Float) {
+        fun speed(x: Float) = if (kotlin.math.abs(x) <= dead) 0f else Math.copySign(top * Math.pow(((minOf(kotlin.math.abs(x), 1f) - dead) / (1 - dead)).toDouble(), curve.toDouble()).toFloat(), x)
+    }
+
+    @Test fun `a measured game turns as far as the phone does`() {
+        for (g in listOf(Turning(0.24f, 1f, 120f), Turning(0.265f, 1.5f, 180f), Turning(0.2f, 2f, 150f), Turning(0.1f, 1.8f, 90f), Turning(0.3f, 1.2f, 60f))) {
+            val t = com.directgames.play.Tuner(false)
+            var angle = 0f; var mark = 0f; var seen = 0L; var now = 1000L; var step = t.step
+            while (t.step != com.directgames.play.Tuner.Step.DONE && now < 200_000) {
+                if (t.step != step) { step = t.step; seen = 0; mark = angle }
+                val v = g.speed(t.drive(now)); angle += v * 0.008f
+                val press = when (t.step) {
+                    com.directgames.play.Tuner.Step.READY -> true
+                    // Seen at 2.5 degrees a second, pressed a quarter of a second later.
+                    com.directgames.play.Tuner.Step.START, com.directgames.play.Tuner.Step.AGAIN -> { if (v >= 2.5f && seen == 0L) seen = now; seen > 0 && now - seen >= 250 }
+                    com.directgames.play.Tuner.Step.FULL, com.directgames.play.Tuner.Step.HALF -> angle - mark > 30
+                    else -> angle - mark >= 360
+                }
+                if (press) t.press(now)
+                now += 8
+            }
+            assertEquals(com.directgames.play.Tuner.Step.DONE, t.step)
+            assertEquals(g.dead, t.dead, 0.02f); assertEquals(g.top, t.top, g.top * 0.03f); assertEquals(g.curve, t.curve, 0.12f)
+            // Slowly, at an ordinary pace and quickly: two degrees in the game for one of the phone.
+            for (rate in listOf(2f, 6f, 15f, 25f)) {
+                val x = com.directgames.play.Tilt.stick(0f, 0f, Math.toRadians(rate.toDouble()).toFloat(), 0f, 2f, t.dead, t.top, t.curve).first
+                assertEquals("${g.dead} ${g.curve} ${g.top} at $rate", rate * 2, g.speed(x), maxOf(rate * 2 * 0.1f, 1f))
+            }
+        }
+    }
+
+    @Test fun `measuring gives up and notices a mouse`() {
+        val t = com.directgames.play.Tuner(false); t.press(0)
+        // The same press again changes nothing; a view that never turns ends it.
+        t.press(100); assertEquals(com.directgames.play.Tuner.Step.START, t.step)
+        for (n in 0..30_000 step 10) t.drive(n.toLong())
+        assertEquals(com.directgames.play.Tuner.Step.FAILED, t.step); assertEquals(0f, t.drive(31_000), 0f)
+        val m = com.directgames.play.Tuner(true); m.press(0); m.press(1500); m.press(6300)
+        assertEquals(com.directgames.play.Tuner.Step.DONE, m.step); assertEquals(20f, m.steps, 0.1f)
     }
 
     @Test fun `aiming begins with a light press`() {

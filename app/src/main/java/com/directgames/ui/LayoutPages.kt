@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -48,14 +49,14 @@ import kotlin.math.roundToInt
 
 /** Everything about playing by touch and with a controller; in a [game] its layout may be its own. [version] redraws what is no state. */
 @Composable
-fun ControlLines(how: Handling, layout: String?, game: Boolean, version: Int, changed: () -> Unit, redraw: () -> Unit, onEdit: () -> Unit, onPick: (String?) -> Unit) = version.let {
+fun ControlLines(how: Handling, layout: String?, game: Boolean, version: Int, changed: () -> Unit, redraw: () -> Unit, onEdit: () -> Unit, onMeasure: (() -> Unit)? = null, onPick: (String?) -> Unit) = version.let {
     ShownPick(how, changed)
     LayoutLines(layout, game, onEdit) { onPick(it); changed() }
     LooksPicks(how, changed, redraw)
     Pick("Touch", listOf(Option("Direct", false), Option("Touchpad", true)), how.touchpad) { how.touchpad = it; changed() }
     Line("Keyboard in text boxes", onOff(how.autoKeyboard)) { how.autoKeyboard = !how.autoKeyboard; changed() }
     Pick("Pointer speed", percents(60, 90, 120, 160, 200), how.pointerSpeed) { how.pointerSpeed = it; changed() }
-    RealPadLines(how, true, changed)
+    RealPadLines(how, true, changed, onMeasure)
 }
 
 @Composable
@@ -69,24 +70,52 @@ private fun LooksPicks(how: Handling, changed: () -> Unit, redraw: () -> Unit) {
 }
 
 @Composable
-private fun RealPadLines(how: Handling, mouse: Boolean, changed: () -> Unit) {
+private fun RealPadLines(how: Handling, mouse: Boolean, changed: () -> Unit, onMeasure: (() -> Unit)? = null) {
     Pick("Vibration", percents(0, 50, 75, 100, off = true), how.vibration) { how.vibration = it; changed() }
     Pick("Stick dead zone", percents(0, 5, 10, 15, 20, off = true), how.deadZone) { how.deadZone = it; changed() }
-    GyroLines(how, mouse, changed)
+    GyroLines(how, mouse, changed, onMeasure)
     Line("Swap A/B and X/Y", onOff(how.swapButtons)) { how.swapButtons = !how.swapButtons; changed() }
+}
+
+/** 150 = "1.5x". */
+private fun times(n: Int) = (if (n % 100 == 0) "${n / 100}" else "${n / 100f}") + "x"
+
+/** Finding out how a game turns the view: what to do now, over the game. A touch anywhere counts like A. */
+@Composable
+fun TunerPanel(step: Tuner.Step, onPress: () -> Unit, onStop: () -> Unit) {
+    val touch = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Box(Modifier.fillMaxSize().clickable(touch, null) { onPress() }) {
+        Column(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 24.dp).widthIn(max = 560.dp).background(Color(0xE6121828), RoundedCornerShape(24.dp)).padding(horizontal = 24.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(Words.of(when (step) {
+                Tuner.Step.READY -> "Stand where you can look all the way round. The view will turn by itself."
+                Tuner.Step.START, Tuner.Step.AGAIN -> "Press A as soon as the view starts to turn"
+                Tuner.Step.FULL, Tuner.Step.HALF -> "Press A when something easy to recognise is in the middle"
+                Tuner.Step.FULL_ROUND, Tuner.Step.HALF_ROUND -> "Press A when it is in the middle again"
+                Tuner.Step.DONE -> "Done. The gyro now fits this game."
+                Tuner.Step.FAILED -> "The view did not turn. Try again where you can look around."
+            }), color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (step == Tuner.Step.READY || step == Tuner.Step.DONE || step == Tuner.Step.FAILED) PillButton(if (step == Tuner.Step.READY) "Start" else "Done", main = true) { onPress() }
+                if (step != Tuner.Step.DONE && step != Tuner.Step.FAILED) PillButton("Cancel") { onStop() }
+            }
+        }
+    }
 }
 
 /** Aiming by moving the phone. A stream has no [mouse]. */
 @Composable
-private fun GyroLines(how: Handling, mouse: Boolean, changed: () -> Unit) {
+private fun GyroLines(how: Handling, mouse: Boolean, changed: () -> Unit, onMeasure: (() -> Unit)?) {
     val context = LocalContext.current
     val felt = remember { Gyro.here(context) }
     if (how.gyro == "off" && !felt) return
     Pick("Gyro aiming", listOfNotNull(Option("Off", "off"), Option("Right stick", "stick"), Option("Mouse", "mouse").takeIf { mouse || how.gyro == "mouse" }), how.gyro) { how.gyro = it; changed() }
     if (how.gyro == "off") return
     Pick("Gyro button", listOf(Option("L2", "l2"), Option("R2", "r2"), Option("L1", "l1"), Option("R1", "r1"), Option("Always", "always")), how.gyroButton) { how.gyroButton = it; changed() }
-    Pick("Gyro speed", percents(25, 50, 75, 100, 125, 150, 200, 250, 300, 400), how.gyroSpeed) { how.gyroSpeed = it; changed() }
-    if (how.gyro == "stick" || !mouse) Pick("Dead zone to skip", percents(0, 10, 15, 20, 25, 30, 35, off = true), how.gyroSkip) { how.gyroSkip = it; changed() }
+    Pick("Gyro speed", listOf(50, 75, 100, 125, 150, 175, 200, 225, 250, 300, 350, 400, 500, 600, 800).map { Option(times(it), it) }, how.gyroSpeed, times(how.gyroSpeed)) { how.gyroSpeed = it; changed() }
+    if (onMeasure != null) Line("Fit gyro to this game", if ((if (how.gyro == "mouse") how.gyroSteps else how.gyroTop) > 0) "Done" else "") { onMeasure() }
+    Pick("Gyro smoothing", listOf(Option("Off", 0), Option("Light", 20), Option("Strong", 60)), how.gyroSmooth) { how.gyroSmooth = it; changed() }
+    if (how.gyro == "stick" || !mouse) Pick("Dead zone to skip", percents(0, 5, 10, 15, 20, 25, 30, 35, 40, off = true), how.gyroSkip, "${how.gyroSkip} %".takeIf { how.gyroSkip > 0 }) { how.gyroSkip = it; changed() }
     Line("Reverse gyro up and down", onOff(how.gyroReversed)) { how.gyroReversed = !how.gyroReversed; changed() }
 }
 

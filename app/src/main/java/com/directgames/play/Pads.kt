@@ -114,12 +114,17 @@ class Pads(private val context: Context, private val way: Way = Direct, private 
         if (!on || how.gyro == "off") { still(); return }
         val g = gyro ?: Gyro(context) { t, dt -> moved(t, dt) }.also { new -> gyro = new; trace?.last = { summary(new) } }
         g.rotation = rotation
+        g.tilt.smooth = how.gyroSmooth / 1000f
         val was = g.running
         if (!g.start(places[0].device)) return
         if (!was) { if (g.source != told) { told = g.source; trace?.note("gyro: ${g.source}; ${Gyro.said()}") }; if (!opened[0]) { open(0); publish(0) } }
     }
     private var mouse: ((Int, Int) -> Unit)? = null
     private var told: String? = null
+
+    private var forced: Float? = null
+    /** While a game is measured: the right stick stands at [x] and the button for aiming is held. Null lets go. */
+    @Synchronized fun force(x: Float?) { if (closed || x == forced) return; forced = x; open(0); publish(0) }
 
     private fun still() {
         val g = gyro ?: return
@@ -136,8 +141,10 @@ class Pads(private val context: Context, private val way: Way = Direct, private 
         val send = mouse
         if (send != null) {
             if (!held) { owed.fill(0f); return }
-            owed[0] += Tilt.steps(t.right, dt, Handling.now.gyroSpeed)
-            owed[1] -= Tilt.steps(if (Handling.now.gyroReversed) -t.up else t.up, dt, Handling.now.gyroSpeed)
+            val how = Handling.now
+            val steps = if (how.gyroSteps > 0) how.gyroSteps / 100f else Tilt.STEPS
+            owed[0] += Tilt.steps(t.right, dt, how.gyroSpeed / 100f, steps)
+            owed[1] -= Tilt.steps(if (how.gyroReversed) -t.up else t.up, dt, how.gyroSpeed / 100f, steps)
             val x = owed[0].toInt(); val y = owed[1].toInt()
             if (x != 0 || y != 0) { owed[0] -= x; owed[1] -= y; send(x, y) }
         } else if (held || aiming) { aiming = held; publish(0) }
@@ -171,14 +178,18 @@ class Pads(private val context: Context, private val way: Way = Direct, private 
         val (lx, ly) = stick(0)
         var (rx, ry) = stick(2)
         val buttons = p.buttons or (t?.buttons ?: 0)
-        val given = if (Handling.now.swapButtons) swapped(buttons) else buttons
-        val l2 = maxOf(a[4], t?.axes?.get(4) ?: 0f)
-        val r2 = maxOf(a[5], t?.axes?.get(5) ?: 0f)
+        var given = if (Handling.now.swapButtons) swapped(buttons) else buttons
+        var l2 = maxOf(a[4], t?.axes?.get(4) ?: 0f)
+        var r2 = maxOf(a[5], t?.axes?.get(5) ?: 0f)
         val directions = p.keys or p.hat or (t?.cross ?: 0)
         if (n == 0) { pressed = given; squeezed[0] = l2; squeezed[1] = r2 }
         if (n == 0) gyro?.let { g ->
             val how = Handling.now
-            if (aim.read(how.gyroButton, given, l2, r2) && g.running && mouse == null) Tilt.stick(rx, ry, g.tilt.right, if (how.gyroReversed) -g.tilt.up else g.tilt.up, how.gyroSpeed, how.gyroSkip / 100f).let { rx = it.first; ry = it.second }
+            if (aim.read(how.gyroButton, given, l2, r2) && g.running && mouse == null) Tilt.stick(rx, ry, g.tilt.right, if (how.gyroReversed) -g.tilt.up else g.tilt.up, how.gyroSpeed / 100f, how.gyroSkip / 100f, (if (how.gyroTop > 0) how.gyroTop else Tilt.TOP).toFloat(), how.gyroCurve / 100f).let { rx = it.first; ry = it.second }
+        }
+        forced?.takeIf { n == 0 }?.let { x ->
+            rx = x; ry = 0f
+            when (Handling.now.gyroButton) { "l2" -> l2 = 1f; "r2" -> r2 = 1f; "l1" -> given = given or (1 shl 4); "r1" -> given = given or (1 shl 5) }
         }
         way.tell(n, given, lx, ly, rx, ry, l2, r2, directions)
         trace?.tell(n, android.os.SystemClock.elapsedRealtime(), given, lx, ly, rx, ry, l2, r2, directions)
@@ -256,6 +267,7 @@ class Pads(private val context: Context, private val way: Way = Direct, private 
     /** Lets go of everything, so that no button stays pressed while the menu is open. */
     @Synchronized fun release() {
         still()
+        forced = null
         for ((n, p) in places.withIndex()) if (p.device != null) { if (p.vibrating) vibrate(n, 0, 0, 0); p.buttons = 0; p.keys = 0; p.hat = 0; p.axes.fill(0f); p.triggers.release(); publish(n) }
     }
 

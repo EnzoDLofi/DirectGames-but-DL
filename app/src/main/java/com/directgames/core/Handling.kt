@@ -52,6 +52,18 @@ class Handling private constructor(own: Map<String, Any>?, private val keep: (Ma
     var gyroSkip: Int
         get() = get("gyroSkip", Settings.gyroSkip)
         set(v) = set("gyroSkip", v, Settings.gyroSkip) { Settings.gyroSkip = v }
+    var gyroTop: Int
+        get() = get("gyroTop", Settings.gyroTop)
+        set(v) = set("gyroTop", v, Settings.gyroTop) { Settings.gyroTop = v }
+    var gyroCurve: Int
+        get() = get("gyroCurve", Settings.gyroCurve)
+        set(v) = set("gyroCurve", v, Settings.gyroCurve) { Settings.gyroCurve = v }
+    var gyroSteps: Int
+        get() = get("gyroSteps", Settings.gyroSteps)
+        set(v) = set("gyroSteps", v, Settings.gyroSteps) { Settings.gyroSteps = v }
+    var gyroSmooth: Int
+        get() = get("gyroSmooth", Settings.gyroSmooth)
+        set(v) = set("gyroSmooth", v, Settings.gyroSmooth) { Settings.gyroSmooth = v }
     var gyroReversed: Boolean
         get() = get("gyroReversed", Settings.gyroReversed)
         set(v) = set("gyroReversed", v, Settings.gyroReversed) { Settings.gyroReversed = v }

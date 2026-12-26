@@ -14,7 +14,9 @@ import com.directgames.core.Handling
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.hypot
+import kotlin.math.ln
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sign
 import kotlin.math.sqrt
 
@@ -32,6 +34,8 @@ class Tilt {
     var up = 0f; private set
     /** What the sensor says while it lies still. */
     val rest = FloatArray(3)
+    /** Over how many seconds slow movements are evened out; 0 = nothing is touched. */
+    var smooth = 0.02f
 
     private val sky = FloatArray(3)
     private var level = false
@@ -68,9 +72,10 @@ class Tilt {
 
     /** Slow movements are evened out, as no hand is still; fast ones go through at once. */
     private fun aim(x: Float, y: Float, dt: Float) {
+        if (smooth <= 0f) { right = x; up = y; return }
         val v = hypot(x, y)
         val direct = ((v - CALM) / (QUICK - CALM)).coerceIn(0f, 1f)
-        val k = 1f - exp(-dt / 0.04f)
+        val k = 1f - exp(-dt / smooth)
         slow[0] += (x * (1 - direct) - slow[0]) * k
         slow[1] += (y * (1 - direct) - slow[1]) * k
         val sx = x * direct + slow[0]; val sy = y * direct + slow[1]
@@ -97,31 +102,33 @@ class Tilt {
         private const val TREMBLE = 0.015f
         private const val CALM = 0.05f
         private const val QUICK = 0.12f
-        /** At 100 % a stick is all the way at 60 degrees a second. */
-        private const val FULL = 1.0472f
-        /** Mouse steps for one radian at 100 %. */
-        private const val STEPS = 1500f
+        /** What a game is taken for until it was measured ([Tuner]): degrees a second with the stick all the way, mouse steps for a degree. */
+        const val TOP = 120
+        const val STEPS = 20f
 
         /**
          * The stick a game gets: what the thumb does, and the movement on top. Games ignore the first part of a
-         * stick's way ([dead], 0 to 1); the movement begins behind it, or a small one would do nothing.
+         * stick's way ([dead], 0 to 1) and often turn slower than the stick says for the rest of it ([curve]: 1 =
+         * straight, 2 = squared); [top] is how fast they turn with the stick all the way. Undoing all that, the view
+         * turns [ratio] degrees for each degree of the phone.
          */
-        fun stick(x: Float, y: Float, right: Float, up: Float, speed: Int, dead: Float): Pair<Float, Float> {
-            val k = speed / 100f / FULL
+        fun stick(x: Float, y: Float, right: Float, up: Float, ratio: Float, dead: Float, top: Float, curve: Float): Pair<Float, Float> {
+            val k = Math.toDegrees(1.0).toFloat() * ratio / top
             val gx = right * k; val gy = -up * k
-            if (abs(gx) + abs(gy) < 0.002f) return x to y
+            if (hypot(gx, gy) < 0.0003f) return x to y
             val n = hypot(x, y)
-            val own = if (n <= dead) 0f else (n - dead) / (1 - dead) / n
+            // How fast the thumb alone would turn, as a part of the fastest.
+            val own = if (n <= dead) 0f else ((n - dead) / (1 - dead)).pow(curve) / n
             val sx = x * own + gx; val sy = y * own + gy
             val s = hypot(sx, sy)
-            if (s < 0.0005f) return 0f to 0f
-            val out = (dead + (1 - dead) * min(s, 1f)) / s
+            if (s < 0.0001f) return 0f to 0f
             // The thumb may reach into the corners, where a stick says more than 1.
-            val most = maxOf(1f, n)
-            return (sx * out * if (s > 1f) most else 1f).coerceIn(-1f, 1f) to (sy * out * if (s > 1f) most else 1f).coerceIn(-1f, 1f)
+            val out = (if (s >= 1f) maxOf(1f, n) else dead + (1 - dead) * s.pow(1 / curve)) / s
+            return (sx * out).coerceIn(-1f, 1f) to (sy * out).coerceIn(-1f, 1f)
         }
 
-        fun steps(rate: Float, dt: Float, speed: Int) = rate * dt * STEPS * speed / 100f
+        /** [steps]: the game's mouse steps for a degree. */
+        fun steps(rate: Float, dt: Float, ratio: Float, steps: Float) = Math.toDegrees((rate * dt).toDouble()).toFloat() * ratio * steps
 
         /** From the phone's own axes to those of the picture. */
         fun turned(rotation: Int, x: Float, y: Float): Pair<Float, Float> = when (rotation) {
@@ -141,6 +148,78 @@ class AimButton {
         val from = if (held) 0.06f else 0.12f
         held = when (button) { "always" -> true; "r2" -> r2 >= from; "l1" -> buttons and (1 shl 4) != 0; "r1" -> buttons and (1 shl 5) != 0; else -> l2 >= from }
         return held
+    }
+}
+
+/**
+ * Finds out how a game reads its stick, or its mouse: the app turns the view and the player says when it
+ * starts and when it has gone all the way round. Times are in milliseconds; no Android in here.
+ */
+class Tuner(private val mouse: Boolean) {
+    enum class Step { READY, START, AGAIN, FULL, FULL_ROUND, HALF, HALF_ROUND, DONE, FAILED }
+    var step = Step.READY; private set
+    /** The part of the stick's way that does nothing, degrees a second all the way, the curve; for a mouse the steps for a degree. */
+    var dead = 0f; private set
+    var top = 0f; private set
+    var curve = 1f; private set
+    var steps = 0f; private set
+
+    private var since = 0L
+    private var first = 0f
+    private var mark = 0L
+    private var half = 0f
+
+    val running get() = step != Step.READY && step != Step.DONE && step != Step.FAILED
+
+    private fun go(s: Step, now: Long) { step = s; since = now }
+
+    /** How far the stick is to be pushed to the right now; for a mouse 1 = [PACE] steps a second. */
+    fun drive(now: Long): Float {
+        // A moment of rest before each new movement.
+        val t = (now - since - REST) / 1000f
+        if (running && t > (if (step == Step.HALF_ROUND) 90 else 45)) go(Step.FAILED, now)
+        if (step == Step.FULL_ROUND || step == Step.HALF_ROUND) return if (step == Step.FULL_ROUND) 1f else half
+        if (!running || t < 0) return 0f
+        val x = when (step) { Step.START -> 0.03f + t * 0.04f; Step.AGAIN -> maxOf(0f, first - 0.06f) + t * 0.02f; Step.FULL -> 1f; else -> half }
+        if ((step == Step.START || step == Step.AGAIN) && x > 0.7f) { go(Step.FAILED, now); return 0f }
+        return x
+    }
+
+    fun press(now: Long) {
+        val x = drive(now)
+        // The same press twice, or one before anything moves.
+        if (running && now - since < (if (step == Step.FULL_ROUND || step == Step.HALF_ROUND) 400 else REST + 200)) return
+        when (step) {
+            Step.READY -> go(if (mouse) Step.FULL else Step.START, now)
+            // A quarter of a second goes by between seeing and pressing.
+            Step.START -> { first = x - 0.04f * 0.25f; go(Step.AGAIN, now) }
+            Step.AGAIN -> { first = (x - 0.02f * 0.25f).coerceAtLeast(0f); go(Step.FULL, now) }
+            Step.FULL -> { mark = now; go(Step.FULL_ROUND, now) }
+            Step.FULL_ROUND -> {
+                val round = (now - mark) / 1000f
+                if (mouse) { steps = round * PACE / 360f; go(Step.DONE, now) }
+                else { top = 360f / round; half = first + 0.5f * (1 - first); go(Step.HALF, now) }
+            }
+            Step.HALF -> { mark = now; go(Step.HALF_ROUND, now) }
+            Step.HALF_ROUND -> { solve(360_000f / (now - mark)); go(Step.DONE, now) }
+            else -> {}
+        }
+    }
+
+    /** The start was only seen when the view already moved ([SEEN] degrees a second), so the true one lies a little before; how far depends on the curve, and the curve on it. */
+    private fun solve(slower: Float) {
+        dead = first
+        repeat(8) {
+            curve = (ln((slower / top).coerceIn(0.001f, 0.999f)) / ln((half - dead) / (1 - dead))).coerceIn(0.5f, 3f)
+            val f = (SEEN / top).coerceAtMost(0.9f).pow(1 / curve)
+            dead = ((first - f) / (1 - f)).coerceIn(0f, first)
+        }
+    }
+
+    companion object {
+        const val PACE = 1500f
+        private const val REST = 700L
+        private const val SEEN = 2.5f
     }
 }
 
@@ -191,6 +270,6 @@ class Gyro(private val context: Context, private val moved: (Tilt, Float) -> Uni
 
     companion object {
         fun here(context: Context) = runCatching { context.getSystemService(SensorManager::class.java)?.getDefaultSensor(Sensor.TYPE_GYROSCOPE) }.getOrNull() != null
-        fun said() = Handling.now.let { "gyro ${it.gyro}, button ${it.gyroButton}, speed ${it.gyroSpeed} %, dead zone skipped ${it.gyroSkip} %, reversed ${it.gyroReversed}" }
+        fun said() = Handling.now.let { "gyro ${it.gyro}, button ${it.gyroButton}, speed ${it.gyroSpeed} %, smoothing ${it.gyroSmooth}, reversed ${it.gyroReversed}; the game: dead zone ${it.gyroSkip} %, top ${it.gyroTop}, curve ${it.gyroCurve} %, mouse ${it.gyroSteps} (0 = not measured)" }
     }
 }

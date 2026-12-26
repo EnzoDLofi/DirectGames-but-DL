@@ -90,13 +90,30 @@ object Settings {
     var gyroButton: String
         get() = data.optString("gyroButton").ifEmpty { "l2" }
         set(v) = set("gyroButton", v)
+    /** Degrees the view turns for 100 degrees of the phone. */
     var gyroSpeed: Int
-        get() = data.optInt("gyroSpeed", 100)
+        get() = data.optInt("gyroSpeed", 200)
         set(v) = set("gyroSpeed", v)
     /** The part of a stick's way that games ignore, in percent. */
     var gyroSkip: Int
         get() = data.optInt("gyroSkip", 25)
         set(v) = set("gyroSkip", v)
+    /** Measured in a game (play/Gyro.kt, Tuner); 0 = not yet. Degrees a second with the stick all the way. */
+    var gyroTop: Int
+        get() = data.optInt("gyroTop")
+        set(v) = set("gyroTop", v)
+    /** 100 = the view turns as the stick says, 200 = with its square. */
+    var gyroCurve: Int
+        get() = data.optInt("gyroCurve", 100)
+        set(v) = set("gyroCurve", v)
+    /** Mouse steps for 100 degrees. */
+    var gyroSteps: Int
+        get() = data.optInt("gyroSteps")
+        set(v) = set("gyroSteps", v)
+    /** Milliseconds over which slow movements are evened out. */
+    var gyroSmooth: Int
+        get() = data.optInt("gyroSmooth", 20)
+        set(v) = set("gyroSmooth", v)
     var gyroReversed: Boolean
         get() = data.optBoolean("gyroReversed")
         set(v) = set("gyroReversed", v)

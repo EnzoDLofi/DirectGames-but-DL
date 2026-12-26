@@ -574,7 +574,7 @@ class GameActivity : ComponentActivity() {
     var touching by mutableStateOf(false); private set
 
     private fun showButtons() {
-        val want = !loading && !paused && problem == null && (arranging || !menu) && !(desktop && !arranging) && when (Handling.now.touchButtons) {
+        val want = !loading && !paused && problem == null && tuner == null && (arranging || !menu) && !(desktop && !arranging) && when (Handling.now.touchButtons) {
             "on" -> true
             "off" -> false
             else -> InputDevice.getDeviceIds().none { Pads.isPad(InputDevice.getDevice(it)) } && !(hasMouse() && hasKeys())
@@ -596,6 +596,55 @@ class GameActivity : ComponentActivity() {
     /** The buttons are being changed. */
     var editor by mutableStateOf<LayoutEditor?>(null); private set
     private val arranging get() = editor != null
+
+    /** The game is being measured for aiming with the phone (Gyro.kt). */
+    var tuner by mutableStateOf<Tuner?>(null); private set
+    var tunerStep by mutableStateOf(Tuner.Step.READY); private set
+    private var tunerAt = 0L
+
+    fun measureGyro() {
+        menu = false
+        pads?.release(); buttons.release()
+        tunerStep = Tuner.Step.READY
+        tuner = Tuner(Handling.now.gyro == "mouse")
+        showButtons()
+        tunerAt = 0L
+        ui.post(measuring)
+    }
+
+    private val measuring = object : Runnable {
+        private var owed = 0f
+        override fun run() {
+            val t = tuner ?: return
+            val now = android.os.SystemClock.uptimeMillis()
+            if (away || paused || ending || leaving) { stopMeasuring(); return }
+            val x = t.drive(now)
+            if (Handling.now.gyro == "mouse") {
+                if (tunerAt > 0) owed += x * Tuner.PACE * (now - tunerAt) / 1000f
+                val n = owed.toInt(); owed -= n
+                if (n != 0) Screen.pointer(Screen.MOVE, n.toFloat(), 0f, 0)
+                pads?.force(if (t.running) 0f else null)
+            } else pads?.force(if (t.running) x else null)
+            tunerAt = now
+            tunerStep = t.step
+            ui.postDelayed(this, 8)
+        }
+    }
+
+    /** A, or a touch anywhere. */
+    fun markGyro() {
+        val t = tuner ?: return
+        if (t.step == Tuner.Step.DONE || t.step == Tuner.Step.FAILED) { stopMeasuring(); return }
+        t.press(android.os.SystemClock.uptimeMillis())
+        tunerStep = t.step
+        if (t.step != Tuner.Step.DONE) return
+        val how = Handling.now
+        if (how.gyro == "mouse") how.gyroSteps = (t.steps * 100).roundToInt().coerceAtLeast(1)
+        else { how.gyroSkip = (t.dead * 100).roundToInt(); how.gyroTop = t.top.roundToInt().coerceAtLeast(1); how.gyroCurve = (t.curve * 100).roundToInt() }
+        pads?.force(null)
+    }
+
+    fun stopMeasuring() { pads?.force(null); tuner = null; showButtons(); view.requestFocus() }
 
     fun editLayout() {
         menu = false
@@ -681,7 +730,7 @@ class GameActivity : ComponentActivity() {
 
     // ---- input
 
-    private val inGame get() = !menu && !paused && problem == null && editor == null && !loading
+    private val inGame get() = !menu && !paused && problem == null && editor == null && tuner == null && !loading
 
     /** Something in the menu is selected; [lost] goes up when a button finds nothing selected. */
     var selected = false
@@ -723,6 +772,14 @@ class GameActivity : ComponentActivity() {
         if (!inGame) {
             if (loading && problem == null && (e.keyCode == KeyEvent.KEYCODE_BACK || e.keyCode == KeyEvent.KEYCODE_BUTTON_B)) {
                 if (!down && !leaving) { if (question != null) answer(CloudSaves.Side.NEITHER) else quit() }
+                return true
+            }
+            if (tuner != null) {
+                if (e.keyCode == KeyEvent.KEYCODE_VOLUME_UP || e.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) return super.dispatchKeyEvent(e)
+                if (down && e.repeatCount == 0) when (e.keyCode) {
+                    KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> markGyro()
+                    KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE -> stopMeasuring()
+                }
                 return true
             }
             editor?.let { ed -> if (e.keyCode == KeyEvent.KEYCODE_BACK || e.keyCode == KeyEvent.KEYCODE_BUTTON_B) { if (e.action == KeyEvent.ACTION_UP) ed.done(); return true } }
