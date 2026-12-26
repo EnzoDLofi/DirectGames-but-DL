@@ -8,7 +8,8 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 - Now G: is the folder above it: "G:\\Sekiro\\sekiro.exe" (Drives.seat). Program and working folder still say the same, which mod loaders need. Seen by the owner: G: on the desktop now shows the folder the game lies in, with its neighbours.
 - Run 51998602208 five jobs green; 8e2334a2 on the Odin 2:45 PM. PROVEN 2:47 PM: the owner's Sekiro walks (his video); nothing else was changed for the game.
 - Owner: "merge to main" (2:49 PM). Main before: refs/backup/20261226/main-before-game-folder. Not released (next 0.7.5).
-- STILL to check: GTA 4's mods still load; NecroDancer or another game by hand still starts.
+- CHECKED on the Odin with 8e2334a2, 2:56-3:07 PM and 4:20 PM: a test program with Ultimate ASI Loader 10.1.4 (64 and 32 bit) loads its plugin and takes the file from the update folder; DiRT Showdown, Balatro, Streets of Rage Remake, Mewgenics, Noita, Ninja Gaiden Sigma, GTA 4, Titanfall 2, The Crew 2 (still by Z:, Ubisoft's helper), Horizon Zero Dawn, Cyberpunk 2077 and Hades (Steam, C:) start, draw and quit; no crash in Android's log. Only as far as their first screens. GTA 4 with a tester's real mods and NecroDancer not run.
+- MW3 (Babizi, Mali-G57) froze in the menu with translator presets without TSO; with Performance (TSO) and the DirectDraw wrapper off it works (he confirmed).
 
 ## 2026-12-26 2:37 PM EST: The logs say what a controller handed to the game (feat/controller-log, on main)
 - Why: owner: "add it", after his own Sekiro run (left stick turns the figure, it does not walk). The logs only said that a controller was there, not what it sent.
