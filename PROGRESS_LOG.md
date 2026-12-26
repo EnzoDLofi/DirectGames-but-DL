@@ -2,6 +2,15 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-26 12:52 PM EST: 1080p videos, .NET for Hades, stores asked again, one more PanVK (fix/testers-1226, not merged)
+- Why: testers' logs of the morning (all 0.7.4). Owner: "1 yes", "add the driver to the list".
+- **Videos in 1080p (Darksiders Genesis, delta5281, black screen):** H.264 stores 1088 lines for 1080. Our video part asked for memory for 1088 where the reader gives only 1080 and refused every picture. Seen again on the Odin with a test clip: all 1080p H.264 videos through Media Foundation's source reader failed (NV12, YUY2 and RGB), on every phone; 720p was fine. Now the plain size is taken where only that fits; the YUY2 picture is the same as the source, point for point.
+- **Hades (iamtooshaar):** its error reporter is a .NET library that the engine loads; only the program itself was looked at. Such helpers count when another file asks for them by name. The message says .NET now, too.
+- **Stores:** a list that could not be read is asked again after 15 s, then less and less often, up to every 5 minutes.
+- **Driver:** PanVK by MrClone22 for Mali-G925 (Dimensity 9400), only listed on Mali phones; not tried here.
+- winegstreamer.so is built by media.yml now (before by hand); Wine's headers for it lie in the draft release wine-headers-da03271e. parts.yml takes it (input media), parts-6e231def.
+- Open: MW3 (Babizi), Sekiro's stick (delta5281, nash333).
+
 ## 2026-12-26 3:37 AM EST: Five layouts for the games (feat/layouts, on main)
 - Why: owner: other ways to show the games than the one shelf, for landscape and portrait, and the page itself improved. He was shown mock-ups (layouts, chooser, A-Z switch) and said "all of it, on a new branch off main" (3:21 AM).
 - Shelf (as before, improved), Rows (played last, then a row for each store; for one store a row for each letter), Wall, List, Showcase: ui/Games.kt. Chosen with the button beside the search or Settings > Screen > Layout; landscape and portrait each keep their own (Settings.gameLayout). Letters to jump with in Shelf, Wall and List, each with its own switch; L2 and R2 go from letter to letter (core/GameLayout.kt, Letters).
