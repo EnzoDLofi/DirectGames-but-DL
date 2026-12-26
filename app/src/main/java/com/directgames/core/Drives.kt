@@ -7,7 +7,7 @@ import java.io.File
 
 /**
  * The drives every game's Windows has besides its own C: (the owner's order, 2026-12-24): D: Downloads,
- * E: internal storage, F: the SD card, G: the game's folder, H: and on whatever else is plugged in.
+ * E: internal storage, F: the SD card, G: where the game's folder lies, H: and on whatever else is plugged in.
  */
 object Drives {
     class Drive(val letter: Char, val name: String, val folder: File)
@@ -27,9 +27,15 @@ object Drives {
         val internal = all.firstOrNull { it.name == "Internal storage" }?.dir ?: Environment.getExternalStorageDirectory()
         return of(
             internal, Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), all.filter { it.name != "Internal storage" }.map { it.name to it.dir },
-            GameNames.folder(File(game.exe)) ?: File(game.exe).parentFile,
+            (GameNames.folder(File(game.exe)) ?: File(game.exe).parentFile)?.let { seat(it, all.map { s -> s.dir } + internal) },
         )
     }
+
+    /**
+     * The folder above the game's, so that it runs from "G:\Name\game.exe" as on a PC. Straight in the root of a
+     * drive nothing lies above a game, and some games do not expect to be there.
+     */
+    fun seat(folder: File, storages: List<File>): File = if (storages.any { it.path == folder.path }) folder else folder.parentFile?.takeIf { it.path != "/" } ?: folder
 
     /**
      * [f] as Wine itself names it: on the drive whose folder lies nearest. It does so for the folder a game works in,

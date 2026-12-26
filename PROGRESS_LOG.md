@@ -2,6 +2,12 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-26 2:43 PM EST: Games no longer run from the root of a drive (feat/controller-log, not merged, NOT PROVEN)
+- Why: owner: Sekiro walks in Bannerlator (his video, same folder on the card), only turns here. I had said it was the copy; that does not hold.
+- Compared: same Wine (11.0-19.1), same Direct controller, FEX 2612 here and 2612.1 there, driver by a wrapper there. The clear difference: here "G:\\sekiro.exe", there "F:\\Winlator\\Games\\Sekiro\\sekiro.exe". G: was the game's own folder, so every game added by hand lay in the root of a drive (NecroDancer's "../data" was the same kind of fault).
+- Now G: is the folder above it: "G:\\Sekiro\\sekiro.exe" (Drives.seat). Program and working folder still say the same, which mod loaders need. Seen by the owner: G: on the desktop now shows the folder the game lies in, with its neighbours.
+- To check: Sekiro walks; GTA 4's mods still load; NecroDancer or another game by hand still starts.
+
 ## 2026-12-26 2:37 PM EST: The logs say what a controller handed to the game (feat/controller-log, on fix/testers-1226, not merged)
 - Why: owner: "add it", after his own Sekiro run (left stick turns the figure, it does not walk). The logs only said that a controller was there, not what it sent.
 - controller.txt gets "What the game was handed": at most one line a second and controller, and at the end how far each stick and trigger went and for how long the left stick was all the way (play/PadTrace.kt). Only while logs are on. It is what we hand over, not what the game makes of it.

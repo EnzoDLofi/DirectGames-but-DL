@@ -1257,6 +1257,17 @@ class CoreTest {
         assertEquals("code-FEX-2612", plain); assertTrue(told.startsWith("code-FEX-2612-game-"))
     }
 
+    @Test fun `a game does not lie in the root of a drive`() {
+        val card = File("/storage/1234-5678"); val inside = File("/storage/emulated/0")
+        fun seat(f: String) = com.directgames.core.Drives.seat(File(f), listOf(card, inside)).path
+        assertEquals("/storage/1234-5678/Games", seat("/storage/1234-5678/Games/A Game"))
+        assertEquals("/storage/1234-5678", seat("/storage/1234-5678/A Game"))
+        // A program loose in a storage stays there: nothing can be read above it.
+        assertEquals("/storage/emulated/0", seat("/storage/emulated/0"))
+        val drives = com.directgames.core.Drives.of(inside, File(inside, "Download"), listOf("SD card" to card), File(seat("/storage/1234-5678/Games/A Game")))
+        assertEquals("G:\\A Game\\bin\\a.exe", com.directgames.core.Drives.path(File("/storage/1234-5678/Games/A Game/bin/a.exe"), drives))
+    }
+
     @Test fun `a game is started by the drive Wine names its folder with`() {
         val all = com.directgames.core.Drives.of(File("/storage/emulated/0"), File("/storage/emulated/0/Download"), listOf("SD card" to File("/storage/1234-5678")), File("/storage/emulated/0/PC/Games"))
         fun of(f: String) = Drives.path(File(f), all)
