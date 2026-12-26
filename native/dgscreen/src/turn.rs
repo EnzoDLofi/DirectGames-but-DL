@@ -2,6 +2,10 @@
 //! looks at small grey copies of the game's pictures and sees how fast they move sideways. One full
 //! turn, noticed because the first picture comes back, makes degrees of it. Then the stick is let back
 //! step by step, down to where nothing moves any more. No Android and no graphics in here.
+//!
+//! How fast a picture moves is not how fast the view turns: a camera that circles a figure sees near walls
+//! rush by. So the pictures of the full turn are kept, each with its direction, and later ones are looked up
+//! among them.
 
 pub const W: usize = 320;
 pub const H: usize = 180;
@@ -71,6 +75,50 @@ pub fn alike(a: &[u8], b: &[u8]) -> (f32, f32) {
     (best, n as f32 - SIDE as f32 + part)
 }
 
+/// The pictures of one whole turn at an even speed, with their directions in degrees.
+struct Map { pictures: Vec<(f32, Vec<u8>)> }
+
+impl Map {
+    /// The direction of a picture, and how sure that is (0 to 1). `near`: where it should be, when that is known.
+    fn find(&self, p: &[u8], near: Option<f32>) -> Option<(f32, f32)> {
+        let n = self.pictures.len();
+        if n < 12 { return None; }
+        let step = |i: usize| (self.pictures[(i + 1) % n].0 - self.pictures[i].0).rem_euclid(360.0);
+        // Roughly first, on every sixth line.
+        let mut best = (f32::MIN, 0);
+        for i in 0..n {
+            if let Some(d) = near { let off = (self.pictures[i].0 - d + 540.0).rem_euclid(360.0) - 180.0; if off.abs() > 25.0 { continue; } }
+            let s = rough(&self.pictures[i].1, p);
+            if s > best.0 { best = (s, i); }
+        }
+        // Then between the two that lie around it, by how far it lies beside each.
+        let mut found: Option<(f32, f32)> = None;
+        for i in [(best.1 + n - 1) % n, best.1] {
+            let j = (i + 1) % n;
+            let ((la, a), (lb, b)) = (alike(&self.pictures[i].1, p), alike(&self.pictures[j].1, p));
+            let gap = a - b;
+            if gap < 0.5 { continue; }
+            let part = a / gap;
+            if !(-0.3..=1.3).contains(&part) { continue; }
+            let sure = la.max(lb) - (part - 0.5).abs().max(0.5) * 0.02;
+            if found.is_none_or(|f| sure > f.1) { found = Some(((self.pictures[i].0 + part * step(i)).rem_euclid(360.0), sure)); }
+        }
+        found
+    }
+}
+
+/// How alike two pictures are where they lie, quickly.
+fn rough(a: &[u8], b: &[u8]) -> f32 {
+    let (mut n, mut sa, mut sb, mut aa, mut bb, mut ab) = (0i64, 0i64, 0i64, 0i64, 0i64, 0i64);
+    for y in (12..H - 12).step_by(6) { for x in (8..W - 8).step_by(4) {
+        if (120..200).contains(&x) && y > 50 { continue; }
+        let (p, q) = (a[y * W + x] as i64, b[y * W + x] as i64);
+        n += 1; sa += p; sb += q; aa += p * p; bb += q * q; ab += p * q;
+    } }
+    let (va, vb) = ((n * aa - sa * sa) as f64, (n * bb - sb * sb) as f64);
+    if va <= 0.0 || vb <= 0.0 { 0.0 } else { ((n * ab - sa * sb) as f64 / (va * vb).sqrt()) as f32 }
+}
+
 /// What was found: the part of the stick's way that does nothing (0 to 1), degrees a second with the stick
 /// all the way, the curve (1 = straight, 2 = squared); `spread` = how far the measurements lie from that,
 /// as a part. For a mouse only `top`, at the speed it was moved with.
@@ -95,6 +143,10 @@ pub struct Turner {
     lost: u32,
     /// The turn: the first picture, how far it has gone since, and how alike each later one was: way, time, likeness.
     first: Option<Small>,
+    kept: Vec<(u64, Vec<u8>)>,
+    map: Option<Map>,
+    /// In this step: when and which way, the turns added up.
+    ways: Vec<(u64, f32)>,
     seen: Vec<(f32, f64, f32)>,
     rest: f32,
     pace: f32,
@@ -110,7 +162,7 @@ const MS: u64 = 1_000_000;
 
 impl Turner {
     pub fn new(mouse: bool, now: u64) -> Self {
-        Turner { mouse, step: Step::Rest, since: now, began: now, key: None, from: 0, way: 0.0, lost: 0, first: None, seen: vec![], rest: 0.0, pace: 0.0, top: 0.0, level: 0, points: vec![], pictures: 0, done: None }
+        Turner { mouse, step: Step::Rest, since: now, began: now, key: None, from: 0, way: 0.0, lost: 0, first: None, kept: vec![], map: None, ways: vec![], seen: vec![], rest: 0.0, pace: 0.0, top: 0.0, level: 0, points: vec![], pictures: 0, done: None }
     }
 
     /// Where the stick is to stand now; for a mouse 1 = moving.
@@ -124,7 +176,7 @@ impl Turner {
         match (self.done, self.step) { (Some(_), _) => 1.0, (_, Step::Rest) => 0.02, (_, Step::Full) => 0.05 + 0.45 * (self.way / 2000.0).min(1.0), (_, Step::Level) => 0.5 + 0.5 * self.level as f32 / LEVELS.len() as f32 }
     }
 
-    fn go(&mut self, s: Step, now: u64) { (self.step, self.since, self.key, self.way, self.from, self.lost) = (s, now, None, 0.0, 0, 0); }
+    fn go(&mut self, s: Step, now: u64) { (self.step, self.since, self.key, self.way, self.from, self.lost) = (s, now, None, 0.0, 0, 0); self.ways.clear(); }
 
     /// Adds up the movement. The picture to compare with stays the same until it has moved far enough to be measured well.
     fn follow(&mut self, s: Small) -> bool {
@@ -136,6 +188,16 @@ impl Turner {
                 if d.abs() > 12.0 || s.at - k.at > 500 * MS { self.way += d; self.key = Some(s); true } else { false }
             }
         }
+    }
+
+    /// Degrees a second in this step: the straight line through all directions seen.
+    fn turning(&self) -> Option<f32> {
+        let n = self.ways.len() as f64;
+        let t0 = self.ways.first()?.0;
+        if self.ways.last()?.0 - t0 < 200 * MS { return None; }
+        let (mut st, mut sw, mut tt, mut tw) = (0f64, 0f64, 0f64, 0f64);
+        for (t, w) in &self.ways { let (t, w) = ((t - t0) as f64 / 1e9, *w as f64); st += t; sw += w; tt += t * t; tw += t * w; }
+        Some(((n * tw - st * sw) / (n * tt - st * st)) as f32)
     }
 
     fn speed(&self) -> f32 { match &self.key { Some(k) if k.at > self.from => self.way / ((k.at - self.from) as f32 / 1e9), _ => 0.0 } }
@@ -161,6 +223,7 @@ impl Turner {
                     let on = self.key.as_ref().and_then(|k| moved(&k.px, &s.px)).unwrap_or(0.0);
                     self.seen.push((self.way + on - beside, now as f64, like));
                 } else { self.first = Some(Small { at: s.at, px: s.px.clone() }); }
+                if self.kept.len() < 420 && self.kept.last().is_none_or(|k| s.at - k.0 > 10 * MS) { self.kept.push((s.at, s.px.clone())); }
                 self.follow(s);
                 let v = self.speed();
                 if t > 2500 && v < (self.rest * 3.0).max(6.0) { self.done = Some(Err(if self.way == 0.0 && self.from == 0 { Why::Blind } else { Why::Still })); return; }
@@ -169,18 +232,31 @@ impl Turner {
                     self.top = (360.0 / ((at - f) / 1e9)) as f32;
                     self.pace = way / ((at - f) / 1e9) as f32;
                     if self.mouse { self.done = Some(Ok(Found { dead: 0.0, top: self.top, curve: 1.0, spread: 0.0 })); return; }
+                    // The pictures up to where it was round, each with its direction; none needed closer than a degree and a half.
+                    let mut pictures: Vec<(f32, Vec<u8>)> = Vec::new();
+                    for (t, px) in std::mem::take(&mut self.kept) {
+                        let d = (360.0 * (t as f64 - f) / (at - f)) as f32;
+                        if d < 359.0 && pictures.last().is_none_or(|p| d - p.0 >= 1.5) { pictures.push((d, px)); }
+                    }
+                    self.map = Some(Map { pictures });
                     self.points.push((1.0, 1.0));
                     self.go(Step::Level, now);
                 } else if t > 25_000 || self.way > 3300.0 { self.done = Some(Err(Why::Lost)); } }
             }
             Step::Level => {
                 if t < 250 { return; }
+                let near = self.ways.last().map(|w| w.1.rem_euclid(360.0));
+                if let Some((d, _)) = self.map.as_ref().and_then(|m| m.find(&s.px, near).filter(|f| f.1 > 0.6).or_else(|| m.find(&s.px, None))).filter(|f| f.1 > 0.6) {
+                    let w = self.ways.last().map_or(d, |l| l.1 + (d - l.1 + 540.0).rem_euclid(360.0) - 180.0);
+                    self.ways.push((s.at, w));
+                }
                 self.follow(s);
                 let v = self.speed();
                 // Slow ones take longer to measure.
-                if t < 550 || (v.abs() < 40.0 && t < 1400) { return; }
+                if t < 600 || (v.abs() < 60.0 && t < 1300) { return; }
                 let moves = v > (self.rest * 2.0).max(1.0);
-                self.points.push((LEVELS[self.level], if moves { v / self.pace } else { 0.0 }));
+                let part = self.turning().map(|w| w / self.top).filter(|_| self.ways.len() >= 8).unwrap_or(v / self.pace);
+                self.points.push((LEVELS[self.level], if moves && part > 0.0005 { part } else { 0.0 }));
                 let n = self.points.len();
                 let still = !moves && n > 1 && self.points[n - 2].1 == 0.0;
                 if still || self.level + 1 == LEVELS.len() { self.done = Some(self.fit()); } else { self.level += 1; self.go(Step::Level, now); }
@@ -259,11 +335,25 @@ mod tests {
     }
 
     /// What a camera sees that looks `yaw` degrees to the right, with a figure in the middle and writing at the edge.
-    fn look(world: &[f32], yaw: f32, fov: f32, dark: f32, d: &mut Dice) -> Vec<u8> {
+    fn look(world: &[f32], yaw: f32, fov: f32, dark: f32, d: &mut Dice) -> Vec<u8> { orbit(world, yaw, fov, dark, 0.0, d) }
+
+    /// The same with a camera that circles a figure at `round`; walls stand one to three away.
+    fn orbit(world: &[f32], yaw: f32, fov: f32, dark: f32, round: f32, d: &mut Dice) -> Vec<u8> {
         let f = W as f32 / 2.0 / (fov / 2.0).to_radians().tan();
+        let place = |a: f32| -> f32 {
+            if round == 0.0 { return a; }
+            let c = (-round * yaw.to_radians().cos(), -round * yaw.to_radians().sin());
+            let mut p = a;
+            for _ in 0..12 {
+                let r = 2.0 + (p.to_radians() * 2.0 + 0.6).sin() * 0.7 + (p.to_radians() * 5.0).sin() * 0.25;
+                let (x, y) = (r * p.to_radians().cos() - c.0, r * p.to_radians().sin() - c.1);
+                p += (a - y.atan2(x).to_degrees() + 540.0).rem_euclid(360.0) - 180.0;
+            }
+            p
+        };
         let mut out = vec![0u8; W * H];
         for x in 0..W {
-            let u = x as f32 - W as f32 / 2.0; let a = yaw + (u / f).atan().to_degrees();
+            let u = x as f32 - W as f32 / 2.0; let a = place(yaw + (u / f).atan().to_degrees());
             let wx = (a.rem_euclid(360.0) / 360.0 * 2048.0) as f32; let far = (u * u + f * f).sqrt();
             let (i, fx) = (wx as usize % 2048, wx.fract());
             for y in 0..H {
@@ -277,7 +367,7 @@ mod tests {
         out
     }
 
-    struct Game { dead: f32, curve: f32, top: f32, fov: f32, fps: f32, sway: f32, dark: f32 }
+    struct Game { dead: f32, curve: f32, top: f32, fov: f32, fps: f32, sway: f32, dark: f32, round: f32 }
 
     fn run(g: &Game, seed: u32, mouse: bool) -> (Turner, f32) {
         let w = world(seed); let mut d = Dice(seed + 7);
@@ -290,7 +380,7 @@ mod tests {
             speed += (want - speed) * (1.0 - (-1.0 / g.fps / 0.05).exp());
             yaw += speed / g.fps; now += (1e9 / g.fps) as u64;
             let s = now as f32 / 1e9; let sway = g.sway * (s * 1.7).sin();
-            t.see(Small { at: now, px: look(&w, yaw + sway, g.fov, g.dark, &mut d) });
+            t.see(Small { at: now, px: orbit(&w, yaw + sway, g.fov, g.dark, g.round, &mut d) });
         }
         (t, (now - start) as f32 / 1e9)
     }
@@ -312,13 +402,15 @@ mod tests {
     #[test]
     fn games_are_found_out() {
         for (n, g) in [
-            Game { dead: 0.24, curve: 1.0, top: 120.0, fov: 80.0, fps: 60.0, sway: 0.0, dark: 1.0 }, Game { dead: 0.265, curve: 1.5, top: 180.0, fov: 90.0, fps: 60.0, sway: 0.1, dark: 1.0 },
-            Game { dead: 0.2, curve: 2.0, top: 150.0, fov: 70.0, fps: 40.0, sway: 0.05, dark: 0.5 }, Game { dead: 0.1, curve: 1.8, top: 90.0, fov: 60.0, fps: 30.0, sway: 0.0, dark: 1.0 },
-            Game { dead: 0.3, curve: 1.2, top: 60.0, fov: 45.0, fps: 60.0, sway: 0.1, dark: 0.6 }, Game { dead: 0.25, curve: 2.66, top: 209.0, fov: 80.0, fps: 55.0, sway: 0.05, dark: 0.3 },
-            Game { dead: 0.0, curve: 1.0, top: 240.0, fov: 100.0, fps: 60.0, sway: 0.0, dark: 1.0 }, Game { dead: 0.15, curve: 3.0, top: 300.0, fov: 85.0, fps: 60.0, sway: 0.0, dark: 1.0 },
+            Game { dead: 0.24, curve: 1.0, top: 120.0, fov: 80.0, fps: 60.0, sway: 0.0, dark: 1.0, round: 0.0 }, Game { dead: 0.265, curve: 1.5, top: 180.0, fov: 90.0, fps: 60.0, sway: 0.1, dark: 1.0, round: 0.0 },
+            Game { dead: 0.2, curve: 2.0, top: 150.0, fov: 70.0, fps: 40.0, sway: 0.05, dark: 0.5, round: 0.0 }, Game { dead: 0.1, curve: 1.8, top: 90.0, fov: 60.0, fps: 30.0, sway: 0.0, dark: 1.0, round: 0.0 },
+            Game { dead: 0.3, curve: 1.2, top: 60.0, fov: 45.0, fps: 60.0, sway: 0.1, dark: 0.6, round: 0.0 }, Game { dead: 0.25, curve: 2.66, top: 209.0, fov: 80.0, fps: 55.0, sway: 0.05, dark: 0.3, round: 0.0 },
+            Game { dead: 0.25, curve: 2.0, top: 209.0, fov: 80.0, fps: 55.0, sway: 0.05, dark: 0.4, round: 0.6 }, Game { dead: 0.3, curve: 1.5, top: 120.0, fov: 70.0, fps: 45.0, sway: 0.0, dark: 0.8, round: 0.9 },
+            Game { dead: 0.0, curve: 1.0, top: 240.0, fov: 100.0, fps: 60.0, sway: 0.0, dark: 1.0, round: 0.0 }, Game { dead: 0.15, curve: 3.0, top: 300.0, fov: 85.0, fps: 60.0, sway: 0.0, dark: 1.0, round: 0.0 },
         ].iter().enumerate() {
             let (t, secs) = run(g, n as u32 + 11, false);
-            println!("{n}: dead {} curve {} top {} -> {:?} in {secs:.1} s {:?}", g.dead, g.curve, g.top, t.done, t.points.len());
+            println!("{n}: dead {} curve {} top {} round {} -> {:?} in {secs:.1} s", g.dead, g.curve, g.top, g.round, t.done);
+            for p in &t.points { let real = ((p.0 - g.dead).max(0.0) / (1.0 - g.dead)).powf(g.curve); print!(" {:.2}:{:.3}/{:.3}", p.0, p.1, real); } println!();
             let f = t.done.unwrap().unwrap();
             assert!((f.top / g.top - 1.0).abs() < 0.03, "top {} for {}", f.top, g.top);
             // What counts: how fast the game turns at every stick, down to a few degrees a second.
@@ -331,12 +423,12 @@ mod tests {
 
     #[test]
     fn nothing_that_turns_is_said_so() {
-        let (t, _) = run(&Game { dead: 1.0, curve: 1.0, top: 0.0, fov: 80.0, fps: 60.0, sway: 0.1, dark: 1.0 }, 5, false);
+        let (t, _) = run(&Game { dead: 1.0, curve: 1.0, top: 0.0, fov: 80.0, fps: 60.0, sway: 0.1, dark: 1.0, round: 0.0 }, 5, false);
         assert_eq!(t.done, Some(Err(Why::Still)));
         let mut t = Turner::new(false, 0); let mut now = 0;
         while t.done.is_none() { now += 16 * MS; t.see(Small { at: now, px: vec![0; W * H] }); }
         assert!(matches!(t.done, Some(Err(_))));
-        let (t, _) = run(&Game { dead: 0.0, curve: 1.0, top: 75.0, fov: 80.0, fps: 60.0, sway: 0.0, dark: 1.0 }, 9, true);
+        let (t, _) = run(&Game { dead: 0.0, curve: 1.0, top: 75.0, fov: 80.0, fps: 60.0, sway: 0.0, dark: 1.0, round: 0.0 }, 9, true);
         assert!((t.done.unwrap().unwrap().top - 75.0).abs() < 2.0);
     }
 }

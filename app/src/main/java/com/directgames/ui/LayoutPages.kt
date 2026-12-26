@@ -113,14 +113,17 @@ private fun GyroLines(how: Handling, mouse: Boolean, changed: () -> Unit, onMeas
     val context = LocalContext.current
     val felt = remember { Gyro.here(context) }
     if (how.gyro == "off" && !felt) return
-    Pick("Gyro aiming", listOfNotNull(Option("Off", "off"), Option("Right stick", "stick"), Option("Mouse", "mouse").takeIf { mouse || how.gyro == "mouse" }), how.gyro) { how.gyro = it; changed() }
-    if (how.gyro == "off") return
-    Pick("Gyro button", listOf(Option("L2", "l2"), Option("R2", "r2"), Option("L1", "l1"), Option("R1", "r1"), Option("Always", "always")), how.gyroButton) { how.gyroButton = it; changed() }
-    Pick("Gyro speed", listOf(50, 75, 100, 125, 150, 175, 200, 225, 250, 300, 350, 400, 500, 600, 800).map { Option(times(it), it) }, how.gyroSpeed, times(how.gyroSpeed)) { how.gyroSpeed = it; changed() }
-    if (onMeasure != null) Line("Fit gyro to this game", if ((if (how.gyro == "mouse") how.gyroSteps else how.gyroTop) > 0) "Done" else "") { onMeasure() }
-    Pick("Gyro smoothing", listOf(Option("Off", 0), Option("Light", 20), Option("Strong", 60)), how.gyroSmooth) { how.gyroSmooth = it; changed() }
-    if (how.gyro == "stick" || !mouse) Pick("Dead zone to skip", percents(0, 5, 10, 15, 20, 25, 30, 35, 40, off = true), how.gyroSkip, "${how.gyroSkip} %".takeIf { how.gyroSkip > 0 }) { how.gyroSkip = it; changed() }
-    Line("Reverse gyro up and down", onOff(how.gyroReversed)) { how.gyroReversed = !how.gyroReversed; changed() }
+    val ways = listOfNotNull(Option("Off", "off"), Option("Right stick", "stick"), Option("Mouse", "mouse").takeIf { mouse || how.gyro == "mouse" })
+    Fold("Gyro", ways.first { it.value == how.gyro }.name) {
+        Pick("Aiming", ways, how.gyro) { how.gyro = it; changed() }
+        if (how.gyro == "off") return@Fold
+        Pick("Button", listOf(Option("L2", "l2"), Option("R2", "r2"), Option("L1", "l1"), Option("R1", "r1"), Option("Always", "always")), how.gyroButton) { how.gyroButton = it; changed() }
+        Pick("Speed", listOf(50, 75, 100, 125, 150, 175, 200, 225, 250, 300, 350, 400, 500, 600, 800).map { Option(times(it), it) }, how.gyroSpeed, times(how.gyroSpeed)) { how.gyroSpeed = it; changed() }
+        if (onMeasure != null) Line("Fit to this game", if ((if (how.gyro == "mouse") how.gyroSteps else how.gyroTop) > 0) "Done" else "") { onMeasure() }
+        Pick("Smoothing", listOf(Option("Off", 0), Option("Light", 20), Option("Strong", 60)), how.gyroSmooth) { how.gyroSmooth = it; changed() }
+        if (how.gyro == "stick" || !mouse) Pick("Dead zone to skip", percents(0, 5, 10, 15, 20, 25, 30, 35, 40, off = true), how.gyroSkip, "${how.gyroSkip} %".takeIf { how.gyroSkip > 0 }) { how.gyroSkip = it; changed() }
+        Line("Reverse up and down", onOff(how.gyroReversed)) { how.gyroReversed = !how.gyroReversed; changed() }
+    }
 }
 
 /** Only what counts for a controller. */
