@@ -2,19 +2,20 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
-## 2026-12-26 2:43 PM EST: Games no longer run from the root of a drive (feat/controller-log, not merged, Sekiro PROVEN)
+## 2026-12-26 2:43 PM EST: Games no longer run from the root of a drive (feat/controller-log, on main, Sekiro PROVEN)
 - Why: owner: Sekiro walks in Bannerlator (his video, same folder on the card), only turns here. I had said it was the copy; that does not hold.
 - Compared: same Wine (11.0-19.1), same Direct controller, FEX 2612 here and 2612.1 there, driver by a wrapper there. The clear difference: here "G:\\sekiro.exe", there "F:\\Winlator\\Games\\Sekiro\\sekiro.exe". G: was the game's own folder, so every game added by hand lay in the root of a drive (NecroDancer's "../data" was the same kind of fault).
 - Now G: is the folder above it: "G:\\Sekiro\\sekiro.exe" (Drives.seat). Program and working folder still say the same, which mod loaders need. Seen by the owner: G: on the desktop now shows the folder the game lies in, with its neighbours.
 - Run 51998602208 five jobs green; 8e2334a2 on the Odin 2:45 PM. PROVEN 2:47 PM: the owner's Sekiro walks (his video); nothing else was changed for the game.
-- To check: GTA 4's mods still load; NecroDancer or another game by hand still starts.
+- Owner: "merge to main" (2:49 PM). Main before: refs/backup/20261226/main-before-game-folder. Not released (next 0.7.5).
+- STILL to check: GTA 4's mods still load; NecroDancer or another game by hand still starts.
 
-## 2026-12-26 2:37 PM EST: The logs say what a controller handed to the game (feat/controller-log, on fix/testers-1226, not merged)
+## 2026-12-26 2:37 PM EST: The logs say what a controller handed to the game (feat/controller-log, on main)
 - Why: owner: "add it", after his own Sekiro run (left stick turns the figure, it does not walk). The logs only said that a controller was there, not what it sent.
 - controller.txt gets "What the game was handed": at most one line a second and controller, and at the end how far each stick and trigger went and for how long the left stick was all the way (play/PadTrace.kt). Only while logs are on. It is what we hand over, not what the game makes of it.
 - Not in it: a way for Sekiro itself. His copy is cracked, no help with that; a copy from Steam has not been tried.
 
-## 2026-12-26 12:52 PM EST: 1080p videos, .NET for Hades, stores asked again, one more PanVK (fix/testers-1226, not merged)
+## 2026-12-26 12:52 PM EST: 1080p videos, .NET for Hades, stores asked again, one more PanVK (fix/testers-1226, on main)
 - Why: testers' logs of the morning (all 0.7.4). Owner: "1 yes", "add the driver to the list".
 - **Videos in 1080p (Darksiders Genesis, delta5281, black screen):** H.264 stores 1088 lines for 1080. Our video part asked for memory for 1088 where the reader gives only 1080 and refused every picture. Seen again on the Odin with a test clip: all 1080p H.264 videos through Media Foundation's source reader failed (NV12, YUY2 and RGB), on every phone; 720p was fine. Now the plain size is taken where only that fits; the YUY2 picture is the same as the source, point for point.
 - **Hades (iamtooshaar):** its error reporter is a .NET library that the engine loads; only the program itself was looked at. Such helpers count when another file asks for them by name. The message says .NET now, too.
