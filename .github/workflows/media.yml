@@ -8,7 +8,8 @@ on:
 concurrency:
   group: media-${{ github.ref }}
   cancel-in-progress: true
-permissions: { contents: read, actions: read }
+# Drafts can only be read by who may write.
+permissions: { contents: write, actions: read }
 env:
   WINE_COMMIT: da03271eb127ff3c913205f02e71da8b3895cbd0
 jobs:
@@ -19,17 +20,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { path: dg }
-      # Only Wine's headers are needed, from the tree winedirect.yml keeps (the key is the one there).
-      - uses: actions/cache/restore@v4
-        with:
-          path: |
-            wine
-            ~/mingw
-          key: wine-tree-${{ matrix.kind == 'x86_64' && 'x86_64-' || '' }}${{ env.WINE_COMMIT }}-${{ hashFiles('dg/wine/winedirect.drv/Makefile.in', 'dg/.github/workflows/winedirect.yml') }}
-          fail-on-cache-miss: true
       - name: Build
         run: |
           grep -q 'WINE_COMMIT: ${{ env.WINE_COMMIT }}' dg/.github/workflows/winedirect.yml
+          # Wine's own headers as winedirect.yml finishes them, kept as a draft release; after a change of Wine they are made anew.
+          gh release download "wine-headers-${WINE_COMMIT:0:8}" -p "wine-headers-${{ matrix.kind }}.txz"; mkdir wine; tar xJf wine-headers-*.txz -C wine
           run=$(gh run list --workflow ffmpeg.yml -s success -L 1 --json databaseId -q '.[0].databaseId'); echo "FFmpeg of run $run"
           gh run download "$run" -n "ffmpeg-android-${{ matrix.ffmpeg }}" -D ff
           N=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin; O=out/$CPU-unix; mkdir -p "$O"; S=dg/wine/winegstreamer; L=ff/lib
