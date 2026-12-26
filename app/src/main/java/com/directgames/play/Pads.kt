@@ -25,7 +25,7 @@ import kotlin.math.abs
  * XInput and DirectInput read straight from memory; vibration comes back as small local messages. To a game
  * that is streamed they go another [Way].
  */
-class Pads(private val context: Context, private val way: Way = Direct) {
+class Pads(private val context: Context, private val way: Way = Direct, private val trace: PadTrace? = null) {
     /** Where the controllers' states go. Directions: 1 up, 2 right, 4 down, 8 left; a stick goes to the right and down. */
     interface Way {
         fun open(n: Int)
@@ -116,7 +116,12 @@ class Pads(private val context: Context, private val way: Way = Direct) {
         val (lx, ly) = stick(0)
         val (rx, ry) = stick(2)
         val buttons = p.buttons or (t?.buttons ?: 0)
-        way.tell(n, if (Handling.now.swapButtons) swapped(buttons) else buttons, lx, ly, rx, ry, maxOf(a[4], t?.axes?.get(4) ?: 0f), maxOf(a[5], t?.axes?.get(5) ?: 0f), p.keys or p.hat or (t?.cross ?: 0))
+        val given = if (Handling.now.swapButtons) swapped(buttons) else buttons
+        val l2 = maxOf(a[4], t?.axes?.get(4) ?: 0f)
+        val r2 = maxOf(a[5], t?.axes?.get(5) ?: 0f)
+        val directions = p.keys or p.hat or (t?.cross ?: 0)
+        way.tell(n, given, lx, ly, rx, ry, l2, r2, directions)
+        trace?.tell(n, android.os.SystemClock.elapsedRealtime(), given, lx, ly, rx, ry, l2, r2, directions)
     }
 
     /** A stick near its middle counts as let go; beyond that it still reaches everything. */

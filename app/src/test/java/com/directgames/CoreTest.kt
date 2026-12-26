@@ -304,6 +304,28 @@ class CoreTest {
         }
     }
 
+    @Test fun `the log says what the game was handed`() {
+        val said = mutableListOf<String>()
+        com.directgames.play.PadTrace { said += it }.apply {
+            tell(0, 1000, 0, 0f, 0f, 0f, 0f, 0f, 0f, 0)
+            tell(0, 1200, 0, 0f, -0.4f, 0f, 0f, 0f, 0f, 0)
+            tell(0, 1400, 1, 0f, -1f, 0f, 0f, 0f, 0f, 0)
+            // Held for three seconds, then let go.
+            tell(0, 4400, 0, 0f, 0f, 0f, 0f, 0f, 0f, 0)
+            tell(0, 5500, 0, 0f, 0f, 0.5f, 0f, 0f, 0.3f, 8)
+            end(6000)
+            tell(0, 7000, 1, 1f, 0f, 0f, 0f, 0f, 0f, 0); end(8000)
+        }
+        assertEquals(listOf(
+            "   0.0 s  controller 1: left stick 100 % up (0.00 -1.00), A",
+            "   4.5 s  controller 1: right stick 50 % right (0.50 0.00), R2 30 %, cross left",
+            "\n== In all",
+            "controller 1: left stick 100 % up (0.00 -1.00), right stick 50 % right (0.50 0.00), R2 30 %, A, cross left; left stick all the way for 3 s"), said)
+        said.clear()
+        com.directgames.play.PadTrace { said += it }.end(1)
+        assertEquals("nothing came from a controller", said.last())
+    }
+
     @Test fun `a dot net program is known by its header`() {
         val plain = File(temp.root, "plain.exe").apply { writeBytes(program("KERNEL32.dll")) }
         val net = File(temp.root, "net.exe").apply { writeBytes(program("mscoree.dll").also { java.nio.ByteBuffer.wrap(it).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(88 + 96 + 14 * 8, 0x1100) }) }

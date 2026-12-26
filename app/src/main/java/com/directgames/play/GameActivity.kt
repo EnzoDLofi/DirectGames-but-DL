@@ -233,7 +233,13 @@ class GameActivity : ComponentActivity() {
             runner = r
             ui.post { coresUsed = r.plan?.cores }
             Screen.log(r.record.screen.path)
-            ui.post { pads = Pads(this).apply { connect(first = r.asksSteam) } }
+            val writer = java.util.concurrent.Executors.newSingleThreadExecutor { t -> Thread(t, "controller log").apply { isDaemon = true } }
+            val trace = r.record.dir?.let { d ->
+                fun put(t: String) = writer.execute { runCatching { java.io.File(d, "controller.txt").appendText(t + "\n") } }
+                put("\n== What the game was handed")
+                PadTrace(::put)
+            }
+            ui.post { pads = Pads(this, trace = trace).apply { connect(first = r.asksSteam) } }
             if (ending) r.stop()
             // Wine's desktop stays open when the game is gone, so the game itself is watched.
             var quiet = 0
@@ -260,6 +266,9 @@ class GameActivity : ComponentActivity() {
             if (entry.origin?.store == StoreId.GOG) runCatching { Shelf.store(StoreId.GOG).ask("ended") }
             if (Ea.on(entry)) Ea.ended()
             if (Ubisoft.on(entry)) Ubisoft.ended()
+            trace?.end(android.os.SystemClock.elapsedRealtime())
+            writer.shutdown()
+            runCatching { writer.awaitTermination(2, java.util.concurrent.TimeUnit.SECONDS) }
             Logs.end(this, r.record, entry, frames, if (ending) ended else if (shown) "by itself" else why)
             // The log names a file we can bring: get it and try once more.
             if (!shown && !ending && !desktop && missing != null && missing !in extra && missing !in Runner.windowsParts(entry)) {
@@ -472,7 +481,7 @@ class GameActivity : ComponentActivity() {
         return s.building > 0 || now - builtAt < 800
     }
 
-    private val writer = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val writer = java.util.concurrent.Executors.newSingleThreadExecutor { t -> Thread(t, "controller log").apply { isDaemon = true } }
 
     /** Everything chosen in the menu counts at once and stays with the game. */
     private fun keep(how: (GameEntry) -> GameEntry) {
