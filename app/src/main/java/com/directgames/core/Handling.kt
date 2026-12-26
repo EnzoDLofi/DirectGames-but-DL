@@ -40,6 +40,21 @@ class Handling private constructor(own: Map<String, Any>?, private val keep: (Ma
     var deadZone: Int
         get() = get("deadZone", Settings.deadZone)
         set(v) = set("deadZone", v, Settings.deadZone) { Settings.deadZone = v }
+    var gyro: String
+        get() = get("gyro", Settings.gyro)
+        set(v) = set("gyro", v, Settings.gyro) { Settings.gyro = v }
+    var gyroButton: String
+        get() = get("gyroButton", Settings.gyroButton)
+        set(v) = set("gyroButton", v, Settings.gyroButton) { Settings.gyroButton = v }
+    var gyroSpeed: Int
+        get() = get("gyroSpeed", Settings.gyroSpeed)
+        set(v) = set("gyroSpeed", v, Settings.gyroSpeed) { Settings.gyroSpeed = v }
+    var gyroSkip: Int
+        get() = get("gyroSkip", Settings.gyroSkip)
+        set(v) = set("gyroSkip", v, Settings.gyroSkip) { Settings.gyroSkip = v }
+    var gyroReversed: Boolean
+        get() = get("gyroReversed", Settings.gyroReversed)
+        set(v) = set("gyroReversed", v, Settings.gyroReversed) { Settings.gyroReversed = v }
     var swapButtons: Boolean
         get() = get("swapButtons", Settings.swapButtons)
         set(v) = set("swapButtons", v, Settings.swapButtons) { Settings.swapButtons = v }

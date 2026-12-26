@@ -2,6 +2,13 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-26 5:35 PM EST: Aiming by moving the phone (feat/gyro, not merged, NOT device-tested)
+- Why: owner: "build it as best you can and I'll give it to a tester who regularly uses gyro" (5:20 PM). Bannerlator has gyro with about ten settings; open report there: L2 does not start it (it reads L2 as a button).
+- play/Gyro.kt: Tilt (the calculation, tested without a phone), AimButton, Gyro (sensors at 200 Hz on a thread of their own; a controller's own gyro first, Android 12 and newer). Turning counts around what is up in the room, so upright, leant back and flat are the same. Slow movements are evened out (40 ms), fast ones go through at once, nothing is cut off. The sensor's own error is taken off after half a second as still as on a table; a hand trembles more.
+- To the game: added to the right stick, behind the part of its way games ignore (25 % unless chosen), 60 degrees a second = all the way at 100 %. Or as mouse movement, 1500 steps a radian. L2 counts from 12 % on. Off unless chosen; for the app or one game; streams have the stick.
+- Pads is locked now, as the sensors come on another thread. controller.txt says which sensor, the choices, how long and how fast it was aimed, and the error at rest.
+- Open: directions and feel on a device, a controller with its own gyro, games' different dead zones.
+
 ## 2026-12-26 4:36 PM EST: Release 0.7.5
 - Owner: "release" (4:34 PM). versionCode 35. Everything since 0.7.4: layouts, streams, 1080p videos, .NET through helpers, controller log, games in a folder. Only the version differs from the tested 8e2334a2. App run 52011999426. Main before: refs/backup/20261226/main-before-0.7.5. Merged branches deleted (backups refs/backup/20261226/branches).
 - After it: README pictures (layouts), install on the Odin and the Red Magic.

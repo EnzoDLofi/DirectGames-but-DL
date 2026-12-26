@@ -151,6 +151,7 @@ class StreamActivity : ComponentActivity(), Stream.Told {
         private var round = 0
         override fun run() {
             showButtons()
+            pads?.gyro(inGame && front, display?.rotation ?: 0)
             val s = stream
             val shown = playing && problem == null
             hud.holder.visibility = if (shown) View.VISIBLE else View.GONE
@@ -331,8 +332,9 @@ class StreamActivity : ComponentActivity(), Stream.Told {
     // ---- away
 
     private val left = Runnable { if (playing) stop("The game was ended because the app was not in front") }
-    override fun onStop() { super.onStop(); pads?.release(); stream?.mute(true); ui.postDelayed(left, AWAY) }
-    override fun onStart() { super.onStart(); ui.removeCallbacks(left); stream?.mute(false) }
+    private var front = false
+    override fun onStop() { super.onStop(); front = false; pads?.release(); stream?.mute(true); ui.postDelayed(left, AWAY) }
+    override fun onStart() { super.onStart(); front = true; ui.removeCallbacks(left); stream?.mute(false) }
     override fun onWindowFocusChanged(focus: Boolean) { super.onWindowFocusChanged(focus); if (focus) window.whole() }
 
     // ---- input

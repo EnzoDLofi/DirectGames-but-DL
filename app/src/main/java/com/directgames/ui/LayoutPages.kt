@@ -55,7 +55,7 @@ fun ControlLines(how: Handling, layout: String?, game: Boolean, version: Int, ch
     Pick("Touch", listOf(Option("Direct", false), Option("Touchpad", true)), how.touchpad) { how.touchpad = it; changed() }
     Line("Keyboard in text boxes", onOff(how.autoKeyboard)) { how.autoKeyboard = !how.autoKeyboard; changed() }
     Pick("Pointer speed", percents(60, 90, 120, 160, 200), how.pointerSpeed) { how.pointerSpeed = it; changed() }
-    RealPadLines(how, changed)
+    RealPadLines(how, true, changed)
 }
 
 @Composable
@@ -69,15 +69,30 @@ private fun LooksPicks(how: Handling, changed: () -> Unit, redraw: () -> Unit) {
 }
 
 @Composable
-private fun RealPadLines(how: Handling, changed: () -> Unit) {
+private fun RealPadLines(how: Handling, mouse: Boolean, changed: () -> Unit) {
     Pick("Vibration", percents(0, 50, 75, 100, off = true), how.vibration) { how.vibration = it; changed() }
     Pick("Stick dead zone", percents(0, 5, 10, 15, 20, off = true), how.deadZone) { how.deadZone = it; changed() }
+    GyroLines(how, mouse, changed)
     Line("Swap A/B and X/Y", onOff(how.swapButtons)) { how.swapButtons = !how.swapButtons; changed() }
+}
+
+/** Aiming by moving the phone. A stream has no [mouse]. */
+@Composable
+private fun GyroLines(how: Handling, mouse: Boolean, changed: () -> Unit) {
+    val context = LocalContext.current
+    val felt = remember { Gyro.here(context) }
+    if (how.gyro == "off" && !felt) return
+    Pick("Gyro aiming", listOfNotNull(Option("Off", "off"), Option("Right stick", "stick"), Option("Mouse", "mouse").takeIf { mouse || how.gyro == "mouse" }), how.gyro) { how.gyro = it; changed() }
+    if (how.gyro == "off") return
+    Pick("Gyro button", listOf(Option("L2", "l2"), Option("R2", "r2"), Option("L1", "l1"), Option("R1", "r1"), Option("Always", "always")), how.gyroButton) { how.gyroButton = it; changed() }
+    Pick("Gyro speed", percents(25, 50, 75, 100, 125, 150, 200, 250, 300, 400), how.gyroSpeed) { how.gyroSpeed = it; changed() }
+    if (how.gyro == "stick" || !mouse) Pick("Dead zone to skip", percents(0, 10, 15, 20, 25, 30, 35, off = true), how.gyroSkip) { how.gyroSkip = it; changed() }
+    Line("Reverse gyro up and down", onOff(how.gyroReversed)) { how.gyroReversed = !how.gyroReversed; changed() }
 }
 
 /** Only what counts for a controller. */
 @Composable
-fun PadLines(how: Handling, changed: () -> Unit, redraw: () -> Unit) { ShownPick(how, changed); LooksPicks(how, changed, redraw); RealPadLines(how, changed) }
+fun PadLines(how: Handling, changed: () -> Unit, redraw: () -> Unit) { ShownPick(how, changed); LooksPicks(how, changed, redraw); RealPadLines(how, false, changed) }
 
 /** Choosing a layout, changing it, getting others. [game]: it may also follow the app's. */
 @Composable

@@ -45,6 +45,11 @@ class PadTrace(private val put: (String) -> Unit) {
         (all[n] ?: Second(time).also { all[n] = it }).add(buttons, lx, ly, rx, ry, l2, r2, directions)
     }
 
+    /** Something else worth knowing. */
+    @Synchronized fun note(t: String) { if (!ended) put(t) }
+    /** Asked for at the end. */
+    @Volatile var last: (() -> String?)? = null
+
     @Synchronized fun end(time: Long) {
         if (ended) return
         for (n in now.indices) now[n]?.let { line(n, it) }
@@ -55,6 +60,7 @@ class PadTrace(private val put: (String) -> Unit) {
             if (since[n] >= 0) full[n] += time - since[n]
             put("controller ${n + 1}: ${said(s).ifEmpty { "nothing pressed" }}; left stick all the way for ${full[n] / 1000} s")
         }
+        last?.invoke()?.let(put)
     }
 
     private fun line(n: Int, s: Second) {

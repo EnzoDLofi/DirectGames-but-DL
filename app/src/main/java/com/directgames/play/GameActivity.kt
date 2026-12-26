@@ -372,6 +372,7 @@ class GameActivity : ComponentActivity() {
                 if (label != shownEngine) { shownEngine = label; hud?.engine(label) }
             }
             relative = s.relative
+            pads?.gyro(inGame && !away && !leaving && !ending, display?.rotation ?: 0) { x, y -> Screen.pointer(Screen.MOVE, x.toFloat(), y.toFloat(), 0) }
             // A game that turns the view with the mouse gets all of it; the menu gets it back.
             val hold = relative && inGame && hasMouse()
             if (hold != view.hasPointerCapture()) { if (hold) view.requestPointerCapture() else view.releasePointerCapture() }

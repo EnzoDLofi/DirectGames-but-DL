@@ -82,6 +82,25 @@ object Settings {
         get() = data.optInt("deadZone")
         set(v) = set("deadZone", v)
 
+    /** Aiming by moving the phone (play/Gyro.kt): "off", "stick" or "mouse". */
+    var gyro: String
+        get() = data.optString("gyro").ifEmpty { "off" }
+        set(v) = set("gyro", v)
+    /** What is held for it: "l2", "r2", "l1", "r1" or "always". */
+    var gyroButton: String
+        get() = data.optString("gyroButton").ifEmpty { "l2" }
+        set(v) = set("gyroButton", v)
+    var gyroSpeed: Int
+        get() = data.optInt("gyroSpeed", 100)
+        set(v) = set("gyroSpeed", v)
+    /** The part of a stick's way that games ignore, in percent. */
+    var gyroSkip: Int
+        get() = data.optInt("gyroSkip", 25)
+        set(v) = set("gyroSkip", v)
+    var gyroReversed: Boolean
+        get() = data.optBoolean("gyroReversed")
+        set(v) = set("gyroReversed", v)
+
     /** How the app's pages stand: "auto", "landscape" or "portrait". Games are always sideways. */
     var orientation: String
         get() = data.optString("orientation").ifEmpty { "auto" }

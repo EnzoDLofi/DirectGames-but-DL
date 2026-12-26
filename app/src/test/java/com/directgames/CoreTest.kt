@@ -304,6 +304,67 @@ class CoreTest {
         }
     }
 
+    /** A second of the same movement, 200 readings. */
+    private fun com.directgames.play.Tilt.hold(from: Long, x: Float, y: Float, z: Float, n: Int = 200, shake: Float = 0f): Long {
+        for (i in 1..n) turn(from + i * 5_000_000L, x + if (i % 2 == 0) shake else -shake, y, z)
+        return from + n * 5_000_000L
+    }
+
+    @Test fun `turning the phone aims the same way however it is held`() {
+        val r = 0.6f
+        // Upright, leant back by 45 degrees, flat on the lap: a turn to the right around what is up in the room.
+        val h = kotlin.math.sqrt(0.5f)
+        for ((up, turn) in listOf(floatArrayOf(0f, 9.8f, 0f) to floatArrayOf(0f, -r, 0f), floatArrayOf(0f, 6.9f, 6.9f) to floatArrayOf(0f, -r * h, -r * h), floatArrayOf(0f, 0f, 9.8f) to floatArrayOf(0f, 0f, -r))) {
+            val t = com.directgames.play.Tilt(); t.gravity(1, up[0], up[1], up[2], false)
+            t.hold(1, turn[0], turn[1], turn[2])
+            assertEquals(r, t.right, 0.01f); assertEquals(0f, t.up, 0.01f)
+        }
+        // The upper edge towards the player looks up. Without a sense of gravity it works, too.
+        val t = com.directgames.play.Tilt(); t.hold(1, r, 0f, 0f); assertEquals(r, t.up, 0.01f); assertEquals(0f, t.right, 0.01f)
+        t.stop(); assertEquals(0f, t.up, 0f)
+        // Held upright, leaning the phone sideways like a wheel is no turn.
+        com.directgames.play.Tilt().let { it.gravity(1, 0f, 9.8f, 0f, false); it.hold(1, 0f, 0f, r); assertEquals(0f, it.right, 0.001f) }
+        // Sideways screens: what is x for the phone is up or down for the picture.
+        assertEquals(-2f to 1f, com.directgames.play.Tilt.turned(1, 1f, 2f)); assertEquals(2f to -1f, com.directgames.play.Tilt.turned(3, 1f, 2f)); assertEquals(1f to 2f, com.directgames.play.Tilt.turned(0, 1f, 2f))
+    }
+
+    @Test fun `a gyro that drifts is put right on a table and not in a hand`() {
+        val t = com.directgames.play.Tilt()
+        var at = t.hold(1, 0.03f, -0.02f, 0.01f)
+        assertEquals(0.03f, t.rest[0], 0.001f); assertEquals(-0.02f, t.rest[1], 0.001f)
+        at = t.hold(at, 0.03f, -0.02f, 0.01f)
+        assertEquals(0f, t.up, 0.001f); assertEquals(0f, t.right, 0.001f)
+        // Slow, steady aiming by hand trembles and stays aiming.
+        val hand = com.directgames.play.Tilt(); hand.hold(1, 0.06f, 0f, 0f, n = 600, shake = 0.012f)
+        assertEquals(0f, hand.rest[0], 0f); assertTrue(hand.up > 0.03f)
+        // Fast movements come at once, not after a while.
+        com.directgames.play.Tilt().let { it.turn(1, 0f, 0f, 0f); it.turn(5_000_001, 1f, 0f, 0f); assertEquals(1f, it.up, 0.01f) }
+    }
+
+    @Test fun `the movement of the phone is added to the stick`() {
+        fun stick(x: Float, y: Float, r: Float, u: Float, speed: Int = 100, dead: Float = 0.25f) = com.directgames.play.Tilt.stick(x, y, r, u, speed, dead)
+        fun same(a: Pair<Float, Float>, x: Float, y: Float) { assertEquals(x, a.first, 0.01f); assertEquals(y, a.second, 0.01f) }
+        // Nothing moves: the thumb's stick stays what it is, inside the dead zone as well.
+        same(stick(0.1f, 0.6f, 0f, 0f), 0.1f, 0.6f)
+        // The smallest movement already gets past the part games ignore; up is less, as with every stick.
+        stick(0f, 0f, 0.02f, 0f).let { assertTrue(it.first in 0.25f..0.28f && it.second == 0f) }
+        stick(0f, 0f, 0f, 0.02f).let { assertTrue(it.second in -0.28f..-0.25f) }
+        // 60 degrees a second is all the way, twice the speed needs half of it, more is not possible.
+        same(stick(0f, 0f, 1.0472f, 0f), 1f, 0f); same(stick(0f, 0f, 0.5236f, 0f, 200), 1f, 0f); same(stick(0f, 0f, 9f, 0f), 1f, 0f)
+        // Both together, with and against each other, without a jump where the movement begins.
+        same(stick(0.6f, 0f, 0.003f, 0f), 0.6f, 0f)
+        assertTrue(stick(0.6f, 0f, 0.3f, 0f).first > 0.75f && stick(0.6f, 0f, -0.3f, 0f).first < 0.5f)
+        same(stick(1f, 1f, 0.01f, 0f), 1f, 1f)
+        assertEquals(30f, com.directgames.play.Tilt.steps(1f, 0.02f, 100), 0.01f)
+    }
+
+    @Test fun `aiming begins with a light press`() {
+        com.directgames.play.AimButton().apply {
+            assertFalse(read("l2", 0, 0.05f, 1f)); assertTrue(read("l2", 0, 0.2f, 0f)); assertTrue(read("l2", 0, 0.08f, 0f)); assertFalse(read("l2", 0, 0.03f, 0f))
+            assertTrue(read("r2", 0, 0f, 1f)); assertTrue(read("l1", 1 shl 4, 0f, 0f)); assertFalse(read("r1", 1 shl 4, 0f, 0f)); assertTrue(read("always", 0, 0f, 0f))
+        }
+    }
+
     @Test fun `the log says what the game was handed`() {
         val said = mutableListOf<String>()
         com.directgames.play.PadTrace { said += it }.apply {

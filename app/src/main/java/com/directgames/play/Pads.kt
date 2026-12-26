@@ -90,8 +90,63 @@ class Pads(private val context: Context, private val way: Way = Direct, private 
         return free
     }
 
+    // ---- aiming by moving the phone (Gyro.kt)
+
+    private var gyro: Gyro? = null
+    private val aim = AimButton()
+    private var aiming = false
+    /** The first controller's buttons and triggers as the game last got them. */
+    private var pressed = 0
+    private val squeezed = FloatArray(2)
+    private var closed = false
+    private var aimedFor = 0f
+    private var fastest = 0f
+    private val owed = FloatArray(2)
+
+    /**
+     * Asked again and again while a game is played: [on] when it gets input right now. [mouse] moves the
+     * game's pointer by whole steps; without it, a game that is streamed, the right stick has to do.
+     */
+    @Synchronized fun gyro(on: Boolean, rotation: Int, mouse: ((Int, Int) -> Unit)? = null) {
+        if (closed) return
+        val how = Handling.now
+        this.mouse = mouse.takeIf { how.gyro == "mouse" }
+        if (!on || how.gyro == "off") { still(); return }
+        val g = gyro ?: Gyro(context) { t, dt -> moved(t, dt) }.also { new -> gyro = new; trace?.last = { summary(new) } }
+        g.rotation = rotation
+        val was = g.running
+        if (!g.start(places[0].device)) return
+        if (!was) { if (g.source != told) { told = g.source; trace?.note("gyro: ${g.source}; ${Gyro.said()}") }; if (!opened[0]) { open(0); publish(0) } }
+    }
+    private var mouse: ((Int, Int) -> Unit)? = null
+    private var told: String? = null
+
+    private fun still() {
+        val g = gyro ?: return
+        if (!g.running) return
+        g.stop(); g.tilt.stop(); owed.fill(0f)
+        if (aiming) { aiming = false; publish(0) }
+    }
+
+    @Synchronized private fun moved(t: Tilt, dt: Float) {
+        // One that was on its way when it was stopped.
+        if (closed || gyro?.running != true) return
+        val held = aim.read(Handling.now.gyroButton, pressed, squeezed[0], squeezed[1])
+        if (held) { aimedFor += dt; fastest = maxOf(fastest, kotlin.math.hypot(t.right, t.up)) }
+        val send = mouse
+        if (send != null) {
+            if (!held) { owed.fill(0f); return }
+            owed[0] += Tilt.steps(t.right, dt, Handling.now.gyroSpeed)
+            owed[1] -= Tilt.steps(if (Handling.now.gyroReversed) -t.up else t.up, dt, Handling.now.gyroSpeed)
+            val x = owed[0].toInt(); val y = owed[1].toInt()
+            if (x != 0 || y != 0) { owed[0] -= x; owed[1] -= y; send(x, y) }
+        } else if (held || aiming) { aiming = held; publish(0) }
+    }
+
+    private fun summary(g: Gyro) = String.format(java.util.Locale.US, "gyro: %d readings, aimed for %.0f s, fastest %.0f degrees a second, at rest %.3f %.3f %.3f; ", g.readings, aimedFor, Math.toDegrees(fastest.toDouble()), g.tilt.rest[0], g.tilt.rest[1], g.tilt.rest[2]) + Gyro.said()
+
     /** The state of the on-screen buttons; null when they are put away. */
-    fun screen(s: PadState?) {
+    @Synchronized fun screen(s: PadState?) {
         if (s == null && screen == null) return
         screen = s
         open(0)
@@ -102,7 +157,7 @@ class Pads(private val context: Context, private val way: Way = Direct, private 
      * [first]: the first place counts as plugged in from the start, whoever plays on it later. Steam's client gives
      * a game its controller layout once, before the game is there; a controller that comes after that gets none.
      */
-    fun connect(first: Boolean = false) {
+    @Synchronized fun connect(first: Boolean = false) {
         for (id in InputDevice.getDeviceIds()) if (isPad(InputDevice.getDevice(id))) place(id)
         if (first) { open(0); publish(0) }
     }
@@ -114,12 +169,17 @@ class Pads(private val context: Context, private val way: Way = Direct, private 
         // Of two sticks the one that is moved further counts.
         fun stick(at: Int) = calm(a[at], a[at + 1]).let { real -> t?.let { it.axes[at] to it.axes[at + 1] }?.takeIf { kotlin.math.hypot(it.first, it.second) > kotlin.math.hypot(real.first, real.second) } ?: real }
         val (lx, ly) = stick(0)
-        val (rx, ry) = stick(2)
+        var (rx, ry) = stick(2)
         val buttons = p.buttons or (t?.buttons ?: 0)
         val given = if (Handling.now.swapButtons) swapped(buttons) else buttons
         val l2 = maxOf(a[4], t?.axes?.get(4) ?: 0f)
         val r2 = maxOf(a[5], t?.axes?.get(5) ?: 0f)
         val directions = p.keys or p.hat or (t?.cross ?: 0)
+        if (n == 0) { pressed = given; squeezed[0] = l2; squeezed[1] = r2 }
+        if (n == 0) gyro?.let { g ->
+            val how = Handling.now
+            if (aim.read(how.gyroButton, given, l2, r2) && g.running && mouse == null) Tilt.stick(rx, ry, g.tilt.right, if (how.gyroReversed) -g.tilt.up else g.tilt.up, how.gyroSpeed, how.gyroSkip / 100f).let { rx = it.first; ry = it.second }
+        }
         way.tell(n, given, lx, ly, rx, ry, l2, r2, directions)
         trace?.tell(n, android.os.SystemClock.elapsedRealtime(), given, lx, ly, rx, ry, l2, r2, directions)
     }
@@ -137,7 +197,7 @@ class Pads(private val context: Context, private val way: Way = Direct, private 
     /** A with B and X with Y. */
     private fun swapped(b: Int) = (b and 0xf.inv()) or ((b and 0x5) shl 1) or ((b and 0xa) shr 1)
 
-    fun key(e: KeyEvent): Boolean {
+    @Synchronized fun key(e: KeyEvent): Boolean {
         val down = e.action == KeyEvent.ACTION_DOWN
         val bit = when (e.keyCode) {
             KeyEvent.KEYCODE_BUTTON_A -> 0
@@ -174,7 +234,7 @@ class Pads(private val context: Context, private val way: Way = Direct, private 
         return true
     }
 
-    fun motion(e: MotionEvent): Boolean {
+    @Synchronized fun motion(e: MotionEvent): Boolean {
         val n = place(e.deviceId)
         if (n < 0) return true
         val p = places[n]
@@ -194,11 +254,14 @@ class Pads(private val context: Context, private val way: Way = Direct, private 
     }
 
     /** Lets go of everything, so that no button stays pressed while the menu is open. */
-    fun release() {
+    @Synchronized fun release() {
+        still()
         for ((n, p) in places.withIndex()) if (p.device != null) { if (p.vibrating) vibrate(n, 0, 0, 0); p.buttons = 0; p.keys = 0; p.hat = 0; p.axes.fill(0f); p.triggers.release(); publish(n) }
     }
 
-    fun close() {
+    @Synchronized fun close() {
+        still()
+        closed = true
         socket?.close()
         for ((n, p) in places.withIndex()) { if (p.vibrating) vibrate(n, 0, 0, 0); way.close(n, opened[n]) }
     }
