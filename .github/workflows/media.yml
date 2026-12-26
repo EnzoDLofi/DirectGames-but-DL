@@ -2,7 +2,7 @@
 name: media (videos)
 on:
   push:
-    branches: [main]
+    branches: [main, 'fix/**', 'feat/**']
     paths: ['wine/winegstreamer/**', '.github/workflows/media.yml']
   workflow_dispatch:
 concurrency:
