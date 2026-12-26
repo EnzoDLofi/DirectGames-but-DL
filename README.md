@@ -30,7 +30,7 @@ Some phones give full speed only to games and test programs they know by name. T
 - **GOG games online without GOG Galaxy.** A small helper answers the game in Galaxy's place, with the sign-in you already have in the app. In DOOM + DOOM II it took 26 MB of memory, against about 2.8 GB for the Galaxy client.
 - **No containers to manage.** Pick a game and play. Every game gets its own small Windows folder by itself, about 5 MB, because Wine and the other large files are stored once and shared.
 - **Five stores in one library:** Steam, Epic Games, GOG, Amazon Games and Xbox, next to games you add yourself.
-- **Xbox Cloud Gaming.** Games that Microsoft streams to your account have a Stream button, some of them console games that cannot be installed. No browser and no other app are needed.
+- **Xbox Cloud Gaming.** Games that Microsoft streams to your account have a Stream button, some of them console games that cannot be installed. No browser and no other app are needed, and streams have the same menu, HUD, upscaling and frame generation as installed games.
 - **EA and Ubisoft games without their apps.** DirectGames answers a game in the place of the EA app or Ubisoft Connect, with your own account there. For Ubisoft games it needs 9 MB of files instead of the whole program.
 - **Steam games offline.** After one start online a game also starts without Steam's servers, even with no internet.
 - **33 languages**, chosen at the first start.
@@ -43,8 +43,10 @@ Some phones give full speed only to games and test programs they know by name. T
 
 **Games and stores**
 - One library with cover art and previews, for store games and your own
+- Five layouts for it: Shelf, Rows, Wall, List and Showcase. Upright and sideways each keep their own, and L2 and R2 jump from letter to letter
 - A page for every game with description, screenshots, size and free space; Install, Stream or Play from there
 - The whole Xbox library, with what is only streamed and what you bought on a console, sorted by Owned, Game Pass, Installed and Cloud
+- Games you have streamed, or pinned on their page, stand with the installed ones
 - Games see the same computer at every start, on any network, so that copy protections do not count your phone as a new one
 - GOG multiplayer, stats and achievements with the store's sign-in
 - Steam and GOG beside the game: friends, chat and achievements in the in-game menu, and a card over the game when an achievement unlocks or a message comes
@@ -59,6 +61,7 @@ Some phones give full speed only to games and test programs they know by name. T
 - DirectX 7 to 12, OpenGL and Vulkan games, with HDR10 on displays that have it
 - Upscaling (SGSR, FSR, NIS), screen effects and colours
 - Frame generation: LSFG with your own Lossless.dll, or the built-in WFG
+- Upscaling, effects and frame generation also for games streamed from Xbox
 - Frame limit, the usual ones or any number, and refresh rate made to fit each other, and a HUD in several styles
 
 **Playing**
@@ -85,7 +88,7 @@ Some phones give full speed only to games and test programs they know by name. T
 
 ## Speed
 
-AIO Graphics Test's cube at 1280x720 on an AYN Odin 3 Portal, frames a second, the same driver and DirectX parts in both versions. The way to the display is the same from 0.7 to 0.7.4:
+AIO Graphics Test's cube at 1280x720 on an AYN Odin 3 Portal, frames a second, the same driver and DirectX parts in both versions. The way to the display is the same from 0.7 to 0.7.5:
 
 | | 0.6 | 0.7 and later |
 |---|---|---|
@@ -117,11 +120,11 @@ What is only for Mali is not shown on other phones.
 
 | | State |
 |---|---|
-| Played on an AYN Odin 3 Portal (Snapdragon) | Cyberpunk 2077, Horizon Zero Dawn, Grand Theft Auto IV, DiRT Showdown, The Crew 2, Titanfall 2, DOOM + DOOM II, Saints Row: The Third Remastered, Noita, Brawlhalla, Balatro, Ninja Gaiden Sigma, Streets of Rage Remake, Trackmania (Ubisoft); Left 4 Dead 2 started offline |
+| Played on an AYN Odin 3 Portal (Snapdragon) | Cyberpunk 2077, Horizon Zero Dawn, Grand Theft Auto IV, DiRT Showdown, The Crew 2, Titanfall 2, DOOM + DOOM II, Saints Row: The Third Remastered, Noita, Brawlhalla, Balatro, Ninja Gaiden Sigma, Streets of Rage Remake, Trackmania (Ubisoft); Sekiro, Mewgenics and Hades (Steam) started and ran, Left 4 Dead 2 started offline; Assassin's Creed Origins streamed from Xbox |
 | Seen running on a REDMAGIC 12 Pro (Snapdragon) | Brawlhalla, Left 4 Dead 2 and Counter-Strike: Source, all three online; Need for Speed Most Wanted (EA), Timespinner (.NET), Crypt of the NecroDancer; a game streamed from Xbox |
 | OnePlus 13 (Snapdragon), from a tester | Shadow of the Tomb Raider ran |
 | Retroid Pocket Duo (Snapdragon), from a tester | Brutal Legend ran; Castle Crashers started offline |
-| Mali, from testers' logs | Mali-G720: Bleak Sword DX at 71 to 96 pictures a second, FlatOut: Ultimate Carnage at 54 to 57. Mali-G57: Black (PC recompilation) at 30 to 45, Tomb Raider in DirectX 11 at 44 to 56, Crysis 2 ran. Mali-G68: Assassin's Creed Brotherhood ran |
+| Mali, from testers' logs | Mali-G720: Bleak Sword DX at 71 to 96 pictures a second, FlatOut: Ultimate Carnage at 54 to 57. Mali-G57: Black (PC recompilation) at 30 to 45, Tomb Raider in DirectX 11 at 44 to 56, Crysis 2 ran, Call of Duty: Modern Warfare 3 at 53 to 55 in play. Mali-G68: Assassin's Creed Brotherhood ran |
 | Stores | signing in and the game lists work for all five. Installing and playing is confirmed for Steam and GOG, streaming for Xbox; installing from Epic, Amazon and Xbox is still to be confirmed |
 | Steam online | Brawlhalla signed in; Left 4 Dead 2 on a server with VAC on; Counter-Strike: Source for half an hour on a server |
 | GOG online | DOOM + DOOM II: co-op and deathmatch played. Saints Row: The Third Remastered: reaches GOG's matchmaking |
@@ -132,7 +135,7 @@ What is only for Mali is not shown on other phones.
 
 Logs are on by default and stay on the device, under Documents > DirectGames, until you share them yourself. The app sends nothing on its own. Settings > Logs switches them off or moves them. The last five starts of each game are kept.
 
-One tap packs them for a bug report: the device's details, the game's choices, and what Wine, the graphics parts and the game were doing. If the very first setup fails, its own screen has a Share log button.
+One tap packs them for a bug report: the device's details, the game's choices, what Wine, the graphics parts and the game were doing, and what the controller sent. If the very first setup fails, its own screen has a Share log button.
 
 **They are cleaned before you can share them.** Every file goes through a scrubber first, with the same rules as in Bannerlator. It puts a mark such as `<redacted:token>` in place of:
 
@@ -171,7 +174,7 @@ Like Winlator, Bannerlator, GameNative and other apps of its kind, DirectGames b
 
 [Wine](https://www.winehq.org) and [Proton](https://github.com/ValveSoftware/Proton) · [FEX](https://github.com/FEX-Emu/FEX) · [Box64](https://github.com/ptitSeb/box64) · [cross86](https://github.com/asLody/cross86) · [DXVK](https://github.com/doitsujin/dxvk) · [VKD3D-Proton](https://github.com/HansKristian-Work/vkd3d-proton) · [Mesa](https://gitlab.freedesktop.org/mesa/mesa) · [Bannerlator](https://github.com/The412Banner/Bannerlator) · [WinNative](https://github.com/WinNative-Emu/WinNative) · [GameNative](https://github.com/utkarshdalal/GameNative) · [Winlator](https://github.com/brunodev85/winlator) · [MaliBridge](https://github.com/ASEbrahim/MaliBridge) · [comet](https://github.com/imLinguin/comet) · [DroidDeck](https://github.com/Droid-Deck/DroidDeck) · [Wine Mono](https://github.com/wine-mono/wine-mono)
 
-Thanks to everyone who sends logs and tries test versions, for 0.7 to 0.7.4 above all IIIap, Babizi Games, chryss, Dante, REF4IK and Rithy-T.
+Thanks to everyone who sends logs and tries test versions, for 0.7 to 0.7.5 above all IIIap, Babizi Games, Delta, chryss, Dante, iamtooshaar, nash333, REF4IK and Rithy-T.
 
 The idea of giving frames straight to Android's display was first shown by Pipetto's [DisplayX](https://github.com/Pipetto-crypto/DisplayX); none of its code is used. The full list with licences is in [docs/CREDITS.md](docs/CREDITS.md).
 

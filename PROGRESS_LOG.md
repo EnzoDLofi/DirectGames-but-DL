@@ -2,6 +2,10 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-26 4:36 PM EST: Release 0.7.5
+- Owner: "release" (4:34 PM). versionCode 35. Everything since 0.7.4: layouts, streams, 1080p videos, .NET through helpers, controller log, games in a folder. Only the version differs from the tested 8e2334a2. App run 52011999426. Main before: refs/backup/20261226/main-before-0.7.5. Merged branches deleted (backups refs/backup/20261226/branches).
+- After it: README pictures (layouts), install on the Odin and the Red Magic.
+
 ## 2026-12-26 2:43 PM EST: Games no longer run from the root of a drive (feat/controller-log, on main, Sekiro PROVEN)
 - Why: owner: Sekiro walks in Bannerlator (his video, same folder on the card), only turns here. I had said it was the copy; that does not hold.
 - Compared: same Wine (11.0-19.1), same Direct controller, FEX 2612 here and 2612.1 there, driver by a wrapper there. The clear difference: here "G:\\sekiro.exe", there "F:\\Winlator\\Games\\Sekiro\\sekiro.exe". G: was the game's own folder, so every game added by hand lay in the root of a drive (NecroDancer's "../data" was the same kind of fault).
