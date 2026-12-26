@@ -1,0 +1,41 @@
+# Our Unix half of Wine's winegstreamer (wine/winegstreamer): videos and their sound with FFmpeg.
+name: media (videos)
+on:
+  push:
+    branches: [main]
+    paths: ['wine/winegstreamer/**', '.github/workflows/media.yml']
+  workflow_dispatch:
+concurrency:
+  group: media-${{ github.ref }}
+  cancel-in-progress: true
+permissions: { contents: read, actions: read }
+env:
+  WINE_COMMIT: da03271eb127ff3c913205f02e71da8b3895cbd0
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    strategy: { matrix: { include: [{ kind: arm64ec, cpu: aarch64, ffmpeg: arm64 }, { kind: x86_64, cpu: x86_64, ffmpeg: x86_64 }] } }
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', CPU: '${{ matrix.cpu }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: dg }
+      # Only Wine's headers are needed, from the tree winedirect.yml keeps (the key is the one there).
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            wine
+            ~/mingw
+          key: wine-tree-${{ matrix.kind == 'x86_64' && 'x86_64-' || '' }}${{ env.WINE_COMMIT }}-${{ hashFiles('dg/wine/winedirect.drv/Makefile.in', 'dg/.github/workflows/winedirect.yml') }}
+          fail-on-cache-miss: true
+      - name: Build
+        run: |
+          grep -q 'WINE_COMMIT: ${{ env.WINE_COMMIT }}' dg/.github/workflows/winedirect.yml
+          run=$(gh run list --workflow ffmpeg.yml -s success -L 1 --json databaseId -q '.[0].databaseId'); echo "FFmpeg of run $run"
+          gh run download "$run" -n "ffmpeg-android-${{ matrix.ffmpeg }}" -D ff
+          N=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin; O=out/$CPU-unix; mkdir -p "$O"; S=dg/wine/winegstreamer; L=ff/lib
+          "$N/$CPU-linux-android28-clang" -fPIC -O2 -fshort-wchar -fvisibility=hidden -Wall -Wno-pragma-pack -Wno-deprecated-declarations -Wno-multichar -D__WINESRC__ -DWINE_UNIX_LIB -D_REENTRANT \
+            -I$S -Iwine/include -Iff/include -shared -Wl,-Bsymbolic -Wl,-soname,winegstreamer.so -Wl,-z,defs -Wl,-z,max-page-size=16384 -Wl,--pack-dyn-relocs=none -s -o "$O/winegstreamer.so" "$S/media.c" \
+            $L/libavformat.so.62 $L/libavcodec.so.62 $L/libavutil.so.60 $L/libswscale.so.9 $L/libswresample.so.6 -lm
+          "$N/llvm-readelf" -d "$O/winegstreamer.so" | grep -E 'NEEDED|SONAME'; ls -l "$O"
+      - uses: actions/upload-artifact@v4
+        with: { name: 'media-${{ matrix.kind }}', path: out }

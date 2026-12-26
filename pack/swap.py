@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Puts a new build of our display part (and of OpenGL) into finished parts, without making the others anew.
+"""Puts a new build of our display part (and of OpenGL), or of our video part, into finished parts, without making the others anew.
 
 swap.py PARTS WINEDIRECT WINEDIRECT_X86 WORK [OPENGL]
   PARTS            folder with base.json and its files; changed in place
-  WINEDIRECT       output of the winedirect build for arm64ec, WINEDIRECT_X86 the one for x86_64
+  WINEDIRECT       output of the winedirect build for arm64ec, WINEDIRECT_X86 the one for x86_64; or both of the media build
   OPENGL           output of the opengl build, if that is new too
 """
 import hashlib, json, shutil, subprocess, sys
@@ -37,7 +37,7 @@ wine, direct = unpack("wine"), unpack("winedirect")
 # nsiproxy.so is Wine's own list of network cards with our fix, for every Wine our display part is put into.
 for new, wines, own in ((arm / "aarch64-unix", wine / "lib/wine/aarch64-unix", direct / "11.0-19.1/aarch64-unix"),
                         (x86 / "x86_64-unix", None, direct / "11.0-19.1-x86_64/x86_64-unix")):
-    for name in ("winedirect.so", "nsiproxy.so"):
+    for name in ("winegstreamer.so",) if (new / "winegstreamer.so").is_file() else ("winedirect.so", "nsiproxy.so"):
         for folder in filter(None, (wines, own)):
             assert (folder / name).is_file() or (name == "nsiproxy.so" and folder == own and folder.is_dir()), folder / name
             shutil.copy(new / name, folder / name)

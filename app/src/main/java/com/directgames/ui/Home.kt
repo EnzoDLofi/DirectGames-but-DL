@@ -126,6 +126,8 @@ fun Home(activity: MainActivity) {
     var friends by remember { mutableStateOf(false) }
     // The connection to Steam stands while the app is open.
     LaunchedEffect(visits, Shelf.accounts[StoreId.STEAM]) { activity.repeatOnLifecycle(Lifecycle.State.STARTED) { while (true) { withContext(Dispatchers.IO) { Shelf.connect() }; delay(if (Shelf.steam == "online") 10_000 else 30_000) } } }
+    // A store that did not answer is asked again by itself, less and less often.
+    LaunchedEffect(visits) { activity.repeatOnLifecycle(Lifecycle.State.STARTED) { var wait = 15_000L; while (true) { delay(wait); wait = if (withContext(Dispatchers.IO) { Shelf.again() }) minOf(wait * 2, 300_000L) else 15_000L } } }
     var starting by remember { mutableStateOf<GameEntry?>(null) }
     var connection by remember { mutableStateOf(false) }
     /** A game that waits for the sign-in to EA or Ubisoft. */

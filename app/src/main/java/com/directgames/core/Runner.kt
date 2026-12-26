@@ -456,7 +456,7 @@ class Runner private constructor(private val process: Process, private val env: 
         internal fun why(text: String, place: File?): String {
             Regex("""import_dll Library (\S+) \(which is needed by""").find(text)?.let {
                 val dll = it.groupValues[1]
-                return "The game needs $dll" + (WindowsPart.bringing(dll)?.let { p -> "\nOptions > Windows components > ${p.title}" } ?: "\nOptions > Run installer")
+                return "The game needs ${if (WindowsPart.bringing(dll) == WindowsPart.DOTNET) ".NET" else dll}" + (WindowsPart.bringing(dll)?.let { p -> "\nOptions > Windows components > ${p.title}" } ?: "\nOptions > Run installer")
             }
             if (NO_DOTNET in text) return "The game needs .NET\nOptions > Windows components > ${WindowsPart.DOTNET.title}"
             // Setting up Windows, which ran before the game with a server of its own, needs no screen.

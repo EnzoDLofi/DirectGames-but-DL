@@ -201,6 +201,16 @@ static bool layout( struct layout *l, const MFVIDEOFORMAT *format, UINT align, i
     return true;
 }
 
+/* Some games ask a decoder for pictures without the lines it adds to 1080 to make them 1088 (Darksiders
+ * Genesis with YUY2): their memory then only holds the picture itself. */
+static bool layout_for( struct layout *l, const MFVIDEOFORMAT *format, UINT align, int stride, size_t room )
+{
+    struct layout plain;
+    if (!layout( l, format, align, stride )) return false;
+    if (l->size > room && align && layout( &plain, format, 0, stride ) && plain.size <= room) *l = plain;
+    return l->size <= room;
+}
+
 static void planes( const struct layout *l, BYTE *data, uint8_t *out[4], int strides[4] )
 {
     int i;
@@ -739,7 +749,7 @@ static NTSTATUS read_video( struct transform *t, struct wg_sample *sample, HRESU
         goto more;
     }
 
-    if (!layout( &to, &t->out_video, t->attrs.output_plane_align, sample->stride ) || to.size > sample->max_size)
+    if (!layout_for( &to, &t->out_video, t->attrs.output_plane_align, sample->stride, sample->max_size ))
     {
         SAY( "a picture of %zu bytes does not fit into %u", to.size, sample->max_size );
         free_item( item );

@@ -55,6 +55,12 @@ object Shelf {
     val few = Dispatchers.IO.limitedParallelism(5)
 
     /** Asks the stores anew. Off the main thread. */
+    /** The lists that could not be read, though the account is fine: a store or the connection had a bad moment. */
+    @Volatile private var failed = emptySet<StoreId>()
+
+    /** Reads those once more; true when there were any. */
+    fun again(): Boolean { val now = failed.filter { it in accounts }; now.forEach { refresh(it) }; return now.isNotEmpty() }
+
     fun refresh(only: StoreId? = null) {
         for (s in stores) if ((only == null || s.id == only) && s.id in accounts) {
             reading[s.id] = true
@@ -62,9 +68,9 @@ object Shelf {
                 val list = s.owned().sortedBy { it.title.lowercase() }
                 file(s.id).apply { parentFile!!.mkdirs() }.writeText(JSONArray(list.map { it.json }).toString())
                 owned[s.id] = list
-                problems.remove(s.id)
+                problems.remove(s.id); failed -= s.id
             } catch (e: SignedOut) { problems[s.id] = e.message ?: "" }
-            catch (e: Exception) { problems[s.id] = e.message ?: "No connection" }
+            catch (e: Exception) { problems[s.id] = e.message ?: "No connection"; failed += s.id }
             finally { reading.remove(s.id) }
         }
     }

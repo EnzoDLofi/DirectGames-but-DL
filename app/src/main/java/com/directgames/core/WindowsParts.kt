@@ -119,8 +119,12 @@ enum class WindowsPart(val title: String, val id: String, val bytes: Long, val s
             val programs = listOf(exe) + exe.parentFile?.let { d -> GameFinder.programs(d, 4) }.orEmpty().filter { it != exe }.sortedByDescending { it.length() }.take(5)
             val beside = programs.mapNotNull { it.parentFile }.distinct().flatMap { d -> d.listFiles().orEmpty().filter { it.isFile && it.extension.equals("dll", true) } }
             val there = beside.map { it.name.lowercase() }.toSet()
-            return (beside.take(120) + programs).flatMap { ExeInfo.imports(it) }.toSet().filter { it !in there }
-                .mapNotNull { n -> bringing(n)?.takeIf { it == DIRECT3D || !has(n) } }.toSet() + setOfNotNull(DOTNET.takeIf { ExeInfo.isDotNet(exe) }, PHYSX.takeIf { asksPhysX(there) })
+            val named = (beside.take(120) + programs).associate { it.name.lowercase() to ExeInfo.imports(it) }
+            val all = named.values.flatten().toSet()
+            // A game may be no .NET program itself but load a helper that is one (Hades, its error reporter).
+            // Only one that another file asks for by name: what merely lies there may never be used.
+            val net = ExeInfo.isDotNet(exe) || named.any { (n, i) -> NET in i && n in all }
+            return all.filter { it !in there }.mapNotNull { n -> bringing(n)?.takeIf { it != DOTNET && (it == DIRECT3D || !has(n)) } }.toSet() + setOfNotNull(DOTNET.takeIf { net }, PHYSX.takeIf { asksPhysX(there) })
         }
 
         /** A fixed state of the list, so that the checks above always match. */
@@ -137,6 +141,9 @@ enum class WindowsPart(val title: String, val id: String, val bytes: Long, val s
             if (found < 3) throw IOException("The installer holds something else")
         }
 
+        /** What every .NET library needs first. */
+        private const val NET = "mscoree.dll"
+
         /** The part that brings a missing file, if one of ours does. */
         fun bringing(dll: String): WindowsPart? {
             val n = dll.lowercase()
@@ -149,6 +156,7 @@ enum class WindowsPart(val title: String, val id: String, val bytes: Long, val s
                 n in setOf("mfc140.dll", "mfc140u.dll") -> VCRUN2022
                 n.startsWith("dpl") || n.startsWith("dpn") -> DIRECTPLAY
                 n.startsWith("physxloader") -> PHYSX
+                n == NET -> DOTNET
                 n.startsWith("dm") || n == "dswave.dll" -> DIRECTMUSIC
                 else -> null
             }

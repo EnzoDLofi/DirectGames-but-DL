@@ -43,6 +43,7 @@ class Repo(val title: String, private val types: Set<PartType>, private val list
             Repo("faux123 PanVK", setOf(PartType.DRIVER), releases = "faux123/panvk-faux123-driver-ace" to Regex("""(?i)universal.*\.zip$"""), mali = true),
             Repo("HonoVK", setOf(PartType.DRIVER), releases = "thehonored66-stack/HonoVK" to zip, mali = true),
             Repo("DanishSalute PanVK (Mali-G1)", setOf(PartType.DRIVER), releases = "DanishSalute/panvk-danishsalute-g1-ultra" to zip, mali = true),
+            Repo("MrClone22 PanVK (Mali-G925)", setOf(PartType.DRIVER), releases = "MrClone22/PanVK-Mali" to Regex("""(?i)-adrenotools.*\.zip$"""), mali = true),
             Repo("DXVK MaliBridge", setOf(PartType.DXVK), releases = "The412Banner/Nightlies" to Regex("""(?i)\.wcp$"""), mali = true, tag = "dxvk-malibridge"),
             Repo("DXML", setOf(PartType.DXVK), releases = "GunaCharanTeja/Orion-Packs" to Regex("""(?i)^dxwrapper_(dxml-.+)-[0-9a-f]{8}\.tzst$"""), mali = true),
         )

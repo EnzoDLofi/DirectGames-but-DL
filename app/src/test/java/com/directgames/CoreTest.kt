@@ -311,6 +311,14 @@ class CoreTest {
         assertEquals(setOf(WindowsPart.DOTNET), WindowsPart.needed(net) { true })
         // A tool made with .NET beside a game does not make the game one.
         assertEquals(emptySet<WindowsPart>(), WindowsPart.needed(plain) { true })
+        // One the game itself loads does (Hades): the program asks for the engine, that for the reporter, that for .NET.
+        val hades = File(temp.newFolder("Hades"), "Hades.exe").apply { writeBytes(program("KERNEL32.dll", "EngineWin64s.dll")) }
+        File(hades.parentFile, "Reporter.Native.dll").writeBytes(program("mscoree.dll"))
+        assertEquals(emptySet<WindowsPart>(), WindowsPart.needed(hades) { true })
+        File(hades.parentFile, "EngineWin64s.dll").writeBytes(program("reporter.native.DLL"))
+        assertEquals(setOf(WindowsPart.DOTNET), WindowsPart.needed(hades) { true })
+        assertEquals(WindowsPart.DOTNET, WindowsPart.bringing("mscoree.dll"))
+        assertTrue(Runner.why("err:module:import_dll Library mscoree.dll (which is needed by L\"x\") not found", null).startsWith("The game needs .NET\nOptions > Windows components"))
         assertEquals("d3d9=n,b;tabtip.exe,mshtml=", Runner.withDotNet("d3d9=n,b;tabtip.exe,mscoree,mshtml="))
     }
 
