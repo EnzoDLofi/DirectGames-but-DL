@@ -104,6 +104,16 @@ public final class MaliGpuCounters {
         return eligible;
     }
 
+    /** For the log of a game: what was tried on this chip, and the last numbers. */
+    public static String said() {
+        synchronized (LOCK) {
+            if (eligible == null) return "not asked";
+            if (!eligible) return "not tried on this kind of chip";
+            try { return nativeSaid() + "; last " + last[0] + " %, " + last[1] + " MHz"; } catch (Throwable t) { return String.valueOf(t); }
+        }
+    }
+
+    private static native String nativeSaid();
     private static native long nativeOpen();
     private static native boolean nativeSample(long handle, int[] out);
     private static native void nativeClose(long handle);

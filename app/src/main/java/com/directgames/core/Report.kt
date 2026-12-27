@@ -75,7 +75,8 @@ object Report {
     } + "\n\nVibration ${Handling.now.vibration} %, dead zone ${Handling.now.deadZone} %, swapped ${Handling.now.swapButtons}\n${com.directgames.play.Gyro.said()}\n"
 
     fun after(c: Context, began: Long, frames: Long, why: String): String =
-        "== After the game\nPlayed: ${(System.currentTimeMillis() - began) / 1000} s\nFrames: $frames\nEnd: $why\n" + heat(c) + ActivityManager.MemoryInfo().also { c.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }.let { "Memory free: ${gb(it.availMem)}\n" }
+        "== After the game\nPlayed: ${(System.currentTimeMillis() - began) / 1000} s\nFrames: $frames\nEnd: $why\n" + heat(c) + ActivityManager.MemoryInfo().also { c.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }.let { "Memory free: ${gb(it.availMem)}\n" } +
+            (if (Phone.current.family == Phone.Family.MALI) "Graphics usage for the HUD: ${com.winlator.star.widget.MaliGpuCounters.said()}\n" else "")
 
     /** The faults in Wine's log, each once, the most frequent first. */
     fun faults(log: File): String {

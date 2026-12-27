@@ -2,6 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-26 10:25 PM EST: Graphics usage in the HUD on newer Mali chips (feat/mali-counters, not merged, NOT device-tested)
+- Why: delta5281 (Xiaomi, Mali-G925): "what do you need to make gpu counter for the hud working for mali users?" (10:03 PM). The reader is in since 0.7.2, as in Bannerlator, but gave up without a word, and nobody had ever confirmed it on a phone.
+- Newer drivers have done away with the old reader. Now a second way, as in Arm's libGPUCounters (kinstr_prfcnt), when the first fails; the clock as in Orion. result.txt says on Mali phones what was tried, where it stopped and the last numbers. Tested here against a made-up driver only.
+- Mali chips with a two-digit number (G57 ...) stay out: on some old phones these calls restart the device.
+
 ## 2026-12-26 9:27 PM EST: Achievements of EA's games from Steam (feat/ea-achievements, not merged, NOT device-tested)
 - Why: owner: "if bannerlator had in game achievements can't we make sure to have them also?" (9:22 PM), with a picture of Bannerlator's card for "Rooftop Duel" in Jedi: Survivor (there EA's own program hands them on to Steam).
 - Jedi: Survivor has no Steam part at all. It tells EA's program by number (QueryAchievements, GrantAchievement); Steam's names end in the same numbers (Achievement_GOSCC_a1 to a53). ea/earned.rs finds Steam's entry, the app shows its usual card and unlocks it at Steam; without a connection it waits in earned.txt for the next start.
