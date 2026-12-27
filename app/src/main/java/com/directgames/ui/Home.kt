@@ -81,8 +81,6 @@ fun Home(activity: MainActivity) {
         Downloads.finished = { activity.runOnUiThread { reload() } }
         Ports.open(activity); PortPlay.init(activity)
         withContext(Dispatchers.IO) { Shelf.open(); if (Shelf.old) Shelf.refresh() }
-        // Only what was read before: nobody loads lists he has never asked for.
-        if (Ports.list.isEmpty()) Ports.refresh(offline = true)
     }
     LaunchedEffect(visits) { Ports.look(); PortPlay.back() }
     // The ports whose own page is open, and what is looked for among all.
@@ -148,6 +146,8 @@ fun Home(activity: MainActivity) {
     var options by remember { mutableStateOf<GameEntry?>(null) }
     // The game whose page is open.
     var details by remember { mutableStateOf<String?>(null) }
+    // A game's page says whether there is a port of it, from what was read before: nobody loads lists he has never asked for.
+    LaunchedEffect(details) { if (details != null && Ports.list.isEmpty()) Ports.refresh(offline = true) }
     // Finds the art of games that have none yet, one game after the other.
     LaunchedEffect(games.map { it.id }.toSet(), visits) {
         for (g in games.filter { Artwork.due(it) }) {
@@ -169,7 +169,7 @@ fun Home(activity: MainActivity) {
     fun play(g: GameEntry) {
         when {
             g.main == "Stream" -> stream(g)
-            g.app != null && Ports.by(g.app)?.let { PortSaves.state(it).on } == true -> PortPlay.start(Ports.by(g.app)!!, g.app)
+            g.app != null && PortSaves.of(g.app) != null -> PortPlay.start(g.name, g.app)
             g.app != null -> if (!AndroidGames.open(activity, g)) Toast.makeText(activity, "${g.name} is no longer installed", Toast.LENGTH_LONG).show()
             g.exe.isEmpty() -> install(g)
             asks(g) != null -> asks(g)!!.let { s -> if (s in Shelf.accounts && Shelf.problems[s] == null) GameActivity.open(activity, g) else waiting = g }

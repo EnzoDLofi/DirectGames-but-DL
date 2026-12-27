@@ -91,8 +91,6 @@ object Ports {
         return list.filter { PortMatch.find(it, index).isNotEmpty() }
     }
 
-    fun by(pkg: String): PortCatalog.Port? = installed.entries.firstOrNull { (_, l) -> l.any { it.pkg == pkg } }?.let { (id, _) -> list.firstOrNull { it.id == id } }
-
     /** The build to take: the one that is here, else the most used one that runs on this phone. */
     fun build(port: PortCatalog.Port): PortCatalog.Apk? {
         installed[port.id]?.firstOrNull()?.let { i -> (port.apks.firstOrNull { (it.pkg ?: i.pkg) == i.pkg && (i.repo == null || it.repo == i.repo) } ?: port.apks.firstOrNull { it.pkg == i.pkg })?.let { return it } }

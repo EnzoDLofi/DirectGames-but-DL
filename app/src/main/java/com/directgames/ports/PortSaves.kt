@@ -21,16 +21,31 @@ import java.util.Locale
 object PortSaves {
     class State(val on: Boolean, val folder: String?, val at: Long, val problem: String?, val both: Boolean, /** Null: never looked. */ val possible: Boolean?)
 
-    private fun file(port: PortCatalog.Port) = File(Paths.files, "ports/saves/" + port.id.replace(Regex("[^A-Za-z0-9._-]"), "_") + ".json")
-    private fun read(port: PortCatalog.Port) = runCatching { JSONObject(file(port).readText()) }.getOrDefault(JSONObject())
-    @Synchronized private fun write(port: PortCatalog.Port, how: JSONObject.() -> Unit) { file(port).apply { parentFile!!.mkdirs() }.writeText(read(port).apply(how).toString()) }
+    private fun file(id: String) = File(Paths.files, "ports/saves/" + id.replace(Regex("[^A-Za-z0-9._-]"), "_") + ".json")
+    private fun read(id: String) = runCatching { JSONObject(file(id).readText()) }.getOrDefault(JSONObject())
+    @Synchronized private fun write(id: String, how: JSONObject.() -> Unit) { file(id).apply { parentFile!!.mkdirs() }.writeText(read(id).apply(how).toString()) }
     private fun text(o: JSONObject, k: String) = if (o.isNull(k)) null else o.optString(k).ifEmpty { null }
 
-    fun state(port: PortCatalog.Port): State = read(port).let { State(it.optBoolean("on"), text(it, "folder"), it.optLong("at"), text(it, "problem"), it.optBoolean("both"), if (it.has("possible")) it.getBoolean("possible") else null) }
-    fun switch(port: PortCatalog.Port, on: Boolean) = write(port) { put("on", on); remove("problem") }
+    fun state(id: String): State = read(id).let { State(it.optBoolean("on"), text(it, "folder"), it.optLong("at"), text(it, "problem"), it.optBoolean("both"), if (it.has("possible")) it.getBoolean("possible") else null) }
+
+    /** All that a sync needs is kept, so that later the long lists of ports need not be read for it. */
+    fun switch(port: PortCatalog.Port, pkg: String, on: Boolean) = write(port.id) { put("id", port.id); put("on", on); put("pkg", pkg); put("app", app(port)); put("name", port.game.ifBlank { port.name }); remove("problem") }
 
     /** Another folder has nothing to do with what was seen in the one before. */
-    fun folder(port: PortCatalog.Port, f: File) = write(port) { put("folder", f.path); remove("seen"); remove("possible"); remove("problem"); put("both", false) }
+    fun folder(port: PortCatalog.Port, f: File) = write(port.id) { put("folder", f.path); remove("seen"); remove("possible"); remove("problem"); put("both", false) }
+
+    /** The port behind an app, if its saves are kept in step. */
+    fun of(pkg: String): String? = File(Paths.files, "ports/saves").listFiles().orEmpty().firstNotNullOfOrNull { f -> runCatching { JSONObject(f.readText()) }.getOrNull()?.takeIf { it.optBoolean("on") && it.optString("pkg") == pkg }?.optString("id")?.ifEmpty { null } }
+
+    /**
+     * Only a port that reads a folder it names itself is sure to use the files there and not a copy of them; that
+     * folder counts then. Reads the disk.
+     */
+    fun note(port: PortCatalog.Port) {
+        val need = port.needs.firstOrNull { it.delivery == PortCatalog.Delivery.SHARED_FOLDER }
+        val at = need?.let { Ports.place(port, it) }?.takeIf { File(it).isDirectory }
+        if (at != text(read(port.id), "game")) write(port.id) { put("game", at); remove("seen"); remove("possible") }
+    }
 
     /** A folder that can hold a game's saves and nothing else: not a whole storage, and not the phone's own collections. */
     fun fits(f: File, storages: List<File>) = storages.none { it == f || it == f.parentFile && f.name in setOf("Android", "Download", "DCIM", "Pictures", "Documents", "Movies", "Music", "DirectGames") }
@@ -38,14 +53,11 @@ object PortSaves {
     /** The game's number at Steam, if the account has it. */
     fun app(port: PortCatalog.Port): String? = Ports.found[port.id].orEmpty().firstOrNull { it.copy.steam != null && Shelf.owned[StoreId.STEAM].orEmpty().any { o -> o.app == it.copy.steam } }?.copy?.steam
 
-    private fun ask(port: PortCatalog.Port, app: String, what: String): JSONObject {
-        val o = read(port)
-        // Only a port that reads a folder it names itself is sure to use the files there and not a copy of them.
-        val need = port.needs.firstOrNull { it.delivery == PortCatalog.Delivery.SHARED_FOLDER }
-        val game = need?.let { Ports.place(port, it) }?.takeIf { File(it).isDirectory }.orEmpty()
-        val args = JSONObject().put("app", app).put("folder", game).put("options", JSONObject().put("port", "on").put("saves", text(o, "folder"))).put("seen", o.opt("seen"))
+    private fun ask(id: String, app: String, what: String): JSONObject {
+        val o = read(id)
+        val args = JSONObject().put("app", app).put("folder", text(o, "game")?.takeIf { File(it).isDirectory }.orEmpty()).put("options", JSONObject().put("port", "on").put("saves", text(o, "folder"))).put("seen", o.opt("seen"))
         return (Shelf.store(StoreId.STEAM).ask(what, args, "saves") as JSONObject).also { r ->
-            write(port) {
+            write(id) {
                 put("possible", r.optString("verdict") != "none")
                 if (r.optString("verdict") != "none" && (what != "cloud_look" || r.optString("verdict") == "same")) { put("seen", r.opt("seen")); put("at", System.currentTimeMillis()); put("both", false); remove("problem") }
             }
@@ -55,10 +67,10 @@ object PortSaves {
     private const val KEEP = 5
 
     /** The saves of now as a .zip beside those of the Windows games. */
-    private fun backUp(port: PortCatalog.Port, paths: List<File>) {
+    private fun backUp(name: String, paths: List<File>) {
         val all = paths.filter { it.isFile }
         if (all.isEmpty()) return
-        val dir = Saves.folder(GameEntry("port", port.game.ifBlank { port.name } + " - Android", "")).apply { mkdirs() }
+        val dir = Saves.folder(GameEntry("port", "$name - Android", "")).apply { mkdirs() }
         val to = File(dir, SimpleDateFormat("yyyy-MM-dd HH-mm-ss", Locale.US).format(Date()) + " auto.zip")
         val next = File(to.path + ".tmp")
         // Their common folder stays out of the names.
@@ -68,20 +80,21 @@ object PortSaves {
     }
 
     /** Brings both sides in step; [choose] is asked when both have changed, null leaves that open. Off the main thread. */
-    fun sync(port: PortCatalog.Port, choose: ((Long, Long) -> CloudSaves.Side)? = null) {
-        val app = app(port) ?: return
+    fun sync(id: String, choose: ((Long, Long) -> CloudSaves.Side)? = null) {
+        val o = read(id)
+        val app = text(o, "app") ?: return
         if (Shelf.store(StoreId.STEAM).account == null) return
         try {
-            val r = ask(port, app, "cloud_look")
-            fun down() { val p = r.optJSONArray("paths"); backUp(port, (0 until (p?.length() ?: 0)).map { File(p!!.getString(it)) }); ask(port, app, "cloud_down") }
+            val r = ask(id, app, "cloud_look")
+            fun down() { val p = r.optJSONArray("paths"); backUp(text(o, "name") ?: id, (0 until (p?.length() ?: 0)).map { File(p!!.getString(it)) }); ask(id, app, "cloud_down") }
             when (r.optString("verdict")) {
                 "down" -> down()
-                "up" -> ask(port, app, "cloud_up")
-                "ask" -> when (choose?.invoke(r.optLong("here"), r.optLong("there"))) { CloudSaves.Side.HERE -> ask(port, app, "cloud_up"); CloudSaves.Side.CLOUD -> down(); else -> write(port) { put("both", true) } }
+                "up" -> ask(id, app, "cloud_up")
+                "ask" -> when (choose?.invoke(r.optLong("here"), r.optLong("there"))) { CloudSaves.Side.HERE -> ask(id, app, "cloud_up"); CloudSaves.Side.CLOUD -> down(); else -> write(id) { put("both", true) } }
             }
         } catch (e: Exception) {
             android.util.Log.w("DirectGames", "saves of a port", e)
-            write(port) { put("problem", (e as? StoreProblem)?.message ?: "No connection") }
+            write(id) { put("problem", (e as? StoreProblem)?.message ?: "No connection") }
         }
     }
 }

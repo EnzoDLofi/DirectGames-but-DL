@@ -227,7 +227,7 @@ internal fun PortSheet(activity: MainActivity, port: PortCatalog.Port, files: ((
         if (copying != null) PillButton("Stop copying") { Ports.stop(copying) }
         else if (there != null && there.getOrNull(needAt) == null && fill.from != null) PillButton(fill.word, main = inst != null, enabled = fill.ready) { files { fill.go() } }
         if (app == null && inst == null) PillButton(Words.of("Install") + (build?.size?.takeIf { it > 0 }?.let { " · " + Words.of(size(it)) } ?: ""), main = true, enabled = build != null, focus = main) { build?.let(::install) }
-        else if (inst != null) PillButton("Play", main = whole, focus = main) { PortPlay.start(port, inst.pkg) }
+        else if (inst != null) PillButton("Play", main = whole, focus = main) { PortPlay.start(port.name, inst.pkg) }
     }) {
         val soft = MaterialTheme.colorScheme.onSurfaceVariant
         @Composable fun wrong(kind: Ports.Kind) { Ports.problems["${port.id}:$kind"]?.let { Text(it, Modifier.padding(horizontal = 8.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) } }
@@ -392,15 +392,15 @@ private fun Works(port: PortCatalog.Port, build: PortCatalog.Apk?, inst: PortApk
     row("Game files", if (shops.isNotEmpty()) shops.joinToString() else "From a folder", true)
     // ---- Steam's cloud, for ports that have none of their own
     val steam = remember(port.id, version, Ports.found) { PortSaves.app(port) }
-    val s = remember(port.id, version) { PortSaves.state(port) }
+    val s = remember(port.id, version) { PortSaves.state(port.id) }
     if (steam == null) { row("Cloud saves", "Only for games owned at Steam", false); return }
     val shared = needs.any { it?.delivery == PortCatalog.Delivery.SHARED_FOLDER }
     row("Cloud saves", if (s.possible == true) "Yes" else if (s.folder == null && (s.possible == false || !shared)) "Needs the save folder" else if (s.possible == false) "Not with this game" else "Not tried yet", s.possible?.takeIf { it })
     if (said[PortSupport.Thing.CLOUD] == true) Hint("The app has cloud saves of its own. Use those instead")
     Line("Save folder", s.folder?.substringAfterLast('/') ?: "None", note = s.folder) { files(onFolder) }
     if (inst != null && (s.folder != null || shared)) {
-        Line("Sync with the cloud", if (s.on) "On" else "Off") { PortSaves.switch(port, !s.on); onChange(); if (!s.on) PortPlay.sync(port, onChange) }
-        if (s.on) Line("Sync now", if (PortPlay.syncing) "Working" else if (s.at > 0) day(s.at) else null) { if (!PortPlay.syncing) PortPlay.sync(port, onChange) }
+        Line("Sync with the cloud", if (s.on) "On" else "Off") { PortSaves.switch(port, inst.pkg, !s.on); onChange(); if (!s.on) PortPlay.sync(port.id, port, onChange) }
+        if (s.on) Line("Sync now", if (PortPlay.syncing) "Working" else if (s.at > 0) day(s.at) else null) { if (!PortPlay.syncing) PortPlay.sync(port.id, port, onChange) }
         if (s.both) Hint("Both sides have changed. Sync now to choose")
         s.problem?.let { Text(it, Modifier.padding(horizontal = 8.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
         Hint("Saves of the app may not fit the PC version. A backup is made first")
@@ -413,7 +413,7 @@ internal object PortPlay {
     private var asked by mutableStateOf<Asked?>(null)
     var syncing by mutableStateOf(false); private set
     /** The port that was opened from here; its saves go up when the user is back. */
-    private var out: PortCatalog.Port? = null
+    private var out: String? = null
 
     /** Something that waits for Android's switch. */
     private var waiting: Pair<() -> Boolean, () -> Unit>? = null
@@ -424,11 +424,13 @@ internal object PortPlay {
         out?.let { p -> out = null; sync(p) }
     }
 
-    fun sync(port: PortCatalog.Port, then: () -> Unit = {}) {
+    /** [port]: looks first where its files are now. */
+    fun sync(id: String, port: PortCatalog.Port? = null, then: () -> Unit = {}) {
         if (syncing) return
         syncing = true
         thread(name = "port saves") {
-            PortSaves.sync(port) { h, t -> val a = Asked(h, t, CompletableFuture()); asked = a; try { a.answer.get() } finally { asked = null } }
+            port?.let { runCatching { PortSaves.note(it) } }
+            PortSaves.sync(id) { h, t -> val a = Asked(h, t, CompletableFuture()); asked = a; try { a.answer.get() } finally { asked = null } }
             syncing = false
             android.os.Handler(android.os.Looper.getMainLooper()).post(then)
         }
@@ -437,12 +439,13 @@ internal object PortPlay {
     private lateinit var app: android.content.Context
     fun init(c: android.content.Context) { app = c.applicationContext }
 
-    fun start(port: PortCatalog.Port, pkg: String) {
+    fun start(name: String, pkg: String) {
         fun go() {
-            if (!PortApk.open(app, pkg)) Toast.makeText(app, Words.of("{} is no longer installed", port.name), Toast.LENGTH_LONG).show()
+            if (!PortApk.open(app, pkg)) Toast.makeText(app, Words.of("{} is no longer installed", name), Toast.LENGTH_LONG).show()
             else Library.load().firstOrNull { it.app == pkg }?.let { g -> Library.change(g.id) { it.copy(lastPlayed = System.currentTimeMillis()) } }
         }
-        if (!PortSaves.state(port).on) go() else sync(port) { out = port; go() }
+        val id = PortSaves.of(pkg)
+        if (id == null) go() else sync(id) { out = id; go() }
     }
 
     @Composable

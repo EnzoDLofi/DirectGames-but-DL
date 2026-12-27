@@ -2,6 +2,15 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-26 11:30 PM EST: Recomps, Android ports of PC games (feat/recomps, not merged, NOT device-tested)
+- Why: owner, 11:15 PM: "can we just add the same recomp support to DirectGames for now, to be the same as droiddeck?"; 11:16 PM: "it will need to list if steam, game saves, etc are supported with the app and DirectGames as well to sync and run".
+- New page "Recomps" (5th tab) with the lists of Recompa and Decomp Buddy (PC, DOS and Mac games only), the user's own games first; "Android port" on a game's page. Matching, trust in a maker's key, copy, move and .zip rules are DroidDeck's (GPL-3.0), credited in the files.
+- Getting files to a port: copy or move an installed game, or load it straight into the folder: Steam (also the Mac or Linux build and older versions, links written as copies), GOG, Epic, Amazon.
+- "What works": what the port can do (Steam sign-in, cloud saves, achievements, online play, controller, mods) is read from the lists' texts and its project page; "Not mentioned" when nobody says so. Tried on the 90 most used ports.
+- Steam's cloud for ports without their own (ports/PortSaves.kt): only where the place of the saves is certain, i.e. the folder of game files a port names, or one the user points to. Off until switched on, a backup first, nothing is deleted in the cloud.
+- Engine: Owned.data {os, branch, port}; "branches"; saves with option "port". Its tests pass but three of EA's (lsx greeting), which fail on main in the same way.
+- Left out against DroidDeck: DLLs a few ports want from the game's DirectX installers (it uses Linux tools for that), OpenSA2's own .zip check.
+
 ## 2026-12-26 10:38 PM EST: The game's menu shows a change at once (fix/menu-live, on main)
 - Why: the owner's gyro tester on Telegram (POCO F5 class phone, Adreno 725, Crysis 3, gyro on the mouse, aimed 211 s): "the gyro works. Gyro setting is more simple than in Bannerlator", but a changed setting keeps its old words until the menu is closed and opened again.
 - The lines of a menu are drawn again only when what they are given is new, and the settings object is always the same one. All lines for the controller and the buttons on the screen had it (also Vibration, Stick dead zone, Swap), not only the gyro's. Now Settings and Handling count their changes in a value the pages see (Settings.changes), so whoever shows a setting is drawn again. Test in MenuTest; on its own without the fix: run 52051490112.
