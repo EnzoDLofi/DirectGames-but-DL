@@ -33,7 +33,7 @@ fn log(to: PathBuf) -> impl Fn(&str) + Send + Sync + Clone + 'static {
 /// The running game's player.
 struct Player { me: Arc<Account>, name: (String, String, String), content: String, machine: Option<String>, pass: (String, u64), book: earned::Shared }
 impl lsx::Who for Player {
-    fn achievements(&self) -> Vec<(u32, String, String, Option<String>)> { self.book.lock().unwrap_or_else(|e| e.into_inner()).all() }
+    fn achievements(&self) -> Vec<(String, String, String, Option<String>)> { self.book.lock().unwrap_or_else(|e| e.into_inner()).all() }
     fn earned(&self, number: &str, progress: &str) -> String {
         let (new, said) = self.book.lock().unwrap_or_else(|e| e.into_inner()).give(number, progress);
         if let Some(a) = new { super::door::event("EA", "achievement", &a); }

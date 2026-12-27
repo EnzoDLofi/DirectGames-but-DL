@@ -26,8 +26,8 @@ pub trait Who: Send + Sync {
     fn pass(&self) -> Option<String>;
     fn licence(&self, ticket: &str, engine: &str) -> Option<String>;
     fn rights(&self, group: &str) -> Vec<serde_json::Value>;
-    /// Number, name, description, and when it was earned.
-    fn achievements(&self) -> Vec<(u32, String, String, Option<String>)>;
+    /// EA's name, title, description, and when it was earned.
+    fn achievements(&self) -> Vec<(String, String, String, Option<String>)>;
     /// Says for the log what became of it.
     fn earned(&self, number: &str, progress: &str) -> String;
 }
@@ -89,7 +89,7 @@ fn tag(name: &str, attrs: &[(&str, &str)], body: Option<&str>) -> String {
 
 fn achievement(id: &str, name: &str, about: &str, earned: Option<&str>) -> String {
     let never = "0000-00-00T00:00:00";
-    tag("Achievement", &[("Id", id), ("Name", name), ("Description", about), ("HowTo", about), ("ImageId", ""), ("Progress", if earned.is_some() { "1" } else { "0" }), ("Total", "1"), ("Count", if earned.is_some() { "1" } else { "0" }), ("Share", "0"), ("GrantDate", earned.unwrap_or(never)), ("Expiration", never)], None)
+    tag("Achievement", &[("Id", id), ("Name", name), ("Description", about), ("HowTo", about), ("ImageId", ""), ("Progress", if earned.is_some() { "100" } else { "0" }), ("Total", "100"), ("Count", if earned.is_some() { "1" } else { "0" }), ("Share", "0"), ("GrantDate", earned.unwrap_or(never)), ("Expiration", never)], None)
 }
 
 /// The newer games write it twice in their greeting, the first time with nothing in it.
@@ -193,13 +193,14 @@ impl Talk<'_> {
             "QueryAchievements" => {
                 let all = if self.trusted { who.achievements() } else { vec![] };
                 (self.i.log)(&format!("asks for its achievements ({}): {} told, {} earned", m.attrs.iter().map(|a| a.0.as_str()).collect::<Vec<_>>().join(" "), all.len(), all.iter().filter(|a| a.3.is_some()).count()));
-                let one = |a: &(u32, String, String, Option<String>)| achievement(&a.0.to_string(), &a.1, &a.2, a.3.as_deref());
+                let one = |a: &(String, String, String, Option<String>)| achievement(&a.0, &a.1, &a.2, a.3.as_deref());
                 tag("AchievementSets", &[], Some(&tag("AchievementSet", &[("Name", g.ids.first().map_or("", |i| i)), ("GameName", &g.title)], Some(&all.iter().map(one).collect::<String>()))))
             }
             "GrantAchievement" => {
+                (self.i.log)(&format!("gives an achievement: {}", m.attrs.iter().filter(|a| !matches!(a.0.as_str(), "PersonaId" | "UserId" | "AchievementCode")).map(|(k, v)| format!("{k} '{v}'")).collect::<Vec<_>>().join(", ")));
                 let id = [m.attr("AchievementId"), m.attr("Id")].into_iter().find(|i| !i.is_empty()).unwrap_or_default();
                 if self.trusted { (self.i.log)(&who.earned(id, m.attr("Progress"))); }
-                let a = who.achievements().into_iter().find(|a| a.0.to_string() == id);
+                let a = who.achievements().into_iter().find(|a| a.0.eq_ignore_ascii_case(id));
                 a.map_or_else(|| achievement(id, "", "", None), |a| achievement(id, &a.1, &a.2, a.3.as_deref()))
             }
             "GetPresence" => tag("GetPresenceResponse", &[("UserId", &user), ("Presence", "INGAME")], None),
@@ -224,7 +225,7 @@ pub mod tests {
         fn code(&self, c: &str, s: &str) -> Option<String> { Some(format!("{c}/{s}")) }
         fn pass(&self) -> Option<String> { Some("pass".into()) }
         fn licence(&self, t: &str, e: &str) -> Option<String> { Some(format!("{t}{e}")) }
-        fn achievements(&self) -> Vec<(u32, String, String, Option<String>)> { vec![(1, "One".into(), "a".into(), Some("2026-12-26T10:00:00".into())), (2, "Two & more".into(), "b".into(), None)] }
+        fn achievements(&self) -> Vec<(String, String, String, Option<String>)> { vec![("1".into(), "One".into(), "a".into(), Some("2026-12-26T10:00:00".into())), ("2".into(), "Two & more".into(), "b".into(), None)] }
         fn earned(&self, n: &str, p: &str) -> String { format!("{n}/{p}") }
         fn rights(&self, g: &str) -> Vec<serde_json::Value> { vec![json!({ "id": "1", "entitlementTag": g, "useCount": 0, "terminationDate": null })] }
     }
@@ -302,7 +303,7 @@ pub mod tests {
             assert_eq!(ask(&mut c, "<GetProfile/>").attr("UserId"), "7");
             let all = ask(&mut c, "<QueryAchievements PersonaId=\"8\" All=\"true\"/>");
             let all = &all.nodes[0].nodes;
-            assert_eq!((all.len(), all[0].attr("Progress"), all[1].attr("Name"), all[1].attr("GrantDate")), (2, "1", "Two & more", "0000-00-00T00:00:00"));
+            assert_eq!((all.len(), all[0].attr("Progress"), all[1].attr("Name"), all[1].attr("GrantDate")), (2, "100", "Two & more", "0000-00-00T00:00:00"));
             assert_eq!(ask(&mut c, "<GrantAchievement PersonaId=\"8\" AchievementId=\"2\" Progress=\"1\"/>").attr("Id"), "2");
             drop(c);
         });
