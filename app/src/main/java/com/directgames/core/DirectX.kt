@@ -23,9 +23,9 @@ enum class DirectX(val title: String, val usual: String, vararg val choices: Pai
         fun wrapper(game: GameEntry): File? = DDRAW.of(game).takeIf { it != "none" }?.let { File(Paths.files, "extras/ddraw/$it") }?.takeIf { File(it, "ddraw.dll").isFile }
 
         /** [picture] is what the game draws, [screen] what it is shown on. */
-        fun environment(game: GameEntry, picture: Pair<Int, Int>, screen: Pair<Int, Int>): Map<String, String> = environment({ it.of(game) }, picture, screen)
+        fun environment(game: GameEntry, picture: Pair<Int, Int>, screen: Pair<Int, Int>): Map<String, String> = environment({ it.of(game) }, picture, screen, game.look.making)
 
-        internal fun environment(of: (DirectX) -> String, picture: Pair<Int, Int>, screen: Pair<Int, Int>) = buildMap {
+        internal fun environment(of: (DirectX) -> String, picture: Pair<Int, Int>, screen: Pair<Int, Int>, making: Boolean = false) = buildMap {
             // Finish drawing while new shaders are still being built, instead of stopping for each.
             if (of(ASYNC) == "on") put("DXVK_ASYNC", "1")
             if (of(CACHE) == "on") put("DXVK_GPLASYNCCACHE", "1")
@@ -35,6 +35,8 @@ enum class DirectX(val title: String, val usual: String, vararg val choices: Pai
             of(FILTER).takeIf { it != "0" }?.let { both("samplerAnisotropy", it) }
             val bias = of(SHARP).let { if (it == "auto") bias(picture, screen) else it.toFloatOrNull() ?: 0f }
             if (bias < 0) both("samplerLodBias", String.format(Locale.US, "%.2f", bias))
+            // Pictures made in between already cost half a frame of delay. Games line up as many as three more; one is enough.
+            if (making) { config += "dxgi.maxFrameLatency = 1"; config += "d3d9.maxFrameLatency = 1"; put("VKD3D_SWAPCHAIN_LATENCY_FRAMES", "1") }
             if (config.isNotEmpty()) put("DXVK_CONFIG", config.joinToString("; "))
         }
 

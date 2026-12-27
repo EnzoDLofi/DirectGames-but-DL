@@ -149,7 +149,7 @@ class GameActivity : ComponentActivity() {
         clip.addPrimaryClipChangedListener(clipChanged)
         pace()
         Screen.shape(entry.shape)
-        Screen.options(entry.vsync, entry.graph)
+        options(entry)
         applyLook(entry)
         if (entry.origin?.store == StoreId.STEAM || entry.origin?.store == StoreId.GOG) Engine.listeners += news
         startForegroundService(Intent(this, PlayService::class.java).putExtra("name", entry.name))
@@ -502,6 +502,7 @@ class GameActivity : ComponentActivity() {
         limit = s.fps
         keep { it.with(it.look.copy(times = s.times)).copy(limit = s.fps) }
         pace()
+        game?.let(::options)
         game?.let(::applyLook)
     }
 
@@ -536,10 +537,12 @@ class GameActivity : ComponentActivity() {
         override fun onDisplayRemoved(id: Int) {}
         override fun onDisplayChanged(id: Int) { this@GameActivity.getDisplay()?.takeIf { it.displayId == id }?.let { Screen.refresh(it.refreshRate, shown.toFloat()); Screen.turn(it.rotation) } }
     }
-    fun vsync(v: Int) { keep { it.copy(vsync = v) }; game?.let { Screen.options(it.vsync, it.graph) } }
-    fun graph(on: Boolean) { keep { it.copy(graph = on) }; game?.let { Screen.options(it.vsync, it.graph) } }
+    /** With pictures made in between, a game's own vsync only costs: one that misses 60 falls to 30 at once. The app keeps the time then. */
+    private fun options(g: GameEntry) = Screen.options(if (g.vsync == 0 && g.look.making) 2 else g.vsync, g.graph)
+    fun vsync(v: Int) { keep { it.copy(vsync = v) }; game?.let(::options) }
+    fun graph(on: Boolean) { keep { it.copy(graph = on) }; game?.let(::options) }
     /** Upscaling, effects and frame generation, changed at once. */
-    fun look(l: Look) { keep { it.with(l) }; limit = game?.limit ?: Settings.limit; pace(); game?.let(::applyLook) }
+    fun look(l: Look) { keep { it.with(l) }; limit = game?.limit ?: Settings.limit; pace(); game?.let(::options); game?.let(::applyLook) }
 
     private fun applyLook(g: GameEntry) = writer.execute {
         val shaders = if (g.look.made == Look.LSFG) runCatching { Lossless.ready() }.getOrNull() else null
