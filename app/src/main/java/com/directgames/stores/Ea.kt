@@ -50,6 +50,31 @@ object Ea {
 
     fun ended() { runCatching { store.ask("ended") } }
 
+    /** What was earned and Steam does not know yet; without a connection it waits here for the next start. */
+    private fun waiting(game: GameEntry) = File(game.folder, "earned.txt")
+
+    /** Copies from Steam: EA's program hands their achievements on to Steam, so we do. Takes a moment, beside the start. */
+    fun achievements(game: GameEntry, exe: File, log: File?) {
+        if (game.origin?.store != StoreId.STEAM) return
+        kotlin.concurrent.thread(name = "achievements") {
+            deliver(game)
+            val steam = Shelf.store(StoreId.STEAM)
+            for (i in 1..3) {
+                val list = runCatching { steam.ask("achievements", JSONObject().put("app", game.origin.app).put("language", com.directgames.core.Words.locale.toLanguageTag())) as? JSONArray }.onFailure { android.util.Log.w("DirectGames", "achievements", it) }.getOrNull()
+                if (list != null) { runCatching { store.ask("achievements", JSONObject().put("list", list).put("exe", exe.path).put("log", log?.path ?: "")) }; return@thread }
+                Thread.sleep(10_000)
+            }
+        }
+    }
+
+    @Synchronized fun earned(game: GameEntry, id: String) { waiting(game).appendText("$id\n"); deliver(game) }
+
+    @Synchronized private fun deliver(game: GameEntry) {
+        val ids = runCatching { waiting(game).readLines() }.getOrNull()?.filter { it.isNotBlank() }?.distinct().orEmpty()
+        if (ids.isEmpty()) return
+        runCatching { Shelf.store(StoreId.STEAM).ask("unlock", JSONObject().put("app", game.origin!!.app).put("ids", JSONArray(ids))) }.onSuccess { waiting(game).delete() }.onFailure { android.util.Log.w("DirectGames", "achievements", it) }
+    }
+
     /** Older games only talk to us while Origin is among the running programs. This one sleeps. */
     val sleeper = "C:\\Program Files (x86)\\Origin\\Origin.exe"
 

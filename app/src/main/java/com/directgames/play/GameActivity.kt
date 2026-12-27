@@ -210,7 +210,9 @@ class GameActivity : ComponentActivity() {
     /** Why Steam would not have it. */
     @Volatile private var refused: String? = null
     private val news = { s: StoreId, what: String, o: org.json.JSONObject ->
-        if (s == game?.origin?.store || s == StoreId.UBISOFT) ui.post { when (what) {
+        // The card comes at once; Steam is told beside it.
+        if (s == StoreId.EA && what == "achievement") game?.let { g -> thread(name = "earned") { Ea.earned(g, o.optString("id")) } }
+        if (s == game?.origin?.store || s == StoreId.UBISOFT || s == StoreId.EA) ui.post { when (what) {
             "achievement" -> if (Settings.popups) { notes += Note(o.optString("name"), o.optString("text"), o.optString("icon"), earned = true); chime() }
             "message" -> if (!menu && Settings.popups) notes += Note(o.optString("name"), o.optString("text"), null)
             "start" -> if (!leaving) { if (o.optBoolean("wrong")) refused = o.optString("text"); if (loading) step = o.optString("text") }

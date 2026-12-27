@@ -38,7 +38,7 @@ fn shop(kept: Value) -> (Ea, Arc<Kept>, Arc<Mutex<Vec<String>>>) {
     let s = seen.clone();
     let mut me = Account::new(vault.clone());
     me.web = serve(move |r| ea(r, &s));
-    (Ea { me: Arc::new(me), port: free(), live: Default::default(), skies: Default::default() }, vault, seen)
+    (Ea { me: Arc::new(me), port: free(), live: Default::default(), skies: Default::default(), book: Default::default() }, vault, seen)
 }
 fn signed_in() -> Value { json!({ "access": "jwt0", "refresh": "r0", "until": millis() + 3_000_000, "user": "100", "persona": "200", "name": "ann_1", "device": "ab" }) }
 
@@ -168,7 +168,7 @@ fn saves_go_to_ea_and_come_back() {
     let mut me = Account::new(Arc::new(Kept(Mutex::new(signed_in()))));
     me.web = serve(move |r| cloudy(r, &b.lock().unwrap().clone(), &c));
     *base.lock().unwrap() = me.web.clone();
-    let s = Ea { me: Arc::new(me), port: free(), live: Default::default(), skies: Default::default() };
+    let s = Ea { me: Arc::new(me), port: free(), live: Default::default(), skies: Default::default(), book: Default::default() };
     let d = game::tests::game("ea-saves");
     let (a, b) = (d.join("one"), d.join("two"));
     let saves = |p: &Path| p.join("drive_c/users/xuser/Saved Games/Studio/Game");

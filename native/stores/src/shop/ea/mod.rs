@@ -6,6 +6,7 @@
 
 mod account;
 mod code;
+mod earned;
 mod game;
 mod licence;
 mod lsx;
@@ -21,7 +22,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-pub struct Ea { me: Arc<Account>, port: u16, live: Mutex<Option<lsx::Server>>, skies: Mutex<HashMap<String, saves::Sky>> }
+pub struct Ea { me: Arc<Account>, port: u16, live: Mutex<Option<lsx::Server>>, skies: Mutex<HashMap<String, saves::Sky>>, book: earned::Shared }
 
 /// Lines for the game's log; they never hold a pass or a name.
 fn log(to: PathBuf) -> impl Fn(&str) + Send + Sync + Clone + 'static {
@@ -30,8 +31,14 @@ fn log(to: PathBuf) -> impl Fn(&str) + Send + Sync + Clone + 'static {
 }
 
 /// The running game's player.
-struct Player { me: Arc<Account>, name: (String, String, String), content: String, machine: Option<String>, pass: (String, u64) }
+struct Player { me: Arc<Account>, name: (String, String, String), content: String, machine: Option<String>, pass: (String, u64), book: earned::Shared }
 impl lsx::Who for Player {
+    fn achievements(&self) -> Vec<(u32, String, String, Option<String>)> { self.book.lock().unwrap_or_else(|e| e.into_inner()).all() }
+    fn earned(&self, number: &str, progress: &str) -> String {
+        let (new, said) = self.book.lock().unwrap_or_else(|e| e.into_inner()).give(number, progress);
+        if let Some(a) = new { super::door::event("EA", "achievement", &a); }
+        said
+    }
     fn me(&self) -> (String, String, String) { self.name.clone() }
     fn code(&self, client: &str, scope: &str) -> Option<String> { self.me.mint(client, "code", scope, &[]) }
     fn pass(&self) -> Option<String> { if !self.pass.0.is_empty() && self.pass.1 > millis() { return Some(self.pass.0.clone()); } self.me.mint(CLIENT, "token", PASS, &[("token_format", "OPAQUE"), ("expires_in", "14400")]) }
@@ -46,7 +53,7 @@ impl lsx::Who for Player {
 }
 
 impl Ea {
-    pub fn new(vault: Arc<dyn Vault>) -> Self { Ea { me: Arc::new(Account::new(vault)), port: lsx::PORT, live: Default::default(), skies: Default::default() } }
+    pub fn new(vault: Arc<dyn Vault>) -> Self { Ea { me: Arc::new(Account::new(vault)), port: lsx::PORT, live: Default::default(), skies: Default::default(), book: Default::default() } }
 
     /// Everything the game of `start` needs; ours answers from now on. `machine`: see [`machine`].
     fn begin(&self, start: &mut Start, machine: &Value, to: PathBuf) -> Res<()> {
@@ -84,7 +91,7 @@ impl Ea {
         let v = self.me.read();
         let (user, persona, name) = (text(&v, "user"), text(&v, "persona"), text(&v, "name"));
         let served = lsx::Served { title: g.title.clone(), version: g.version.clone(), locale: g.locale.clone(), ids: [g.contents.clone(), g.offers.clone()].concat() };
-        let who = Player { me: self.me.clone(), name: (name.clone(), user.clone(), persona), content: content.clone(), machine: sum, pass: (pass.clone(), millis() + (life - 30) * 1000) };
+        let who = Player { me: self.me.clone(), name: (name.clone(), user.clone(), persona), content: content.clone(), machine: sum, pass: (pass.clone(), millis() + (life - 30) * 1000), book: self.book.clone() };
         let server = lsx::Server::start(self.port, served, Box::new(who), Box::new(log.clone())).map_err(|_| says("Another app is in the way of EA's games"))?;
         *self.live.lock().unwrap_or_else(|e| e.into_inner()) = Some(server);
 
@@ -129,7 +136,14 @@ impl Shop for Ea {
                 self.begin(&mut s, &machine, text(args, "log").into()).inspect_err(|_| *self.live.lock().unwrap_or_else(|e| e.into_inner()) = None)?;
                 s.write()
             }
-            "ended" => { *self.live.lock().unwrap_or_else(|e| e.into_inner()) = None; Value::Null }
+            // Steam's list for the game that runs. EA's amounts come after it and take a moment.
+            "achievements" => {
+                *self.book.lock().unwrap_or_else(|e| e.into_inner()) = earned::Book { list: args["list"].as_array().cloned().unwrap_or_default(), totals: HashMap::new() };
+                let log = log(text(args, "log").into());
+                if let Some(t) = earned::totals(&self.me, Path::new(&text(args, "exe")), &log) { self.book.lock().unwrap_or_else(|e| e.into_inner()).totals = t; }
+                Value::Null
+            }
+            "ended" => { *self.live.lock().unwrap_or_else(|e| e.into_inner()) = None; *self.book.lock().unwrap_or_else(|e| e.into_inner()) = Default::default(); Value::Null }
             _ => return Err(says("This store does not have that")),
         })
     }

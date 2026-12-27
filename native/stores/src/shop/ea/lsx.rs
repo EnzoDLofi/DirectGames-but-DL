@@ -26,6 +26,10 @@ pub trait Who: Send + Sync {
     fn pass(&self) -> Option<String>;
     fn licence(&self, ticket: &str, engine: &str) -> Option<String>;
     fn rights(&self, group: &str) -> Vec<serde_json::Value>;
+    /// Number, name, description, and when it was earned.
+    fn achievements(&self) -> Vec<(u32, String, String, Option<String>)>;
+    /// Says for the log what became of it.
+    fn earned(&self, number: &str, progress: &str) -> String;
 }
 
 pub struct Served { pub title: String, pub version: String, pub locale: String, /// Contents and offers: a game that names one of them is the right one.
@@ -49,7 +53,7 @@ impl Server {
             if i.open.fetch_add(1, Ordering::SeqCst) >= 8 { i.open.fetch_sub(1, Ordering::SeqCst); continue; }
             if let (Ok(c), Ok(mut all)) = (s.try_clone(), i.streams.lock()) { all.push(c); }
             let i = i.clone();
-            let _ = std::thread::Builder::new().name("ea game".into()).spawn(move || { let mut t = Talk { i: &i, key: None, trusted: false }; let why = t.run(s); if t.trusted { i.held.store(false, Ordering::SeqCst); } (i.log)(&format!("the game has gone ({why})")); i.open.fetch_sub(1, Ordering::SeqCst); });
+            let _ = std::thread::Builder::new().name("ea game".into()).spawn(move || { let mut t = Talk { i: &i, key: None, sealed: false, trusted: false }; let why = t.run(s); if t.trusted { i.held.store(false, Ordering::SeqCst); } (i.log)(&format!("the game has gone ({why})")); i.open.fetch_sub(1, Ordering::SeqCst); });
         })?;
         Ok(Server { inner, port })
     }
@@ -75,15 +79,24 @@ fn owner(theirs: u16, ours: u16) -> Option<u32> {
     ["/proc/net/tcp6", "/proc/net/tcp"].iter().filter_map(|f| std::fs::read_to_string(f).ok()).find_map(|t| t.lines().skip(1).find_map(|l| { let f: Vec<&str> = l.split_whitespace().collect(); (port(f.get(1)?)? == theirs && port(f.get(2)?)? == ours).then(|| f.get(7)?.parse().ok()).flatten() }))
 }
 
-struct Talk<'a> { i: &'a Inner, key: Option<[u8; 16]>, trusted: bool }
+/// `sealed`: answers go out sealed, as the last question came in. The newer kind of game names no version and may speak openly.
+struct Talk<'a> { i: &'a Inner, key: Option<[u8; 16]>, sealed: bool, trusted: bool }
 
 fn tag(name: &str, attrs: &[(&str, &str)], body: Option<&str>) -> String {
     let a: String = attrs.iter().map(|(k, v)| format!(" {k}=\"{}\"", esc(v))).collect();
     match body { Some(b) => format!("<{name}{a}>{b}</{name}>"), None => format!("<{name}{a}/>") }
 }
 
+fn achievement(id: &str, name: &str, about: &str, earned: Option<&str>) -> String {
+    let never = "0000-00-00T00:00:00";
+    tag("Achievement", &[("Id", id), ("Name", name), ("Description", about), ("HowTo", about), ("ImageId", ""), ("Progress", if earned.is_some() { "1" } else { "0" }), ("Total", "1"), ("Count", if earned.is_some() { "1" } else { "0" }), ("Share", "0"), ("GrantDate", earned.unwrap_or(never)), ("Expiration", never)], None)
+}
+
+/// Sealed text is hexadecimal, in blocks of sixteen bytes.
+fn pending_is_whole(b: &[u8]) -> bool { !b.is_empty() && b.len() % 32 == 0 }
+
 impl Talk<'_> {
-    fn send(&self, s: &mut TcpStream, text: &str) -> std::io::Result<()> { let mut b = match &self.key { Some(k) => hex(&seal(text.as_bytes(), k)).into_bytes(), None => text.as_bytes().to_vec() }; b.push(0); s.write_all(&b) }
+    fn send(&self, s: &mut TcpStream, text: &str) -> std::io::Result<()> { let mut b = match &self.key { Some(k) if self.sealed => hex(&seal(text.as_bytes(), k)).into_bytes(), _ => text.as_bytes().to_vec() }; b.push(0); s.write_all(&b) }
 
     fn run(&mut self, mut s: TcpStream) -> String {
         let _ = s.set_nodelay(true);
@@ -106,22 +119,29 @@ impl Talk<'_> {
                 if let Some(a) = self.answer(what, &mut key) {
                     if self.send(&mut s, &format!("<LSX>{}</LSX>", tag("Response", &[("sender", m.attr("recipient")), ("id", m.attr("id"))], Some(&a)))).is_err() { return "closed".into(); }
                 }
-                if key.is_some() { self.key = key; }
+                if key.is_some() { self.key = key; self.sealed = matches!(what.attr("version"), "2" | "3"); }
             }
         }
     }
 
     /// Whole messages of what has come so far. They end with a zero; one without counts once it is complete.
-    fn take(&self, pending: &mut Vec<u8>) -> Vec<String> {
-        let plain = |b: &[u8]| -> Option<String> {
+    fn take(&mut self, pending: &mut Vec<u8>) -> Vec<String> {
+        let (key, log) = (self.key, &self.i.log);
+        let mut sealed = self.sealed;
+        let mut plain = |b: &[u8]| -> Option<String> {
             let t = String::from_utf8_lossy(b).trim().to_string();
-            if t.is_empty() { None } else if t.starts_with('<') { Some(t) } else { String::from_utf8(open(&unhex(&t), self.key.as_ref()?)?).ok() }
+            if t.is_empty() { return None; }
+            if t.starts_with('<') { sealed = false; return Some(t); }
+            let o = key.as_ref().and_then(|k| String::from_utf8(open(&unhex(&t), k)?).ok());
+            if o.is_some() { sealed = true; } else if b.contains(&0) || pending_is_whole(b) { log(&format!("{} bytes we cannot read{}", b.len(), if t.bytes().all(|c| c.is_ascii_hexdigit()) { ", sealed with another key" } else { "" })); }
+            o
         };
         let mut out = vec![];
         while let Some(i) = pending.iter().position(|&b| b == 0) { out.extend(plain(&pending[..i])); pending.drain(..=i); }
         if let Some(t) = plain(pending).filter(|t| t.contains("</LSX>")) { out.push(t); pending.clear(); }
+        self.sealed = sealed;
         // Two may have come in one piece.
-        out.iter().flat_map(|t| t.split_inclusive("</LSX>").filter(|p| p.contains("<LSX>")).map(|p| p[p.find("<LSX>").unwrap()..].to_string()).collect::<Vec<_>>()).collect()
+        out.iter().flat_map(|t| t.split_inclusive("</LSX>").filter_map(|p| p.find("<LSX").map(|i| p[i..].to_string())).collect::<Vec<_>>()).collect()
     }
 
     fn answer(&mut self, m: &Node, key: &mut Option<[u8; 16]>) -> Option<String> {
@@ -130,7 +150,8 @@ impl Talk<'_> {
         let one = |n: &str, k: &str, v: &str| Some(tag(n, &[(k, v)], None));
         Some(match m.name.as_str() {
             "ChallengeResponse" => {
-                let a = challenge(m.attr("key"));
+                let a = challenge(if m.attr("key").is_empty() { m.attr("securityKey") } else { m.attr("key") });
+                if m.attr("version").is_empty() { (self.i.log)(&format!("a greeting of the newer kind: {}; {}", m.attrs.iter().map(|(k, v)| format!("{k} {}", v.len())).collect::<Vec<_>>().join(", "), m.nodes.iter().map(|n| format!("{} {}", n.name, n.text.trim().len())).collect::<Vec<_>>().join(", "))); }
                 let content = m.of("ContentId");
                 let right = !content.is_empty() && g.ids.iter().any(|i| i == content);
                 // One connection at a time speaks for the account.
@@ -166,6 +187,18 @@ impl Talk<'_> {
                         ("Group", group), ("EntitlementTag", &t("entitlementTag")), ("Type", &t("entitlementType")), ("Expiration", &or("terminationDate", "0000-00-00T00:00:00")), ("Source", "")], None)
                 }).collect::<String>()))
             }
+            "QueryAchievements" => {
+                let all = if self.trusted { who.achievements() } else { vec![] };
+                (self.i.log)(&format!("asks for its achievements ({}): {} told, {} earned", m.attrs.iter().map(|a| a.0.as_str()).collect::<Vec<_>>().join(" "), all.len(), all.iter().filter(|a| a.3.is_some()).count()));
+                let one = |a: &(u32, String, String, Option<String>)| achievement(&a.0.to_string(), &a.1, &a.2, a.3.as_deref());
+                tag("AchievementSets", &[], Some(&tag("AchievementSet", &[("Name", g.ids.first().map_or("", |i| i)), ("GameName", &g.title)], Some(&all.iter().map(one).collect::<String>()))))
+            }
+            "GrantAchievement" => {
+                let id = [m.attr("AchievementId"), m.attr("Id")].into_iter().find(|i| !i.is_empty()).unwrap_or_default();
+                if self.trusted { (self.i.log)(&who.earned(id, m.attr("Progress"))); }
+                let a = who.achievements().into_iter().find(|a| a.0.to_string() == id);
+                a.map_or_else(|| achievement(id, "", "", None), |a| achievement(id, &a.1, &a.2, a.3.as_deref()))
+            }
             "GetPresence" => tag("GetPresenceResponse", &[("UserId", &user), ("Presence", "INGAME")], None),
             n @ ("QueryPresence" | "QueryFriends" | "QueryOffers") => tag(&format!("{n}Response"), &[], Some("")),
             "GetBlockList" => tag("GetBlockListResponse", &[("Return", "Success")], Some("")),
@@ -188,6 +221,8 @@ pub mod tests {
         fn code(&self, c: &str, s: &str) -> Option<String> { Some(format!("{c}/{s}")) }
         fn pass(&self) -> Option<String> { Some("pass".into()) }
         fn licence(&self, t: &str, e: &str) -> Option<String> { Some(format!("{t}{e}")) }
+        fn achievements(&self) -> Vec<(u32, String, String, Option<String>)> { vec![(1, "One".into(), "a".into(), Some("2026-12-26T10:00:00".into())), (2, "Two & more".into(), "b".into(), None)] }
+        fn earned(&self, n: &str, p: &str) -> String { format!("{n}/{p}") }
         fn rights(&self, g: &str) -> Vec<serde_json::Value> { vec![json!({ "id": "1", "entitlementTag": g, "useCount": 0, "terminationDate": null })] }
     }
 
@@ -238,6 +273,29 @@ pub mod tests {
         // A second connection hears nothing of the account.
         let (mut h, _) = Game::greet(s.port, "71628");
         assert_eq!((h.ask("<GetAuthToken/>").attr("value"), h.ask("<GetProfile/>").attr("UserId")), ("", ""));
+    }
+
+    /// The newer kind: no version, another word for the key, and nothing sealed.
+    #[test]
+    fn a_newer_game_speaks_openly() {
+        let i = Inner { game: Served { title: "Jedi".into(), version: "1".into(), locale: "en_US".into(), ids: vec!["198300".into()] }, who: Box::new(Me), log: Box::new(|_| {}), over: Default::default(), held: Default::default(), open: Default::default(), streams: Default::default() };
+        let mut t = Talk { i: &i, key: None, sealed: false, trusted: false };
+        let door = TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut c = TcpStream::connect(door.local_addr().unwrap()).unwrap();
+        let s = door.accept().unwrap().0;
+        std::thread::scope(|scope| {
+            scope.spawn(|| t.run(s));
+            let hear = |c: &mut TcpStream| { let mut b = vec![]; loop { let mut x = [0]; c.read_exact(&mut x).unwrap(); if x[0] == 0 { break; } b.push(x[0]); } String::from_utf8(b).unwrap() };
+            assert!(hear(&mut c).contains("<Challenge "));
+            let ask = |c: &mut TcpStream, t: &str| { c.write_all(format!("<LSX xmlns=\"x\"><Request recipient=\"EALS\" id=\"1\">{t}</Request></LSX>\0").as_bytes()).unwrap(); read(&hear(c)).unwrap().child("Response").unwrap().nodes[0].clone() };
+            assert_eq!(ask(&mut c, "<ChallengeResponse response=\"r\" securityKey=\"abc\"><ContentId>198300</ContentId></ChallengeResponse>").attr("response"), challenge("abc"));
+            assert_eq!(ask(&mut c, "<GetProfile/>").attr("UserId"), "7");
+            let all = ask(&mut c, "<QueryAchievements PersonaId=\"8\" All=\"true\"/>");
+            let all = &all.nodes[0].nodes;
+            assert_eq!((all.len(), all[0].attr("Progress"), all[1].attr("Name"), all[1].attr("GrantDate")), (2, "1", "Two & more", "0000-00-00T00:00:00"));
+            assert_eq!(ask(&mut c, "<GrantAchievement PersonaId=\"8\" AchievementId=\"2\" Progress=\"1\"/>").attr("Id"), "2");
+            drop(c);
+        });
     }
 
     #[test]

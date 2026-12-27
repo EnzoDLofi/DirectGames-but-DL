@@ -374,6 +374,7 @@ class Runner private constructor(private val process: Process, private val env: 
                 WindowsDesktop.prepare(prefix, File(Paths.files, "extras/windows"), game.name, seen, drives.map { it.name to "${it.letter.uppercase()}:\\" })
             }
             val ea = Ea.on(game) && program == null && !desktop
+            if (ea) Ea.achievements(game, store?.exe ?: exe, record.dir?.let { File(it, "ea.log") })
             if (ea) env += Ea.start(context, game, store?.exe ?: exe, prefix, Ea.machine(wine, fex, env), record.dir?.let { File(it, "ea.log") }) { questions ->
                 say("Preparing Windows")
                 guard(env, wine)

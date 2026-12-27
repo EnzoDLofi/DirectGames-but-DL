@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
-const CATALOG: (&str, &str) = ("getLegacyCatalogDefs", include_str!("getLegacyCatalogDefs.gql"));
+pub const CATALOG: (&str, &str) = ("getLegacyCatalogDefs", include_str!("getLegacyCatalogDefs.gql"));
 const NOBODY: &str = "{00000000-0000-0000-0000-000000000000}";
 
 /// What is known of a game's corner of the cloud, by the number the app has for the game.

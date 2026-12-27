@@ -2,6 +2,13 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-26 9:45 PM EST: Achievements of EA's games from Steam (feat/ea-achievements, not merged, NOT device-tested)
+- Why: owner: "if bannerlator had in game achievements can't we make sure to have them also?" (9:22 PM), with a picture of Bannerlator's card for "Rooftop Duel" in Jedi: Survivor (there EA's own program hands them on to Steam).
+- Jedi: Survivor has no Steam part at all. It tells EA's program by number (QueryAchievements, GrantAchievement); Steam's names end in the same numbers (Achievement_GOSCC_a1 to a53). ea/earned.rs finds Steam's entry, the app shows its usual card and unlocks it at Steam; without a connection it waits in earned.txt for the next start.
+- Only whole ones: with a progress the amount EA wants counts (asked from EA's list), without knowing it 100. Names without such numbers are left alone. ea.log says what the game gave and what became of it.
+- The game greets in a newer way: no version, "securityKey" among its words. In both runs so far it asked nothing after the greeting. Now an answer is sealed only when the question was; what cannot be read is in the log by its size. If it stays silent, that log is the next step.
+- Owner: gyro, the card menu and EA's cloud saves are on main (9:26 PM, b46dcfe5; before: refs/backup/20261226/main-before-gyro-card-ea). Not released.
+
 ## 2026-12-26 9:05 PM EST: EA's cloud saves, and the right program for EA's games from Steam (feat/ea-cloud on top of feat/graphics-card, not merged, PROVEN on the Odin)
 - Why: owner: Jedi: Survivor from Steam "is not booting right" (8:37 PM), then "runs fine. but I don't have a game save that should have come from the cloud automatically" (8:54 PM).
 - Start: Steam's only start entry for it is link2ea://, which we skip; GameFinder.find then took each folder inside for a game of its own and the first was __Installer (Touchup.exe). Now GameFinder.main: EA's installerdata.xml names the program, else the best one of the whole folder. Wrong entries are put right when the app starts. Proven by hand on the Odin with the corrected entry (main menu, DirectX 12).
