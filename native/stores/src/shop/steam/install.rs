@@ -5,8 +5,9 @@
 //! In the game's folder: `.directgames.json` (what is installed, and what the start needs) and
 //! `.directgames/<part>.files` (the files of each finished part, for updates and for clearing up).
 
-use super::info::{self, Depot};
+use super::info::{self, Build, Depot};
 use super::library::{self, Library};
+use super::links;
 use super::session::Session;
 use super::stats;
 use crate::cdn_client::{hex_encode, CdnClient};
@@ -36,10 +37,10 @@ pub fn app(game: &Owned) -> Res<u32> { game.app.parse().ok().or(game.steam).filt
 struct Game { info: Arc<KVNode>, depots: Vec<Depot>, extras: Vec<Extra>, owned: HashSet<u32> }
 struct Extra { id: u32, name: String, on: bool }
 
-fn game(s: &Session, lib: &Library, app: u32, new: bool) -> Res<Game> {
+fn game(s: &Session, lib: &Library, app: u32, new: bool, build: &Build) -> Res<Game> {
     let info = lib.info(s, app, new)?;
     let owned = library::ids(&lib.licensed(s)?);
-    let mut depots = info::depots(app, &info);
+    let mut depots = info::depots(app, &info, build);
     depots.retain(|d| d.dlc == 0 || owned.contains(&d.dlc));
     let mut ids: Vec<u32> = info::dlcs(&info).into_iter().chain(depots.iter().map(|d| d.dlc)).filter(|d| *d > 0 && *d != app && owned.contains(d)).collect();
     ids.sort_unstable();
@@ -49,19 +50,19 @@ fn game(s: &Session, lib: &Library, app: u32, new: bool) -> Res<Game> {
     for id in ids {
         let i = infos.get(&id);
         // Some extras keep their files with themselves.
-        if let Some(i) = i { for mut d in info::depots(id, i) { if !depots.iter().any(|x| x.id == d.id) { d.dlc = id; depots.push(d); } } }
+        if let Some(i) = i { for mut d in info::depots(id, i, build) { if !depots.iter().any(|x| x.id == d.id) { d.dlc = id; depots.push(d); } } }
         let kind = i.map(|i| info::text(i, "common/type").to_lowercase()).unwrap_or_default();
         let name = i.map(|i| info::text(i, "common/name")).filter(|n| !n.is_empty()).unwrap_or_else(|| format!("Extra {id}"));
         let on = !matches!(kind.as_str(), "music" | "video") && !depots.iter().any(|d| d.dlc == id && d.optional);
         extras.push(Extra { id, name, on });
     }
     lib.follow(s, &mut depots)?;
-    if !depots.iter().any(|d| d.dlc == 0) { return Err(says("This game has no files for Windows")); }
+    if !depots.iter().any(|d| d.dlc == 0) { return Err(if build.port { says("Steam has no such files of this game") } else { says("This game has no files for Windows") }); }
     Ok(Game { info, depots, extras, owned })
 }
 
-pub fn offer(s: &Session, lib: &Library, app: u32, language: Option<&str>) -> Res<Offer> {
-    let g = game(s, lib, app, true)?;
+pub fn offer(s: &Session, lib: &Library, app: u32, build: &Build, language: Option<&str>) -> Res<Offer> {
+    let g = game(s, lib, app, true, build)?;
     let wanted = info::language(language.unwrap_or(""));
     let known = info::languages(&g.info);
     let wanted = if known.contains(&wanted) { wanted } else { "english".into() };
@@ -69,7 +70,7 @@ pub fn offer(s: &Session, lib: &Library, app: u32, language: Option<&str>) -> Re
     let sum = |f: &dyn Fn(&&Depot) -> bool, load: bool| g.depots.iter().filter(f).map(|d| if load { d.download } else { d.size }).sum::<u64>();
     let base = |d: &&Depot| d.dlc == 0 && (d.language.is_empty() || d.language == pack);
     Ok(Offer {
-        version: info::build(&g.info), bytes: sum(&base, false), download: sum(&base, true),
+        version: info::build_on(&g.info, &build.branch), bytes: sum(&base, false), download: sum(&base, true),
         languages: known.iter().map(|l| Part { id: l.clone(), name: info::language_name(l), bytes: sum(&|d| d.dlc == 0 && d.language == *l, false), on: *l == wanted }).collect(),
         extras: g.extras.iter().filter(|e| g.depots.iter().any(|d| d.dlc == e.id)).map(|e| Part { id: e.id.to_string(), name: e.name.clone(), bytes: sum(&|d| d.dlc == e.id && (d.language.is_empty() || d.language == pack), false), on: e.on }).collect(),
     })
@@ -200,9 +201,9 @@ fn respell(root: &Path, files: &mut [FileMapping]) {
 
 // ---- loading
 
-pub fn install(s: &Session, lib: &Library, app: u32, wish: &Wish, task: &dyn Task) -> Res<Installed> {
+pub fn install(s: &Session, lib: &Library, app: u32, build: &Build, wish: &Wish, task: &dyn Task) -> Res<Installed> {
     task.says(Some("Asking Steam"));
-    let g = game(s, lib, app, true)?;
+    let g = game(s, lib, app, true, build)?;
     task.check()?;
     let folder = &wish.folder;
     std::fs::create_dir_all(folder)?;
@@ -216,7 +217,7 @@ pub fn install(s: &Session, lib: &Library, app: u32, wish: &Wish, task: &dyn Tas
 
     // What lies here already: finished parts and their content.
     let mut have: BTreeMap<u32, u64> = old["have"].as_object().into_iter().flatten().filter_map(|(k, v)| Some((k.parse().ok()?, v.as_str()?.parse().ok()?))).collect();
-    let version = info::build(&g.info);
+    let version = info::build_on(&g.info, &build.branch);
     let refused: Vec<u32> = old["refused"].as_array().into_iter().flatten().filter_map(|n| n.as_u64()).map(|n| n as u32).collect();
     let same = old["version"].as_str() == Some(&version) && plan.iter().all(|d| have.get(&d.id) == Some(&d.manifest) || refused.contains(&d.id)) && have.keys().all(|h| plan.iter().any(|d| d.id == *h));
     // Everything is here and in order, and it is asked for all the same: then it is to be checked.
@@ -233,6 +234,8 @@ pub fn install(s: &Session, lib: &Library, app: u32, wish: &Wish, task: &dyn Tas
         "dlc": g.extras.iter().map(|e| json!({ "id": e.id.to_string(), "name": e.name, "files": g.depots.iter().any(|d| d.dlc == e.id), "on": !g.depots.iter().any(|d| d.dlc == e.id) || extras.contains(&e.id) })).collect::<Vec<_>>(),
         "redist": info::redists(&g.info),
     });
+    // Links of finished parts, which a port's folder gets as copies at the end.
+    let mut links: Map<String, Value> = old["links"].as_object().cloned().unwrap_or_default();
     let mut refused: Vec<u32> = vec![];
     let progress = Mutex::new((plan.iter().map(|d| (0u64, d.size)).collect::<Vec<_>>(), Instant::now() - Duration::from_secs(1)));
     let tell = |i: usize, done: u64, total: u64, now: bool| {
@@ -249,13 +252,17 @@ pub fn install(s: &Session, lib: &Library, app: u32, wish: &Wish, task: &dyn Tas
     for (i, d) in plan.iter().enumerate() {
         if have.get(&d.id) == Some(&d.manifest) { tell(i, d.size, d.size, true); continue; }
         have.remove(&d.id);
+        links.remove(&d.id.to_string());
+        note["links"] = json!(links);
         save(&mut note, &have, &refused)?;
+        let mut found = vec![];
         let mut go = 0;
         let files = loop {
             task.check()?;
             // Where two parts have the same file the later one's counts; when that part is finished already, its file stays.
             let later: HashSet<String> = plan[i + 1..].iter().filter(|l| have.get(&l.id) == Some(&l.manifest)).flat_map(|l| list(folder, l.id).into_keys()).map(|n| n.to_lowercase()).collect();
-            match part(s, d, folder, repair, &later, &mut servers, task, &|done, total| tell(i, done, total, false)) {
+            found.clear();
+            match part(s, d, folder, repair, &later, build.port.then_some(&mut found), &mut servers, task, &|done, total| tell(i, done, total, false)) {
                 Ok(f) => break f,
                 Err(Bad::Say(w)) => return Err(w),
                 Err(Bad::Again(w)) => {
@@ -274,6 +281,7 @@ pub fn install(s: &Session, lib: &Library, app: u32, wish: &Wish, task: &dyn Tas
                 let others: Vec<u32> = have.keys().copied().filter(|h| *h != d.id).collect();
                 clear_old(folder, before, &files, &others);
                 write_list(folder, d.id, &files)?;
+                if !found.is_empty() { links.insert(d.id.to_string(), json!(found)); note["links"] = json!(links); }
             }
             // Steam does not give this part to the account; the rest is what it has.
             None => refused.push(d.id),
@@ -289,6 +297,13 @@ pub fn install(s: &Session, lib: &Library, app: u32, wish: &Wish, task: &dyn Tas
         have.remove(&p);
         clear_old(folder, list(folder, p), &List::new(), &have.keys().copied().collect::<Vec<_>>());
         let _ = std::fs::remove_file(list_path(folder, p));
+    }
+    if build.port {
+        let all: Vec<(String, String)> = plan.iter().filter_map(|d| links.get(&d.id.to_string())).filter_map(|l| serde_json::from_value::<Vec<(String, String)>>(l.clone()).ok()).flatten().collect();
+        if !all.is_empty() { task.says(Some("Finishing")); links::write(folder, &all, task)?; }
+        note["done"] = json!(true);
+        save(&mut note, &have, &refused)?;
+        return Ok(Installed { version, ..Default::default() });
     }
     task.says(None);
 
@@ -332,7 +347,7 @@ fn files(s: &Session, d: &Depot, servers: &mut Servers, task: &dyn Task) -> Resu
     let a = s.ask(EMsg::CLIENT_GET_DEPOT_DECRYPTION_KEY, 0, keys::CMsgClientGetDepotDecryptionKey { depot_id: d.id, app_id: d.app }.serialize())?;
     let key = match keys::CMsgClientGetDepotDecryptionKeyResponse::deserialize(&a) { Some(k) if k.eresult == 1 && k.depot_encryption_key.len() == 32 => k.depot_encryption_key, _ => return Ok(None) };
     // The code for the list of files is only good for some minutes.
-    let ask = cdn::CContentServerDirectoryGetManifestRequestCodeRequest { app_id: d.app, depot_id: d.id, manifest_id: d.manifest, ..Default::default() };
+    let ask = cdn::CContentServerDirectoryGetManifestRequestCodeRequest { app_id: d.app, depot_id: d.id, manifest_id: d.manifest, app_branch: if d.branch == "public" { String::new() } else { d.branch.clone() }, ..Default::default() };
     let (r, a) = s.service_said("ContentServerDirectory.GetManifestRequestCode#1", true, ask.serialize())?;
     if r != 1 { return Ok(None); }
     let code = cdn::CContentServerDirectoryGetManifestRequestCodeResponse::deserialize(&a).map_or(0, |a| a.manifest_request_code);
@@ -364,10 +379,14 @@ fn write(m: &ContentManifest, key: &[u8], folder: &Path, servers: &Servers, task
 }
 
 /// One part of an installation.
-fn part(s: &Session, d: &Depot, folder: &Path, repair: bool, later: &HashSet<String>, servers: &mut Servers, task: &dyn Task, at: &(dyn Fn(u64, u64) + Sync)) -> Result<Option<List>, Bad> {
+fn part(s: &Session, d: &Depot, folder: &Path, repair: bool, later: &HashSet<String>, links: Option<&mut Vec<(String, String)>>, servers: &mut Servers, task: &dyn Task, at: &(dyn Fn(u64, u64) + Sync)) -> Result<Option<List>, Bad> {
     let Some((mut m, key)) = files(s, d, servers, task)? else { return Ok(None) };
-    if m.files.iter().any(|f| inside(folder, &f.filename).is_err() || own(&f.filename) || !f.linktarget.is_empty() && inside(folder, &f.linktarget).is_err()) { return Err(Bad::Say(says("The store named a wrong file"))); }
+    if m.files.iter().any(|f| inside(folder, &f.filename).is_err() || own(&f.filename) || links.is_none() && !f.linktarget.is_empty() && inside(folder, &f.linktarget).is_err()) { return Err(Bad::Say(says("The store named a wrong file"))); }
     respell(folder, &mut m.files);
+    if let Some(links) = links {
+        links.extend(m.files.iter().filter(|f| !f.linktarget.is_empty()).map(|f| (f.filename.clone(), f.linktarget.clone())));
+        m.files.retain(|f| f.linktarget.is_empty());
+    }
     let all = listed(&m.files);
     let total: u64 = m.files.iter().map(|f| f.size).sum();
     // An update leaves files alone that are the same in both lists.
@@ -391,7 +410,7 @@ fn part(s: &Session, d: &Depot, folder: &Path, repair: bool, later: &HashSet<Str
 pub fn file(s: &Session, lib: &Library, app: u32, name: &str, to: &Path, task: &dyn Task) -> Res<()> {
     let has = library::ids(&lib.licensed(s)?);
     if !has.contains(&app) { return Err(says("You do not own this")); }
-    let mut depots = info::depots(app, lib.info(s, app, true)?.as_ref());
+    let mut depots = info::depots(app, lib.info(s, app, true)?.as_ref(), &Build::default());
     depots.retain(|d| (d.dlc == 0 || has.contains(&d.dlc)) && matches!(d.language.as_str(), "" | "english"));
     lib.follow(s, &mut depots)?;
     let dir = to.parent().ok_or_else(|| says("The folder cannot be written"))?;

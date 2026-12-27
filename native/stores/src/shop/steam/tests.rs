@@ -388,6 +388,26 @@ fn installing_updating_repairing_and_changing() {
 }
 
 #[test]
+fn a_port_gets_another_systems_files() {
+    let w = World::new();
+    w.apps.lock().unwrap().insert(480, r#""appinfo" { "common" { "name" "Made Up" "type" "Game" } "config" { "installdir" "MadeUp" } "depots" {
+        "1001" { "config" { "oslist" "windows" } "manifests" { "public" { "gid" "11" "size" "3" } } }
+        "1002" { "config" { "oslist" "macos" } "manifests" { "public" { "gid" "21" "size" "3" } "old" { "gid" "22" "size" "8" } } }
+        "branches" { "public" { "buildid" "5" } "old" { "buildid" "4" "description" "Patch 1" } } } }"#.into());
+    w.part(1002, 22, &[("Game.app/bin", "mac game")]);
+    let d = folder("steam-port-files");
+    let (s, _) = steam(&w, true);
+    assert_eq!(call(&s, "branches", &json!({ "app": 480, "os": "macos" }), &Quiet::default()).unwrap(), json!([{ "name": "public", "description": "", "build": "5" }, { "name": "old", "description": "Patch 1", "build": "4" }]));
+    let game = Owned { app: "480".into(), data: json!({ "os": "macos", "branch": "old", "port": true }), ..Default::default() };
+    assert_eq!((s.offer(&game, None).unwrap().version.as_str(), s.offer(&game, None).unwrap().bytes), ("4", 8));
+    let i = s.install(&game, &Wish { folder: d.clone(), ..Default::default() }, &Quiet::default()).unwrap();
+    assert_eq!((i.version.as_str(), i.exe), ("4", None));
+    assert_eq!(std::fs::read_to_string(d.join("Game.app/bin")).unwrap(), "mac game");
+    let linux = Owned { data: json!({ "os": "linux", "port": true }), ..game };
+    assert_eq!(s.offer(&linux, None).err(), Some(says("Steam has no such files of this game")));
+}
+
+#[test]
 fn a_stopped_installation_goes_on() {
     let w = World::new();
     describe(&w, 1, 11);

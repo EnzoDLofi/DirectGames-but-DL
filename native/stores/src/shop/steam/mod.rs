@@ -6,6 +6,7 @@ mod guides;
 mod info;
 pub mod install;
 mod library;
+mod links;
 mod login;
 mod places;
 mod session;
@@ -64,8 +65,8 @@ impl Shop for Steam {
     fn sign_in(&self) -> SignIn { SignIn::Steam }
     fn sign_out(&self) { self.s.forget(); self.s.drop_line(); self.social.forget(); }
     fn owned(&self) -> Res<Vec<Owned>> { let o = self.lib.owned(&self.s)?; self.s.renew(); Ok(o) }
-    fn offer(&self, game: &Owned, language: Option<&str>) -> Res<Offer> { install::offer(&self.s, &self.lib, install::app(game)?, language) }
-    fn install(&self, game: &Owned, wish: &Wish, task: &dyn Task) -> Res<Installed> { install::install(&self.s, &self.lib, install::app(game)?, wish, task) }
+    fn offer(&self, game: &Owned, language: Option<&str>) -> Res<Offer> { install::offer(&self.s, &self.lib, install::app(game)?, &info::Build::read(&game.data), language) }
+    fn install(&self, game: &Owned, wish: &Wish, task: &dyn Task) -> Res<Installed> { install::install(&self.s, &self.lib, install::app(game)?, &info::Build::read(&game.data), wish, task) }
     fn newest(&self, game: &Owned) -> Res<Option<String>> { Ok(Some(info::build(self.lib.info(&self.s, install::app(game)?, true)?.as_ref())).filter(|b| !b.is_empty())) }
     fn prepare(&self, start: &mut Start, task: &dyn Task) -> Res<()> { self.begin(start, task) }
     fn cloud(&self) -> Option<&dyn Cloud> { Some(&self.sky) }
@@ -76,6 +77,8 @@ impl Shop for Steam {
             "login" => login::password(s, &self.code, &text(args, "name"), &text(args, "password"), task),
             "qr" => login::qr(s, &self.code, task),
             "guard" => { self.code.give(&text(args, "code")); Ok(Value::Null) }
+            // The versions of a game a port can be given.
+            "branches" => { let a = app(args)?; Ok(json!(info::branches(self.lib.info(s, a, true)?.as_ref(), &text(args, "os")))) }
             "free" => self.lib.add_free(s, app(args)?).map(|_| Value::Null),
             "achievements" if s.is_aside() && self.list_of_running(app(args)?).is_some() => Ok(self.list_of_running(app(args)?).unwrap_or_default()),
             "achievements" => stats::achievements(s, app(args)?, &text(args, "language")),

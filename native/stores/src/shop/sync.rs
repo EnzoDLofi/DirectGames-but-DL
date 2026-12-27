@@ -164,11 +164,13 @@ pub fn call(cloud: &dyn Cloud, what: &str, args: &Value, task: &dyn Task) -> Res
             if !send.is_empty() { cloud.put(&start.app, &send)?; list = cloud.list(&start.app)?; }
         }
     }
-    let (_, here, there) = look(&list);
+    let (mine, here, there) = look(&list);
     let verdict = if what == "cloud_look" { decide(&here, &there, &args["seen"]) } else { Verdict::Same };
     Ok(json!({
         "verdict": match verdict { Verdict::Same => "same", Verdict::Down => "down", Verdict::Up => "up", Verdict::Ask => "ask" },
         "here": newest(&here), "there": newest(&there), "files": there.as_object().map_or(0, |o| o.len()), "seen": { "here": here, "there": there },
+        // Which files these are, for a backup.
+        "paths": mine.values().map(|l| l.path.to_string_lossy()).collect::<Vec<_>>(),
     }))
 }
 

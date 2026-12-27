@@ -43,9 +43,34 @@ fn children<'a>(n: &'a KVNode, path: &str) -> &'a [KVNode] { at(n, path).map_or(
 fn listed(csv: &str, what: &str) -> bool { csv.split(',').any(|x| x.trim().eq_ignore_ascii_case(what)) }
 /// "" stands for every system.
 fn windows(os: &str) -> bool { os.trim().is_empty() || listed(os, "windows") }
+
+/// Which of a game's builds is wanted: Windows' public one, unless a port to Android runs with
+/// another system's or an older one (`Owned.data` says so).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Build { pub os: String, pub branch: String, /// For a port: a plain folder of files, where no links can be.
+    pub port: bool }
+impl Default for Build { fn default() -> Self { Build { os: "windows".into(), branch: "public".into(), port: false } } }
+impl Build {
+    pub fn read(v: &Value) -> Build {
+        let t = |k: &str, usual: &str| v[k].as_str().map(str::trim).filter(|t| !t.is_empty()).unwrap_or(usual).to_string();
+        Build { os: t("os", "windows").to_lowercase(), branch: t("branch", "public"), port: v["port"] == true }
+    }
+    fn has(&self, os: &str) -> bool { os.trim().is_empty() || listed(os, &self.os) }
+    fn windows(&self) -> bool { self.os == "windows" }
+}
 fn numbers(csv: &str) -> Vec<u32> { csv.split(',').filter_map(|s| s.trim().parse().ok()).filter(|&n| n > 0).collect() }
 
-pub fn build(info: &KVNode) -> String { text(info, "depots/branches/public/buildid") }
+pub fn build(info: &KVNode) -> String { build_on(info, "public") }
+pub fn build_on(info: &KVNode, branch: &str) -> String { at(info, "depots/branches").and_then(|b| b.child(branch)).map(|b| text(b, "buildid")).unwrap_or_default() }
+
+/// The branches without a password that have files for `os`, the public one first.
+pub fn branches(info: &KVNode, os: &str) -> Vec<Value> {
+    let want = |branch: &str| Build { os: os.into(), branch: branch.into(), port: true };
+    let serves = |branch: &str| children(info, "depots").iter().any(|d| d.name.parse::<u32>().is_ok() && want(branch).has(&text(d, "config/oslist")) && content(d, branch).is_some());
+    let mut all: Vec<&KVNode> = children(info, "depots/branches").iter().filter(|b| !yes(b, "pwdrequired") && (b.name == "public" || serves(&b.name))).collect();
+    all.sort_by_key(|b| b.name != "public");
+    all.iter().map(|b| json!({ "name": b.name, "description": text(b, "description"), "build": text(b, "buildid") })).collect()
+}
 pub fn dlcs(info: &KVNode) -> Vec<u32> { numbers(&text(info, "extended/listofdlc")) }
 /// Games and trial versions that run on Windows; no tools, films or music.
 pub fn playable(app: u32, info: &KVNode) -> bool {
@@ -82,12 +107,15 @@ pub struct Depot {
     /// The app Steam is asked about its content.
     pub app: u32,
     pub old: bool,
+    /// The branch its content is on.
+    pub branch: String,
 }
 
-/// The content on the public branch.
-fn content(d: &KVNode) -> Option<(u64, u64, u64)> {
-    let m = at(d, "manifests/public");
-    let id = [m.map(|m| text(m, "gid")), m.map(|m| m.as_string("")), Some(text(d, "manifest"))].into_iter().flatten().find_map(|t| t.trim().parse().ok()).filter(|&n: &u64| n > 0)?;
+/// The content on a branch.
+fn content(d: &KVNode, branch: &str) -> Option<(u64, u64, u64)> {
+    // The name of a branch is one word, whatever it holds.
+    let m = d.child("manifests").and_then(|m| m.child(branch));
+    let id = [m.map(|m| text(m, "gid")), m.map(|m| m.as_string("")), Some(text(d, "manifest")).filter(|_| branch == "public")].into_iter().flatten().find_map(|t| t.trim().parse().ok()).filter(|&n: &u64| n > 0)?;
     let size = m.map_or(0, |m| number(m, "size"));
     let size = if size > 0 { size } else { number(d, "maxsize") };
     Some((id, size, m.map(|m| number(m, "download")).filter(|&n| n > 0).unwrap_or(size)))
@@ -96,22 +124,22 @@ fn content(d: &KVNode) -> Option<(u64, u64, u64)> {
 /// The content of `depot` as app `info` has it, or the next app to look at.
 pub fn elsewhere(info: &KVNode, depot: u32) -> Result<(u64, u64, u64), u32> {
     let Some(d) = at(info, &format!("depots/{depot}")) else { return Err(0) };
-    content(d).ok_or_else(|| number(d, "depotfromapp") as u32)
+    content(d, "public").ok_or_else(|| number(d, "depotfromapp") as u32)
 }
 
-/// All parts for Windows (32 and 64 bit), in the order they have to be written: what comes from
+/// All parts of a build (of Windows' 32 and 64 bit), in the order they have to be written: what comes from
 /// other apps first, then 32 bit, so that the game's own and newer files win.
-pub fn depots(app: u32, info: &KVNode) -> Vec<Depot> {
+pub fn depots(app: u32, info: &KVNode, build: &Build) -> Vec<Depot> {
     let known: HashSet<u32> = dlcs(info).into_iter().collect();
     let mut out: Vec<Depot> = children(info, "depots").iter().filter_map(|d| {
         let id: u32 = d.name.parse().ok()?;
         let arch = text(d, "config/osarch");
-        if STALE.contains(&id) || !windows(&text(d, "config/oslist")) || !(arch.is_empty() || arch == "32" || arch == "64") || yes(d, "config/lowviolence") { return None; }
+        if STALE.contains(&id) || !build.has(&text(d, "config/oslist")) || build.windows() && !(arch.is_empty() || arch == "32" || arch == "64") || yes(d, "config/lowviolence") { return None; }
         let from = number(d, "depotfromapp") as u32;
-        let (manifest, size, download) = match content(d) { Some(c) => c, None if from > 0 && from != REDIST && !yes(d, "sharedinstall") => (0, 0, 0), None => return None };
+        let (manifest, size, download) = match content(d, &build.branch) { Some(c) => c, None if from > 0 && from != REDIST && !yes(d, "sharedinstall") => (0, 0, 0), None => return None };
         let optional = number(d, "config/optionaldlc") as u32;
         let dlc = [optional, number(d, "dlcappid") as u32, number(d, "config/dlcappid") as u32, if known.contains(&id) { id } else { 0 }].into_iter().find(|&n| n > 0).unwrap_or(0);
-        Some(Depot { id, manifest, size, download, language: text(d, "config/language").to_lowercase(), dlc, optional: optional > 0, from: if manifest > 0 { 0 } else { from }, app, old: arch == "32" })
+        Some(Depot { id, manifest, size, download, language: text(d, "config/language").to_lowercase(), dlc, optional: optional > 0, from: if manifest > 0 { 0 } else { from }, app, old: arch == "32", branch: if manifest > 0 { build.branch.clone() } else { "public".into() } })
     }).collect();
     out.sort_by_key(|d| (d.from == 0, !d.old));
     out
@@ -121,7 +149,7 @@ pub fn depots(app: u32, info: &KVNode) -> Vec<Depot> {
 pub fn redists(info: &KVNode) -> Vec<u32> { children(info, "depots").iter().filter(|d| number(d, "depotfromapp") as u32 == REDIST).filter_map(|d| d.name.parse().ok()).collect() }
 
 /// The parts [`redists`] asked for as Steam keeps them now: number, manifest and size.
-pub fn shared(info: &KVNode, ids: &[u32]) -> Vec<(u32, u64, u64)> { children(info, "depots").iter().filter_map(|d| { let id: u32 = d.name.parse().ok().filter(|i| ids.contains(i))?; let c = content(d)?; Some((id, c.0, c.1)) }).collect() }
+pub fn shared(info: &KVNode, ids: &[u32]) -> Vec<(u32, u64, u64)> { children(info, "depots").iter().filter_map(|d| { let id: u32 = d.name.parse().ok().filter(|i| ids.contains(i))?; let c = content(d, "public")?; Some((id, c.0, c.1)) }).collect() }
 
 /// All languages of the game, English first.
 pub fn languages(info: &KVNode) -> Vec<String> {
@@ -238,7 +266,7 @@ pub mod tests {
     #[test]
     fn only_windows_files_count_and_extras_are_known() {
         let i = vdf(GAME);
-        let d = depots(480, &i);
+        let d = depots(480, &i, &Build::default());
         assert_eq!(d.iter().map(|d| (d.id, d.dlc)).collect::<Vec<_>>(), [(70, 0), (1002, 0), (1001, 0), (1004, 0), (1005, 0), (5001, 5001), (1007, 5002), (1008, 5003)]);
         assert!(d[0].from == 4000 && d[0].manifest == 0 && d[7].optional && !d[6].optional);
         assert_eq!((pack(&d, "german"), pack(&d, "french")), ("german".into(), "english".into()));
@@ -246,6 +274,23 @@ pub mod tests {
         assert_eq!(redists(&i), [228990]);
         assert!(vac(&i) && playable(480, &i) && trial_of(&i).is_none());
         assert_eq!(build(&i), "777");
+    }
+
+    #[test]
+    fn a_port_gets_the_build_it_runs_with() {
+        let i = vdf(r#""a" { "depots" {
+            "1" { "config" { "oslist" "windows" } "manifests" { "public" { "gid" "11" "size" "5" } } }
+            "2" { "config" { "oslist" "macos" "osarch" "arm64" } "manifests" { "public" { "gid" "21" "size" "6" } "2_5_old" { "gid" "22" "size" "7" "download" "3" } } }
+            "3" { "manifests" { "public" { "gid" "31" "size" "8" } } }
+            "4" { "config" { "oslist" "windows" } "manifests" { "beta" { "gid" "41" "size" "9" } } }
+            "branches" { "beta" { "buildid" "3" } "secret" { "buildid" "4" "pwdrequired" "1" } "2_5_old" { "buildid" "2" "description" "Patch 2.5" } "public" { "buildid" "9" } } } }"#);
+        let on = |v: Value| depots(7, &i, &Build::read(&v)).iter().map(|d| (d.id, d.manifest, d.branch.clone())).collect::<Vec<_>>();
+        assert_eq!(on(Value::Null), [(1, 11, "public".into()), (3, 31, "public".into())]);
+        assert_eq!(on(json!({ "os": "macos" })), [(2, 21, "public".into()), (3, 31, "public".into())]);
+        assert_eq!(on(json!({ "os": "macos", "branch": "2_5_old" })), [(2, 22, "2_5_old".into())]);
+        assert_eq!(branches(&i, "macos"), [json!({ "name": "public", "description": "", "build": "9" }), json!({ "name": "2_5_old", "description": "Patch 2.5", "build": "2" })]);
+        assert_eq!(branches(&i, "windows").iter().map(|b| b["name"].as_str().unwrap()).collect::<Vec<_>>(), ["public", "beta"]);
+        assert_eq!((build(&i), build_on(&i, "2_5_old"), build_on(&i, "none")), ("9".into(), "2".into(), String::new()));
     }
 
     #[test]

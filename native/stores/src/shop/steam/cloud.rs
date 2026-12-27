@@ -90,6 +90,26 @@ fn places(rules: &[Rule], names: &[String], start: &Start, user: &Path, account:
     out
 }
 
+/// The same for an Android port of the game. It has no Windows, so only two places are certain: the
+/// folder of the game's files it was given, and one the user has pointed to (`saves`), if the game
+/// keeps all the rest in a single one.
+fn port_places(rules: &[Rule], start: &Start, saves: Option<&Path>) -> Vec<Place> {
+    let mut out: Vec<Place> = vec![];
+    let mut rest: Vec<Place> = vec![];
+    for r in rules {
+        let name = |token: &str| format!("{token}{}{}", r.path, if r.path.is_empty() { "" } else { "/" });
+        let own = canonical(&r.root) == Some("%GameInstall%") && r.instead.is_none();
+        let (list, name, folder) = if own { if start.folder.as_os_str().is_empty() { continue; } (&mut out, name("%GameInstall%"), below(start.folder.clone(), &r.path)) } else { let Some(token) = canonical(&r.root) else { continue }; (&mut rest, name(token), saves.map(Path::to_path_buf).unwrap_or_default()) };
+        if let Some(p) = list.iter_mut().find(|p| p.name == name && p.deep == r.deep) { p.patterns.push(r.pattern.clone()); continue; }
+        list.push(Place { name, folder, patterns: vec![r.pattern.clone()], deep: r.deep, only: None });
+    }
+    // A game that gives its saves to Steam itself, without any rule.
+    if rules.is_empty() { rest.push(Place { name: String::new(), folder: saves.map(Path::to_path_buf).unwrap_or_default(), patterns: vec![], deep: true, only: None }); }
+    let one = rest.first().is_some_and(|f| rest.iter().all(|p| p.name == f.name));
+    if saves.is_some() && one { out.append(&mut rest); }
+    out
+}
+
 /// A name in the cloud the way the places spell it; None when it belongs to none of them.
 fn respell(places: &[Place], name: &str) -> Option<String> {
     let own = !name.contains('%');
@@ -126,6 +146,12 @@ impl Cloud for Sky {
         let app = Sky::app(&start.app)?;
         let account = self.session.id();
         let Some(rules) = info::cloud(self.library.info(&self.session, app, false)?.as_ref(), account) else { return Ok(vec![]) };
+        if start.on("port", false) {
+            let saves = start.options.get("saves").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(PathBuf::from);
+            let places = port_places(&rules, start, saves.as_deref());
+            self.seen.lock().unwrap().insert(start.app.clone(), (places.clone(), HashMap::new()));
+            return Ok(places);
+        }
         let Some(user) = user(start) else { return Ok(vec![]) };
         let names: Vec<String> = self.all(app)?.into_iter().map(|f| f.name).collect();
         let places = places(&rules, &names, start, &user, account);
@@ -260,6 +286,26 @@ mod tests {
         let mut lite = start.clone();
         lite.options.insert("start".into(), json!("lite"));
         assert!(remote(&lite, &me, account).ends_with("Steam/userdata/42/480/remote"));
+    }
+
+    #[test]
+    fn a_port_keeps_saves_only_where_it_is_certain() {
+        let d = folder("steam-port");
+        for f in ["game/Save", "own"] { std::fs::create_dir_all(d.join(f)).unwrap(); }
+        let start = Start { app: "480".into(), folder: d.join("game"), ..Default::default() };
+        let rule = |root: &str, path: &str, pattern: &str| Rule { root: root.into(), path: path.into(), pattern: pattern.into(), deep: true, instead: None };
+        let game = rule("gameinstall", "save", "*.sav");
+        let (docs, more, roaming) = (rule("WinMyDocuments", "A", "*.sav"), rule("WinMyDocuments", "A", "*.cfg"), rule("WinAppDataRoaming", "B", "*"));
+        let own = d.join("own");
+        let p = |rules: &[Rule], saves: Option<&Path>| port_places(rules, &start, saves).iter().map(|p| (p.name.clone(), p.folder.strip_prefix(&d).unwrap().to_str().unwrap().to_string(), p.patterns.len())).collect::<Vec<_>>();
+        assert_eq!(p(&[game.clone(), docs.clone()], None), [("%GameInstall%save/".into(), "game/Save".into(), 1)]);
+        assert_eq!(p(&[docs.clone(), more.clone()], Some(&own)), [("%WinMyDocuments%A/".into(), "own".into(), 2)]);
+        // Two places cannot be told apart in one folder.
+        assert!(p(&[docs, roaming], Some(&own)).is_empty());
+        assert!(p(&[], None).is_empty());
+        assert_eq!(p(&[], Some(&own)), [(String::new(), "own".into(), 0)]);
+        // Without the game's files there is no place either.
+        assert!(port_places(&[game], &Start::default(), None).is_empty());
     }
 
     #[test]
