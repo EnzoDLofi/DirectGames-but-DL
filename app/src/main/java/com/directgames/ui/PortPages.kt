@@ -18,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -253,7 +252,7 @@ internal fun PortSheet(activity: MainActivity, port: PortCatalog.Port, files: ((
                 else State("Game files", at ?: "Missing", at != null)
                 need?.instructions?.takeIf { it.isNotBlank() }?.let { Name(plainText(it), Modifier.padding(horizontal = 8.dp, vertical = 2.dp), color = soft, style = MaterialTheme.typography.bodySmall) }
                 need?.os?.let { os -> Hint(Words.of("It needs the {} version of the game", if (os == "macos") "Mac" else "Linux")) }
-                if (at != null && inst != null) { if (fill.asks(at)) Hint("Choose this folder in the app when it asks for the game") else if (PortApk.wantsFiles(activity, inst.pkg)) Line("Let the app read the files") { PortApk.openFileAccess(activity, inst.pkg) } }
+                if (at != null && inst != null) { if (fill.asks(at)) Hint("Choose this folder in the app when it asks for the game", calm = true) else if (PortApk.wantsFiles(activity, inst.pkg)) Line("Let the app read the files") { PortApk.openFileAccess(activity, inst.pkg) } }
                 wrong(Ports.Kind.FILES)
                 if (copying == null) FillLines(fill, { browse = "from" }, { browse = "to" }, at != null, files)
             }
@@ -274,19 +273,20 @@ internal fun PortSheet(activity: MainActivity, port: PortCatalog.Port, files: ((
                     }
                     Line("Uninstall", warn = true) { PortApk.uninstall(activity, inst.pkg) }
                 }
-                Hint("The apps are made by others. The game's files come only from your own copy")
+                Hint("The apps are made by others. The game's files come only from your own copy", calm = true)
             }
         }
     }
 }
 
 @Composable
-private fun Hint(text: String) = Text(text, Modifier.padding(horizontal = 8.dp, vertical = 2.dp), color = AMBER, style = MaterialTheme.typography.bodySmall)
+private fun Hint(text: String, calm: Boolean = false) = Text(text, Modifier.padding(horizontal = 8.dp, vertical = 2.dp), color = if (calm) MaterialTheme.colorScheme.onSurfaceVariant else AMBER, style = MaterialTheme.typography.bodySmall)
 
 /** Whether one of the two halves is there. */
 @Composable
 private fun State(title: String, value: String, good: Boolean) = Row(
-    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background((if (good) GREEN else Color.White).copy(alpha = if (good) 0.12f else 0.05f)).heightIn(min = 44.dp).padding(horizontal = 14.dp, vertical = 7.dp),
+    // Something to stop at, so that a controller can move the page.
+    Modifier.fillMaxWidth().choice(RoundedCornerShape(14.dp), 1.01f) {}.background((if (good) GREEN else Color.White).copy(alpha = if (good) 0.12f else 0.05f)).heightIn(min = 44.dp).padding(horizontal = 14.dp, vertical = 7.dp),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
 ) {
     Text(if (good) "✓" else "○", color = if (good) GREEN else Color.White.copy(alpha = 0.5f), fontWeight = FontWeight.Bold)
@@ -380,7 +380,7 @@ private fun FillLines(f: Fill, onFrom: () -> Unit, onTo: () -> Unit, done: Boole
 @Composable
 private fun Works(port: PortCatalog.Port, build: PortCatalog.Apk?, inst: PortApk.Installed?, needs: List<PortCatalog.DataNeed?>, version: Int, onFolder: () -> Unit, files: (() -> Unit) -> Unit, onChange: () -> Unit) {
     val said by produceState(PortSupport.known(port, build?.repo), port.id, build?.repo) { value = withContext(Dispatchers.IO) { runCatching { PortSupport.look(port, build?.repo) }.getOrDefault(value) } }
-    @Composable fun row(title: String, value: String, good: Boolean?) = Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.05f)).heightIn(min = 40.dp).padding(horizontal = 14.dp, vertical = 6.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    @Composable fun row(title: String, value: String, good: Boolean?) = Row(Modifier.fillMaxWidth().choice(RoundedCornerShape(12.dp), 1.01f) {}.background(Color.White.copy(alpha = 0.05f)).heightIn(min = 40.dp).padding(horizontal = 14.dp, vertical = 6.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Text(when (good) { true -> "✓"; false -> "✕"; null -> "?" }, Modifier.width(14.dp), color = when (good) { true -> GREEN; false -> Color(0xFFFF8A8A); null -> Color.White.copy(alpha = 0.45f) }, fontWeight = FontWeight.Bold)
         Text(title, Modifier.weight(1f), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
@@ -388,7 +388,7 @@ private fun Works(port: PortCatalog.Port, build: PortCatalog.Apk?, inst: PortApk
     @Composable fun head(text: String) = Text(text, Modifier.padding(start = 6.dp, top = 6.dp), color = Cyan, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
     head("In the app itself")
     for (t in PortSupport.Thing.entries) said[t].let { row(t.title, when (it) { true -> "Yes"; false -> "No"; null -> "Not mentioned" }, it) }
-    Hint("Read from what its makers write")
+    Hint("Read from what its makers write", calm = true)
     head("With DirectGames")
     row("Install and update", "Yes", true)
     row("Start", "Yes", true)
