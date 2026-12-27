@@ -193,6 +193,21 @@ class MenuTest {
         title("Upscaling"); tidy("chosen"); shot("chosen")
     }
 
+    /** As in a game: the lines get the same things each time, so only the settings themselves can tell that one has changed. */
+    @Test fun `a change of the controls is seen at once`() {
+        val how = com.directgames.core.Handling.app
+        how.gyro = "stick"; how.gyroSpeed = 200; how.gyroReversed = false; how.vibration = 100
+        open { var version by remember { mutableIntStateOf(0) }; ControlLines(how, null, true, version, { version++ }, {}, {}, {}) {} }
+        fun tap(t: String) { rule.onNodeWithText(t).performScrollTo().performClick(); rule.waitForIdle() }
+        fun line(name: String, value: String) = rule.onNode(hasText(name) and hasText(value)).assertExists("$name does not say $value")
+        tap("Vibration"); tap("50 %"); line("Vibration", "50 %")
+        line("Gyro", "Right stick"); tap("Gyro"); line("Speed", "2x")
+        tap("Speed"); tap("3x"); line("Speed", "3x"); assertEquals(300, how.gyroSpeed)
+        tap("Reverse up and down"); line("Reverse up and down", "On"); shot("gyro")
+        tap("Aiming"); tap("Mouse"); line("Aiming", "Mouse"); line("Gyro", "Mouse")
+        how.gyro = "off"; how.gyroSpeed = 200; how.gyroReversed = false; how.vibration = 100
+    }
+
     @Test fun `the button below a list stays in sight and is reached by the controller`() {
         var asked = 0; var driver by mutableStateOf("Recommended")
         val names = listOf("Recommended", "Phone's own") + List(9) { "Driver $it" }
