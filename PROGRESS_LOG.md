@@ -57,7 +57,8 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 - PROVEN on a615de4c by the owner in Sekiro ("gyro worked"): 215 degrees a second (his own round before: 209), dead zone 34 %, curve 1.52. The middle values were uneven (0.9:0.32, 0.8:0.37, 0.7:0.31): the camera circles the figure, so near walls rush by, and how fast the picture moves is not how fast the view turns.
 - So (6:40 PM): the pictures of the full turn are kept with their directions, later ones are looked up among them, and the slower stick positions are measured in degrees. Drawn worlds with a circling camera added to the tests: ten games within 0.5 % of top speed, every stick position within 0.02.
 - All gyro settings are in a menu of their own, Controls > Gyro (owner, 6:30 PM), with shorter names.
-- Open: feel for somebody used to gyro, a controller with its own gyro, games' different dead zones.
+- PROVEN by a regular gyro user (FYZ, Telegram, Adreno 725, Crysis 3, mouse, 11:09 PM): "Fit to the game makes everything simple for gyro", 1x turns as far as the phone, 2x twice as far; the menu fix works.
+- Open: a controller with its own gyro, games' different dead zones.
 
 ## 2026-12-26 4:36 PM EST: Release 0.7.5
 - Owner: "release" (4:34 PM). versionCode 35. Everything since 0.7.4: layouts, streams, 1080p videos, .NET through helpers, controller log, games in a folder. Only the version differs from the tested 8e2334a2. App run 52011999426. Main before: refs/backup/20261226/main-before-0.7.5. Merged branches deleted (backups refs/backup/20261226/branches).
