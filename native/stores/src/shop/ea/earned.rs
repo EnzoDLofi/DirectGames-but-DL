@@ -64,8 +64,8 @@ pub fn totals(me: &Account, exe: &Path, log: &dyn Fn(&str)) -> Option<HashMap<u3
     let a = match send(client().get(url).header("User-Agent", AGENT).header("X-AuthToken", &access).header("Accept", "application/json")).ok()? { Ok(a) => a.text().ok()?, Err(r) => { log(&format!("achievements: EA answers {} for list {set}", r.code)); return None } };
     let v: Value = serde_json::from_str(&a).ok()?;
     let all = v["achievements"].as_object().or(v.as_object())?;
-    let out: HashMap<u32, f64> = all.iter().filter_map(|(k, a)| Some((k.parse().ok()?, ["t", "tt", "total"].iter().find_map(|n| a[n].as_f64())?))).collect();
-    log(&format!("achievements: EA's list {set} has {}, {} with an amount, {} of them 1; an entry has {}", all.len(), out.len(), out.values().filter(|t| **t == 1.0).count(), all.values().next().and_then(|a| a.as_object()).map(|a| a.keys().cloned().collect::<Vec<_>>().join(" ")).unwrap_or_default()));
+    let out: HashMap<u32, f64> = all.iter().filter_map(|(k, a)| Some((k.parse().ok()?, ["t", "tt", "total"].iter().find_map(|n| a[n].as_f64().or_else(|| a[n].as_str()?.trim().parse().ok()).filter(|t| *t > 0.0))?))).collect();
+    log(&format!("achievements: EA's list {set} has {}, {} with an amount, {} of them 1; one has {}", all.len(), out.len(), out.values().filter(|t| **t == 1.0).count(), all.iter().next().map(|(k, a)| format!("number {k}, {}", ["p", "t", "pt", "tt", "tc", "cnt", "u", "e", "complete", "state"].map(|n| format!("{n} {}", a[n])).join(", "))).unwrap_or_default()));
     Some(out)
 }
 

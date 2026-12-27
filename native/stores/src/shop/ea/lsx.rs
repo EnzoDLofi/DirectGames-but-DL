@@ -92,6 +92,9 @@ fn achievement(id: &str, name: &str, about: &str, earned: Option<&str>) -> Strin
     tag("Achievement", &[("Id", id), ("Name", name), ("Description", about), ("HowTo", about), ("ImageId", ""), ("Progress", if earned.is_some() { "1" } else { "0" }), ("Total", "1"), ("Count", if earned.is_some() { "1" } else { "0" }), ("Share", "0"), ("GrantDate", earned.unwrap_or(never)), ("Expiration", never)], None)
 }
 
+/// The newer games write it twice in their greeting, the first time with nothing in it.
+fn version(m: &Node) -> &str { m.attrs.iter().rev().find(|a| a.0 == "version" && !a.1.is_empty()).map_or("", |a| &a.1) }
+
 /// Sealed text is hexadecimal, in blocks of sixteen bytes.
 fn pending_is_whole(b: &[u8]) -> bool { !b.is_empty() && b.len() % 32 == 0 }
 
@@ -119,7 +122,7 @@ impl Talk<'_> {
                 if let Some(a) = self.answer(what, &mut key) {
                     if self.send(&mut s, &format!("<LSX>{}</LSX>", tag("Response", &[("sender", m.attr("recipient")), ("id", m.attr("id"))], Some(&a)))).is_err() { return "closed".into(); }
                 }
-                if key.is_some() { self.key = key; self.sealed = matches!(what.attr("version"), "2" | "3"); }
+                if key.is_some() { self.key = key; self.sealed = matches!(version(what), "2" | "3"); }
             }
         }
     }
@@ -151,13 +154,13 @@ impl Talk<'_> {
         Some(match m.name.as_str() {
             "ChallengeResponse" => {
                 let a = challenge(if m.attr("key").is_empty() { m.attr("securityKey") } else { m.attr("key") });
-                if m.attr("version").is_empty() { (self.i.log)(&format!("a greeting of the newer kind: {}; {}", m.attrs.iter().map(|(k, v)| format!("{k} {}", v.len())).collect::<Vec<_>>().join(", "), m.nodes.iter().map(|n| format!("{} {}", n.name, n.text.trim().len())).collect::<Vec<_>>().join(", "))); }
+                if version(m).is_empty() { (self.i.log)(&format!("a greeting of the newer kind: {}; {}", m.attrs.iter().map(|(k, v)| format!("{k} {}", v.len())).collect::<Vec<_>>().join(", "), m.nodes.iter().map(|n| format!("{} {}", n.name, n.text.trim().len())).collect::<Vec<_>>().join(", "))); }
                 let content = m.of("ContentId");
                 let right = !content.is_empty() && g.ids.iter().any(|i| i == content);
                 // One connection at a time speaks for the account.
                 if right && !self.trusted { self.trusted = !self.i.held.swap(true, Ordering::SeqCst); }
-                (self.i.log)(&format!("greeting {}, content {content}: {}", m.attr("version"), if self.trusted { "the game that was started" } else if right { "a second connection" } else { "not the game that was started" }));
-                *key = Some(session_key(seed(m.attr("version"), &a)));
+                (self.i.log)(&format!("greeting {}, content {content}: {}", version(m), if self.trusted { "the game that was started" } else if right { "a second connection" } else { "not the game that was started" }));
+                *key = Some(session_key(seed(version(m), &a)));
                 tag("ChallengeAccepted", &[("response", &a)], None)
             }
             "GetConfig" => tag("GetConfigResponse", &[], Some(&PARTS.iter().flat_map(|(n, all)| all.split(' ').map(move |f| tag("Service", &[("Name", n), ("Facility", f)], None))).collect::<String>())),
@@ -275,7 +278,14 @@ pub mod tests {
         assert_eq!((h.ask("<GetAuthToken/>").attr("value"), h.ask("<GetProfile/>").attr("UserId")), ("", ""));
     }
 
-    /// The newer kind: no version, another word for the key, and nothing sealed.
+    /// Jedi: Survivor's greeting, as it came.
+    #[test]
+    fn the_version_is_found_where_it_stands_twice() {
+        let of = |t: &str| version(&read(t).unwrap()).to_string();
+        assert_eq!((of("<ChallengeResponse response=\"r\" key=\"k\" securityKey=\"\" version=\"\" version=\"3\"/>"), of("<A version=\"2\"/>"), of("<A/>")), ("3".into(), "2".into(), "".into()));
+    }
+
+    /// One without a version, with another word for the key, and nothing sealed.
     #[test]
     fn a_newer_game_speaks_openly() {
         let i = Inner { game: Served { title: "Jedi".into(), version: "1".into(), locale: "en_US".into(), ids: vec!["198300".into()] }, who: Box::new(Me), log: Box::new(|_| {}), over: Default::default(), held: Default::default(), open: Default::default(), streams: Default::default() };
