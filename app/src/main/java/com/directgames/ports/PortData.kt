@@ -133,7 +133,7 @@ object PortData {
 
     /**
      * An empty save is none, but a port takes it for one and does without the save it brings along (Streets of Rage
-     * Remake then starts with all buttons off). Other empty files stay: some games look whether they are there.
+     * Remake then starts in its profile editor). Other empty files stay: some games look whether they are there.
      */
     private val SAVE = Regex("(^|/)[^/]*save[^/]*(/|$)|\\.sav$", RegexOption.IGNORE_CASE)
 
