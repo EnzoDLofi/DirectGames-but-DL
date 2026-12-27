@@ -58,7 +58,9 @@ private fun ComponentLines(activity: MainActivity, files: (() -> Unit) -> Unit) 
     var adding by remember { mutableStateOf(false) }
     var addType by remember { mutableStateOf<PartType?>(null) }
     var mali by remember { mutableStateOf(false) }
-    version.let { for (t in PartType.entries - PartType.BOX64) if (t == PartType.FEX) Line(TRANSLATOR, Translation(null).says) { open = t } else Line(t.title, Settings.part(t) ?: RECOMMENDED) { open = t }; if (Mali.here) Line("Mali", maliSays(null)) { mali = true } }
+    var card by remember { mutableStateOf(false) }
+    version.let { for (t in PartType.entries - PartType.BOX64) if (t == PartType.FEX) Line(TRANSLATOR, Translation(null).says) { open = t } else Line(t.title, Settings.part(t) ?: RECOMMENDED) { open = t }; if (Mali.here) Line("Mali", maliSays(null)) { mali = true }; Line("Graphics card games see", cardSays(Settings.card)) { card = true } }
+    if (card) CardSheet(Settings.card, false, { card = false }) { Settings.card = it.orEmpty(); version++ }
     if (mali) MaliSheet(null, { mali = false }) { version++ }
     Row(Modifier.padding(top = 8.dp)) { PillButton("Add component", main = true) { files { adding = true } } }
     open?.let { t ->
@@ -205,6 +207,24 @@ private fun MaliSheet(game: GameEntry?, onClose: () -> Unit, keep: ((GameEntry) 
                 } else if (m.isSwitch) Line(m.title, onOff(now == "on")) { set(m, if (now == "on") "off" else "on") }
                 else Pick(m.title, m.choices.map { Option(it.second, it.first) }, now) { set(m, it) }
             }
+        }
+    }
+}
+
+private const val OWN_CHIP = "The phone's own chip"
+private fun cardSays(id: String?) = if (id == null) RECOMMENDED else GraphicsCard.of(id)?.title ?: OWN_CHIP
+
+/** Which graphics card games are told of, by maker. [game]: it may also follow the app. */
+@Composable
+private fun CardSheet(now: String?, game: Boolean, onClose: () -> Unit, onPick: (String?) -> Unit) {
+    val card = GraphicsCard.of(now)
+    Sheet("Graphics card games see", onClose) {
+        val picks = LocalPicks.current
+        LaunchedEffect(Unit) { card?.let { picks.unfolded[it.maker.title] = true } }
+        if (game) Line("As in the app", GraphicsCard.of(Settings.card)?.title ?: OWN_CHIP, chosen = now == null) { onPick(null) }
+        Line(OWN_CHIP, chosen = now != null && card == null) { onPick(GraphicsCard.OWN) }
+        for (m in GraphicsCard.Maker.entries) Fold(m.title, card?.takeIf { it.maker == m }?.title ?: "") {
+            for (c in GraphicsCard.all.filter { it.maker == m }) Line(c.title, chosen = c == card) { onPick(c.id) }
         }
     }
 }
@@ -426,6 +446,7 @@ fun GameOptions(activity: MainActivity, start: GameEntry, onClose: () -> Unit, f
         open == "name" -> TextSheet("Name", game.name, { open = "" }) { n -> if (n.isNotBlank()) save { it.copy(name = n.trim()) } else open = "" }
         open == "arguments" -> TextSheet("Start options", game.arguments, { open = "" }) { n -> save { it.copy(arguments = n.trim()) } }
         open == "directx" -> DirectXSheet(game, { open = "" }, { add(PartType.DXVK) }, keep = { how -> keep(how) })
+        open == "card" -> CardSheet(game.card, true, { open = "" }) { v -> keep { it.copy(card = v) } }
         open == "mali" -> MaliSheet(game, { open = "" }, keep = { how -> keep(how) })
         open == "translator" -> TranslatorSheet(Translation(game) { how -> keep(how) }, { open = ""; lastPart = null }, { add(it) }, lastPart)
         open == "variables" -> VariablesSheet(game.variables, { open = "" }) { n -> keep { it.copy(variables = n) } }
@@ -489,6 +510,7 @@ fun GameOptions(activity: MainActivity, start: GameEntry, onClose: () -> Unit, f
                 "System" -> {
                     part(PartType.DRIVER)
                     if (Mali.here) Line("Mali", maliSays(game)) { open = "mali" }
+                    Line("Graphics card games see", cardSays(game.card)) { open = "card" }
                     Line(PartType.DXVK.title, game.parts[PartType.DXVK] ?: RECOMMENDED) { open = "directx" }
                     part(PartType.VKD3D)
                     part(PartType.WINE)

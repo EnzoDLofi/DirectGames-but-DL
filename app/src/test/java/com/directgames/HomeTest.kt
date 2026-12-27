@@ -476,6 +476,18 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         } finally { Phone.pretend = null }
     }
 
+    @Test fun `a game is told of another graphics card`() {
+        rule.onNodeWithText("Options").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("System").performClick(); rule.waitForIdle()
+        fun tap(t: String) { rule.onNodeWithText(t).performScrollTo().performClick(); rule.waitForIdle() }
+        fun card() = Library.load().first { it.id == "g1" }.card
+        tap("Graphics card games see"); tap("NVIDIA"); tap("GeForce RTX 3070"); shot("card")
+        assertEquals("10de:2484", card())
+        // "As in the app" says the same behind it.
+        rule.onAllNodesWithText("The phone's own chip").onLast().performScrollTo().performClick(); rule.waitForIdle(); assertEquals("", card())
+        tap("As in the app"); assertEquals(null, card())
+    }
+
     // ---- a game's page
 
     private fun views() = Class.forName("android.view.WindowManagerGlobal").run { val g = getMethod("getInstance").invoke(null); @Suppress("UNCHECKED_CAST") (getDeclaredField("mViews").apply { isAccessible = true }.get(g) as List<android.view.View>) }

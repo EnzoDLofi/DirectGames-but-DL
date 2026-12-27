@@ -1164,11 +1164,31 @@ class CoreTest {
     }
 
     @Test fun maliChoicesReachTheGame() {
-        val chosen = mapOf(Mali.TEXTURES to "small", Mali.MEMORY to "2048", Mali.CARD to "10de:2187", Mali.HIDDEN to "VK_EXT_descriptor_buffer", Mali.STENCIL to "on")
+        val chosen = mapOf(Mali.TEXTURES to "small", Mali.MEMORY to "2048", Mali.HIDDEN to "VK_EXT_descriptor_buffer", Mali.STENCIL to "on")
         assertEquals(mapOf("DG_TEXTURES" to "small", "DG_MEMORY" to "2048", "DG_HIDE" to "VK_EXT_descriptor_buffer", "PANVK_STENCIL_LATE" to "1"), Mali.environment(Mali.entries) { chosen[it] ?: it.usual })
         assertEquals(emptyMap<String, String>(), Mali.environment(Mali.entries) { it.usual })
-        assertEquals("dxgi.customVendorId = 10de; dxgi.customDeviceId = 2187; d3d9.customVendorId = 10de; d3d9.customDeviceId = 2187", Mali.card("10de:2187"))
-        assertNull(Mali.card(""))
+    }
+
+    @Test fun `a game can be told of another graphics card`() {
+        val c = GraphicsCard.of("10de:2484")!!
+        assertEquals("NVIDIA GeForce RTX 3070", c.name)
+        assertEquals(mapOf("DG_CARD" to "10de:2484:NVIDIA GeForce RTX 3070", "force_gl_vendor" to "NVIDIA Corporation", "force_gl_renderer" to "NVIDIA GeForce RTX 3070/PCIe/SSE2"), c.environment())
+        // The game's own file still counts, and more.
+        assertEquals("a = 1
+b = 2
+dxgi.customVendorId = 10de
+dxgi.customDeviceId = 2484
+dxgi.customDeviceDesc = \"NVIDIA GeForce RTX 3070\"
+d3d9.customVendorId = 10de
+d3d9.customDeviceId = 2484
+d3d9.customDeviceDesc = \"NVIDIA GeForce RTX 3070\"
+mine = 3
+", GraphicsCard.file("a = 1; b = 2", c, "mine = 3"))
+        assertNull(GraphicsCard.file(null, null, "mine = 3")); assertNull(GraphicsCard.of("")); assertNull(GraphicsCard.of("10de:ffff"))
+        assertEquals(GraphicsCard.all.size, GraphicsCard.all.map { it.id }.toSet().size)
+        for (x in GraphicsCard.all) assertTrue(x.id, Regex("[0-9a-f]{4}:[0-9a-f]{4}").matches(x.id) && ';' !in x.name && '"' !in x.name)
+        // What Mali phones had chosen before is still there.
+        for (id in listOf("10de:2187", "10de:13c2", "10de:06c0", "8086:3e91")) assertNotNull(GraphicsCard.of(id))
     }
 
     // ---- languages

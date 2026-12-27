@@ -3,6 +3,7 @@
 //! Android display buffers that go to the app over one socket.
 
 mod api;
+mod card;
 mod convert;
 mod instance;
 mod memory;
@@ -123,6 +124,7 @@ fn ours(name: &CStr) -> Option<Function> {
         b"vkDestroyDevice" => instance::destroy_device as vk::PFN_vkDestroyDevice,
         b"vkGetPhysicalDeviceFeatures2" => memory::features as vk::PFN_vkGetPhysicalDeviceFeatures2,
         b"vkGetPhysicalDeviceFeatures2KHR" => memory::features as vk::PFN_vkGetPhysicalDeviceFeatures2,
+        b"vkGetPhysicalDeviceProperties" => memory::properties1 as vk::PFN_vkGetPhysicalDeviceProperties,
         b"vkGetPhysicalDeviceProperties2" => memory::properties as vk::PFN_vkGetPhysicalDeviceProperties2,
         b"vkGetPhysicalDeviceProperties2KHR" => memory::properties as vk::PFN_vkGetPhysicalDeviceProperties2,
         b"vkGetPhysicalDeviceMemoryProperties" => memory::sizes1 as vk::PFN_vkGetPhysicalDeviceMemoryProperties,

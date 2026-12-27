@@ -77,6 +77,13 @@ pub fn latest() -> Option<Arc<Instance>> {
     INSTANCES.lock().unwrap().last().cloned()
 }
 
+/// What draws through the instance this chip was handed out by.
+pub fn api_of(gpu: vk::PhysicalDevice) -> i32 {
+    let all = INSTANCES.lock().unwrap().clone();
+    // The newest first: a driver may give the same handle again.
+    all.iter().rev().find(|i| unsafe { i.raw.enumerate_physical_devices() }.is_ok_and(|l| l.contains(&gpu))).map_or(api::VULKAN, |i| i.api)
+}
+
 /// The device of a command buffer. Games have one; with several of the same driver any will do, as
 /// only its functions are used.
 pub fn any_device() -> Option<Arc<Device>> {

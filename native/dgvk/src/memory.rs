@@ -352,9 +352,16 @@ pub unsafe extern "system" fn features(gpu: vk::PhysicalDevice, out: *mut vk::Ph
     }
 }
 
+pub unsafe extern "system" fn properties1(gpu: vk::PhysicalDevice, out: *mut vk::PhysicalDeviceProperties) {
+    let Some(i) = instance::latest() else { return };
+    (i.raw.fp_v1_0().get_physical_device_properties)(gpu, out);
+    crate::card::tell(gpu, &mut *out);
+}
+
 pub unsafe extern "system" fn properties(gpu: vk::PhysicalDevice, out: *mut vk::PhysicalDeviceProperties2) {
     let Some(i) = instance::latest() else { return };
     (i.raw.fp_v1_1().get_physical_device_properties2)(gpu, out);
+    crate::card::tell(gpu, &mut (*out).properties);
     if !instance::places(&i, gpu) { return; }
     if let Some(p) = find_mut::<vk::PhysicalDeviceMapMemoryPlacedPropertiesEXT>((*out).p_next, vk::StructureType::PHYSICAL_DEVICE_MAP_MEMORY_PLACED_PROPERTIES_EXT) {
         p.min_placed_memory_map_alignment = page() as u64;

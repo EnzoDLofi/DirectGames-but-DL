@@ -2,6 +2,13 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-26 7:05 PM EST: Games can be told of another graphics card (feat/graphics-card on top of feat/gyro, not merged, NOT device-tested)
+- Why: owner: "sounds like we need a spoof menu in DirectGames like we do in Bannerlator, can you add it?" (7:01 PM). Forza Horizon 5 (GosuC4tch3r, Adreno 830) runs in Bannerlator, which tells it of a GeForce RTX 3070, and ends here right after listing the graphics card. UNPROVEN until he has tried it.
+- "Graphics card games see" is no longer for Mali phones only: Options > Components, and System in a game. 28 NVIDIA, 16 AMD, 10 Intel cards, numbers checked against the PCI ID list. Old choices of Mali phones are kept.
+- DirectX 8 to 12: DXVK's own options with number and name, now in a file (DXVK_CONFIG_FILE), which every DXVK reads; the variable alone does nothing before 2.5. So Anisotropic filtering, Texture sharpness and the frame rate cap now work with 2.4.1 too. A dxvk.conf beside the game is added at the end and counts more.
+- Vulkan games: native/dgvk/src/card.rs, not for DXVK, vkd3d and Zink themselves. OpenGL: Mesa's force_gl_vendor and force_gl_renderer.
+- Not changed: Windows' own list of display devices (winedirect.drv says "DirectGames").
+
 ## 2026-12-26 5:24 PM EST: Aiming by moving the phone (feat/gyro, not merged, NOT device-tested)
 - Why: owner: "build it as best you can and I'll give it to a tester who regularly uses gyro" (5:20 PM). Bannerlator has gyro with about ten settings; open report there: L2 does not start it (it reads L2 as a button).
 - play/Gyro.kt: Tilt (the calculation, tested without a phone), AimButton, Gyro (sensors at 200 Hz on a thread of their own; a controller's own gyro first, Android 12 and newer). Turning counts around what is up in the room, so upright, leant back and flat are the same. Slow movements are evened out, fast ones go through at once, nothing is cut off. The sensor's own error is taken off after half a second as still as on a table; a hand trembles more.

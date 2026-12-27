@@ -2,14 +2,13 @@ package com.directgames.core
 
 /**
  * What can be tried on phones with a Mali graphics chip; on others nothing of it is shown or used.
- * The first four our own Vulkan part does for any driver, the rest only PanVK drivers know, and not
+ * The first three our own Vulkan part does for any driver, the rest only PanVK drivers know, and not
  * all of them. After Bannerlator and the read-me of FristOneRR's driver.
  */
 enum class Mali(val title: String, private val variable: String, val usual: String, vararg val choices: Pair<String, String>, val panvk: Boolean = false) {
     /** How textures packed for a PC get to a chip that cannot read them (native/dgvk/src/textures.rs). */
     TEXTURES("Textures", "DG_TEXTURES", "", "" to "Automatic", "small" to "Small", "plain" to "Best picture", "cpu" to "By the processor"),
     MEMORY("Graphics memory", "DG_MEMORY", "", "" to "Automatic", "512" to "512 MB", "1024" to "1 GB", "2048" to "2 GB", "3072" to "3 GB", "4096" to "4 GB", "6144" to "6 GB"),
-    CARD("Graphics card games see", "", "", "" to "Automatic", "10de:2187" to "GeForce GTX 1650 SUPER", "10de:13c2" to "GeForce GTX 970", "10de:06c0" to "GeForce GTX 480", "8086:3e91" to "Intel UHD 630"),
     HIDDEN("Hidden driver features", "DG_HIDE", ""),
     STENCIL("Fix black triangles", "PANVK_STENCIL_LATE", "off", panvk = true),
     GEOMETRY("Geometry memory", "PANVK_POLY_HEAP_MB", "", "" to "Automatic", "32" to "32 MB", "64" to "64 MB", "128" to "128 MB", "256" to "256 MB", panvk = true),
@@ -35,11 +34,7 @@ enum class Mali(val title: String, private val variable: String, val usual: Stri
         fun environment(game: GameEntry?, driver: Part?) = if (here) environment(with(driver)) { it.of(game) } else emptyMap()
 
         internal fun environment(all: List<Mali>, of: (Mali) -> String) = buildMap {
-            for (m in all) of(m).takeIf { it != m.usual && m != CARD }?.let { put(m.variable, if (m.isSwitch) "1" else it) }
+            for (m in all) of(m).takeIf { it != m.usual }?.let { put(m.variable, if (m.isSwitch) "1" else it) }
         }
-
-        /** The card is DXVK's to tell, which answers for DirectX 12 as well. */
-        fun card(game: GameEntry?): String? = if (here) card(CARD.of(game)) else null
-        internal fun card(ids: String): String? = ids.takeIf { ':' in it }?.split(':')?.let { (v, d) -> listOf("dxgi", "d3d9").joinToString("; ") { "$it.customVendorId = $v; $it.customDeviceId = $d" } }
     }
 }
