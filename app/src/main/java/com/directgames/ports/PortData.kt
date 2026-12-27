@@ -114,6 +114,9 @@ object PortData {
         return Plan(source, target, shape, named.map { find(it) }.distinct(), record, move, keep)
     }
 
+    /** What of [source] belongs into [target]: a port that reads "xash/valve" wants the game's folder "valve" there and not the game around it. */
+    fun part(source: File, target: File): File = source.takeIf { it.name.equals(target.name, true) } ?: source.listFiles()?.firstOrNull { it.isDirectory && it.name.equals(target.name, true) } ?: source
+
     // Which of the names a port's instructions mention this copy of the game has, so the page can offer them alone.
     fun present(source: File, names: List<String>): List<String> = names.filter { PortMatch.locate(source, it) != null }
 

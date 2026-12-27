@@ -120,7 +120,8 @@ object Ports {
     fun place(port: PortCatalog.Port, need: PortCatalog.DataNeed?): String? {
         val open = unfinished()
         val partial = { p: String -> open.any { within(p, it) } }
-        val known = placed[key(port, need)]?.let(::File)?.takeIf { if (it.isDirectory) PortMatch.holdsGame(it, need, partial) else it.isFile && !partial(it.path) }
+        // What was put there from here is what the user chose; the names in the instructions need not all be in it.
+        val known = placed[key(port, need)]?.let(::File)?.takeIf { if (it.isDirectory) PortMatch.holdsGame(it, null, partial) else it.isFile && !partial(it.path) }
         if (known != null) return known.path
         val own = need?.path?.let { PortData.defaultTarget(port, need) }
         val ours = PortData.staging(port, PortData.storageRoot())

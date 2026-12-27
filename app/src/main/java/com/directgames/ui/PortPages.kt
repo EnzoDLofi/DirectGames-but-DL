@@ -110,8 +110,8 @@ internal fun RecompsPage(view: PortView, search: String, onClear: () -> Unit, on
                 }
             }
             if (view.filter == PortFilter.UPDATES && all.any { it.fits(PortFilter.UPDATES) }) PortChip("Update all", null, false) { Ports.updateAll() }
-            PortChip(search.takeIf { it.isNotEmpty() }?.let { "$it  ✕" }, R.drawable.search.takeIf { search.isEmpty() }, search.isNotEmpty()) { if (search.isEmpty()) onSearch() else { view.only = null; onClear() } }
-            PortChip(null, R.drawable.view, false) { sorting = true }
+            PortChip(search.takeIf { it.isNotEmpty() }?.let { "$it  ✕" }, R.drawable.search.takeIf { search.isEmpty() }, search.isNotEmpty(), said = "Search") { if (search.isEmpty()) onSearch() else { view.only = null; onClear() } }
+            PortChip(null, R.drawable.view, false, said = "Order") { sorting = true }
         }
         when {
             all.isEmpty() && Ports.loading -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(24.dp))
@@ -131,12 +131,12 @@ internal fun RecompsPage(view: PortView, search: String, onClear: () -> Unit, on
 }
 
 @Composable
-private fun PortChip(name: String?, picture: Int?, on: Boolean, more: String? = null, onClick: () -> Unit) = Row(
+private fun PortChip(name: String?, picture: Int?, on: Boolean, more: String? = null, said: String? = null, onClick: () -> Unit) = Row(
     Modifier.choice(RoundedCornerShape(50), onClick = onClick).background(if (on) Cyan else Color(0xA8101A2C)).height(38.dp).widthIn(min = 38.dp).padding(horizontal = if (name == null) 10.dp else 13.dp),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
 ) {
     val ink = if (on) Color(0xFF00252C) else Color.White
-    if (picture != null) Image(painterResource(picture), null, Modifier.size(17.dp), colorFilter = ColorFilter.tint(ink))
+    if (picture != null) Image(painterResource(picture), said?.let { Words.of(it) }, Modifier.size(17.dp), colorFilter = ColorFilter.tint(ink))
     if (name != null) Text(name, color = ink, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1, style = MaterialTheme.typography.labelLarge)
     if (more != null) Name(more, color = ink.copy(alpha = 0.7f), maxLines = 1, style = MaterialTheme.typography.labelMedium)
 }
@@ -317,6 +317,10 @@ private class Fill(val port: PortCatalog.Port, val need: PortCatalog.DataNeed?) 
     /** Files the instructions name that this copy has; [only]: nothing but them. */
     var named by mutableStateOf<List<String>>(emptyList())
     var only by mutableStateOf(false)
+    /** The part of the source that belongs into the app's own folder. */
+    private var inner by mutableStateOf<File?>(null)
+    /** With a part of it gone the Windows version would be neither here nor there. */
+    val moves get() = from is From.Here && (to != To.APP || inner == null || inner == dir)
     private val staging = PortData.staging(port, PortData.storageRoot())
 
     val shape get() = if (to == To.ZIP && from !is From.Shop) PortData.Shape.ZIP else PortData.Shape.FOLDER
@@ -324,7 +328,7 @@ private class Fill(val port: PortCatalog.Port, val need: PortCatalog.DataNeed?) 
     val says get() = if (shape == PortData.Shape.ZIP) staging.path + ".zip" else target?.path
     private val dir get() = when (val f = from) { is From.Here -> f.copy.folder; is From.Folder -> f.dir; else -> null }
     val ready get() = target != null && (dir != null || from is From.Shop && offer != null)
-    val word: String get() = Words.of(if (from is From.Shop) "Download" else if (move) "Move files" else "Copy files") + (bytes.takeIf { it > 0 }?.let { " · " + Words.of(size(it)) } ?: "")
+    val word: String get() = Words.of(if (from is From.Shop) "Download" else if (move && moves) "Move files" else "Copy files") + (bytes.takeIf { it > 0 }?.let { " · " + Words.of(size(it)) } ?: "")
     /** The app asks the user where the files at [at] are. */
     fun asks(at: String) = need == null || need.delivery == PortCatalog.Delivery.IN_APP_PICKER || at.startsWith(staging.parent.orEmpty())
 
@@ -332,19 +336,19 @@ private class Fill(val port: PortCatalog.Port, val need: PortCatalog.DataNeed?) 
         val t = target ?: return
         when (val f = from) {
             is From.Shop -> Ports.download(port, need, f.owned, offer ?: return, os, branch ?: "public", t)
-            else -> Ports.copy(port, need, dir ?: return, t, shape, if (only) named else emptyList(), move)
+            else -> Ports.copy(port, need, dir?.let { if (to == To.APP) inner ?: it else it } ?: return, t, shape, if (only) named else emptyList(), move && moves)
         }
     }
 
     @Composable
     fun Watch() {
         LaunchedEffect(from) {
-            offer = null; problem = null; bytes = 0; named = emptyList(); only = false
+            offer = null; problem = null; bytes = 0; named = emptyList(); only = false; inner = null
             if (from !is From.Here) move = false
             when (val f = from) {
                 is From.Shop -> { if (to == To.ZIP) to = To.NEW; withContext(Dispatchers.IO) { runCatching { Ports.branches(f.owned, os) } }.onSuccess { b -> branches = b; branch = Ports.branchFor(need?.text.orEmpty() + "\n" + port.description, b) ?: "public" }.onFailure { problem = it.message ?: "No connection" } }
                 null -> {}
-                else -> dir?.let { d -> withContext(Dispatchers.IO) { val n = if (need?.fileName == null) PortData.present(d, need?.names.orEmpty()) else emptyList(); val b = runCatching { Details.bytes(d) }.getOrDefault(0); n to b }.let { (n, b) -> named = n; bytes = b } }
+                else -> dir?.let { d -> withContext(Dispatchers.IO) { inner = own?.let { PortData.part(d, it) }; val n = if (need?.fileName == null && need?.path == null) PortData.present(d, need?.names.orEmpty()) else emptyList(); val b = runCatching { Details.bytes(d) }.getOrDefault(0); n to b }.let { (n, b) -> named = n; bytes = b } }
             }
         }
         LaunchedEffect(from, branch) {
@@ -364,8 +368,8 @@ private fun FillLines(f: Fill, onFrom: () -> Unit, onTo: () -> Unit, done: Boole
     Pick("To", f.tos.filter { it != To.ZIP || f.from !is From.Shop }.map { Option(it.title, it) }, f.to, note = f.says) { if (it == To.OTHER) files(onTo) else f.to = it }
     if (f.from is From.Here || f.from is From.Folder) {
         if (f.named.isNotEmpty()) Pick("What", listOf(Option("The whole game", false), Option("Only the files it names", true)), f.only) { f.only = it }
-        if (f.from is From.Here) Pick("How", listOf(Option("Copy", false), Option("Move", true)), f.move) { f.move = it }
-        if (f.move) Hint("The Windows version is taken out of DirectGames. Its saves stay as a backup")
+        if (f.moves) Pick("How", listOf(Option("Copy", false), Option("Move", true)), f.move) { f.move = it }
+        if (f.move && f.moves) Hint("The Windows version is taken out of DirectGames. Its saves stay as a backup")
     }
     f.problem?.let { Text(it, Modifier.padding(horizontal = 8.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
     // Once more, for another place or after an update of the game.

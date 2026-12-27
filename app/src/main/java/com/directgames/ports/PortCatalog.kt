@@ -195,7 +195,6 @@ object PortCatalog {
 
     private val PATH_IN_TEXT = Regex("(?i)((?:/sdcard|/storage/emulated/0)/[^`\\s,;)*]+|\\bAndroid/(?:data|media|obb)/[a-z]\\w*(?:\\.\\w+)+(?:/[^`\\s,;)*]*)?)")
     private val WANTS_ZIP = Regex("(?i)make a `?\\.?zip|compress (?:it |them |the [\\w ]+ )?(?:in)?to an? [`\\s]*\\.?zip|zipped|as an? [`\\s]*\\.?zip|a `?\\.?zip`? with|zip (?:it|the folder)")
-    private val NAMED = Regex("`([^`/\\\\]{2,48})`")
     private val CODE_SPAN = Regex("`([^`]+)`")
     private val FILE_LIKE = Regex("[\\w .'&+-]+")
 
@@ -264,11 +263,9 @@ object PortCatalog {
     }
 
     // The files and folders the instructions name in code spans; the page keeps only the ones a copy really has.
-    // [NAMED] loses its pairing after a span with a path in it. Game folders are recognised by exactly what it finds.
-    internal fun namesIn(text: String): List<String> = fileNames(NAMED.findAll(text).map { it.groupValues[1] })
-
-    // Every code span, paired as written: for the DLLs a port asks for, never for recognising folders.
-    internal fun spanNamesIn(text: String): List<String> = fileNames(
+    // Spans are paired as they were written, those with a path in them included: else the word between two paths
+    // ("`xash/valve` or `xash/gearbox`") would look like a name.
+    internal fun namesIn(text: String): List<String> = fileNames(
         CODE_SPAN.findAll(text).map { it.groupValues[1] }.filter { it.length in 2..48 && '/' !in it && '\\' !in it },
     )
 

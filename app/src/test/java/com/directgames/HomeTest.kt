@@ -129,7 +129,7 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
             rule.onNodeWithText("Your games").performClick(); rule.waitForIdle()
             rule.onNodeWithText("The Elder Scrolls V: Skyrim").assertDoesNotExist(); shot("ports-yours")
             rule.onAllNodesWithText("Half-Life").onFirst().performClick(); wait("Not installed"); settle(); shot("ports-setup")
-            rule.onNodeWithText("Install", substring = true).assertExists()
+            rule.onNodeWithText("Install · ", substring = true).assertExists()
             // The app's own folder is where the files go, from Steam where the account has the game.
             rule.onNodeWithText("The app's folder").assertExists(); rule.onNodeWithText("Download from Steam").assertExists()
             rule.onNodeWithText("What works").performClick(); rule.waitForIdle(); shot("ports-works")

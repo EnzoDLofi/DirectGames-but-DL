@@ -701,7 +701,7 @@ class PortsTest {
     }
 
     @Test fun markdownBecomesPlainText() {
-        assertEquals("Copy Balatro.exe from Steam (see link (https://x))", plainText("Copy `Balatro.exe` from **Steam** (see [link](https://x))"))
+        assertEquals("Copy Balatro.exe from Steam (see link)", plainText("Copy `Balatro.exe` from **Steam** (see [link](https://x))"))
     }
 
     // ---- our own
@@ -757,6 +757,18 @@ class PortsTest {
         val all = PortMatch.copies(listOf(com.directgames.core.GameEntry("g", "Diablo", File(dir, "Diablo.exe").path), com.directgames.core.GameEntry("a", "Some app", "", app = "x.y")), listOf(owned(StoreId.STEAM, "480490", "Prey"), owned(StoreId.XBOX, "X", "Console only", """{"content":null}""")))
         assertEquals(listOf(dir to null, null to StoreId.STEAM), all.map { it.folder to it.store })
         assertEquals(listOf(null, "480490"), all.map { it.steam })
+    }
+
+    @Test fun `a port gets the folder it asks for and not the game around it`() {
+        val game = tmp.newFolder("Half-Life"); File(game, "Valve").mkdirs()
+        assertEquals(File(game, "Valve"), PortData.part(game, File("/sdcard/xash/valve")))
+        assertEquals(game, PortData.part(game, File("/sdcard/RSDK/v3")))
+        assertEquals(game, PortData.part(game, File("/sdcard/half-life")))
+    }
+
+    @Test fun `a word between two marked paths is no file`() {
+        assertEquals(listOf("SorR.dat"), PortCatalog.namesIn("Put `xash/valve` or `xash/gearbox` there, with `SorR.dat`"))
+        assertEquals(emptyList<String>(), PortCatalog.namesIn("`Data/x` and `Data/y`"))
     }
 
     @Test fun `why Android refused is said in words`() {
