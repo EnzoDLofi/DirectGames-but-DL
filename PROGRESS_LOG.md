@@ -2,10 +2,15 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
-## 2026-12-26 10:38 PM EST: The game's menu shows a change at once (fix/menu-live, not merged)
+## 2026-12-26 10:38 PM EST: The game's menu shows a change at once (fix/menu-live, on main)
 - Why: the owner's gyro tester on Telegram (POCO F5 class phone, Adreno 725, Crysis 3, gyro on the mouse, aimed 211 s): "the gyro works. Gyro setting is more simple than in Bannerlator", but a changed setting keeps its old words until the menu is closed and opened again.
 - The lines of a menu are drawn again only when what they are given is new, and the settings object is always the same one. All lines for the controller and the buttons on the screen had it (also Vibration, Stick dead zone, Swap), not only the gyro's. Now Settings and Handling count their changes in a value the pages see (Settings.changes), so whoever shows a setting is drawn again. Test in MenuTest; on its own without the fix: run 52051490112.
 - Lines inside a folded group ("Fit to this game", "Reverse up and down") stand to the right like the others.
+## 2026-12-26 10:25 PM EST: Graphics usage in the HUD on newer Mali chips (feat/mali-counters, on main, PROVEN on a Mali-G925)
+- Why: delta5281 (Xiaomi, Mali-G925): "what do you need to make gpu counter for the hud working for mali users?" (10:03 PM). The reader is in since 0.7.2, as in Bannerlator, but gave up without a word, and nobody had ever confirmed it on a phone.
+- Newer drivers have done away with the old reader. Now a second way, as in Arm's libGPUCounters (kinstr_prfcnt), when the first fails; the clock as in Orion. result.txt says on Mali phones what was tried, where it stopped and the last numbers. Tested here against a made-up driver only.
+- PROVEN by delta5281 (10:50 PM, 5167a4b4): "perfect. Gpu counter is working now". His log: older reader: error 25; newer reader works; last 24 %, 438 MHz of up to 1612.
+- Mali chips with a two-digit number (G57 ...) stay out: on some old phones these calls restart the device.
 
 ## 2026-12-26 9:27 PM EST: Achievements of EA's games from Steam (feat/ea-achievements, not merged, NOT device-tested)
 - Why: owner: "if bannerlator had in game achievements can't we make sure to have them also?" (9:22 PM), with a picture of Bannerlator's card for "Rooftop Duel" in Jedi: Survivor (there EA's own program hands them on to Steam).
