@@ -777,6 +777,18 @@ class PortsTest {
         assertNull(PortMatch.how(port, PortMatch.Copy(StoreId.STEAM, "1262560", "Need for Speed™ Most Wanted", null, null, null)))
     }
 
+    @Test fun `an empty save stays behind and other empty files go along`() {
+        val from = tmp.newFolder("sorr"); val to = File(tmp.root, "sorr-port")
+        fun file(name: String, text: String) = File(from, name).apply { parentFile!!.mkdirs(); writeText(text) }
+        file("SorR.dat", "game"); file("savegame/savegame.sor", ""); file("savegame/two.sor", "played"); file("portable.txt", ""); file("data/slot1.SAV", ""); file("mod/empty.txt", "")
+        // The port has laid down one of its own.
+        File(to, "savegame").mkdirs(); File(to, "savegame/savegame.sor").writeText("its own")
+        PortData.copy(PortData.Plan(from, to, PortData.Shape.FOLDER))
+        assertEquals("its own", File(to, "savegame/savegame.sor").readText())
+        assertEquals(listOf("SorR.dat", "mod/empty.txt", "portable.txt", "savegame/savegame.sor", "savegame/two.sor"), to.walk().filter { it.isFile }.map { it.relativeTo(to).path }.sorted().toList())
+        assertEquals(setOf("SorR.dat", "mod/empty.txt", "portable.txt", "savegame/two.sor"), PortData.files(PortData.Plan(from, to, PortData.Shape.ZIP)).map { it.rel }.toSet())
+    }
+
     @Test fun `a word between two marked paths is no file`() {
         assertEquals(listOf("SorR.dat"), PortCatalog.namesIn("Put `xash/valve` or `xash/gearbox` there, with `SorR.dat`"))
         assertEquals(emptyList<String>(), PortCatalog.namesIn("`Data/x` and `Data/y`"))

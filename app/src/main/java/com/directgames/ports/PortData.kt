@@ -131,11 +131,18 @@ object PortData {
         return out.distinctBy { it.rel }.sortedBy { it.rel }
     }
 
+    /**
+     * An empty save is none, but a port takes it for one and does without the save it brings along (Streets of Rage
+     * Remake then starts with all buttons off). Other empty files stay: some games look whether they are there.
+     */
+    private val SAVE = Regex("(^|/)[^/]*save[^/]*(/|$)|\\.sav$", RegexOption.IGNORE_CASE)
+
     private fun walk(dir: File, base: File, out: MutableList<Item>) {
         val root = base.toPath()
         java.nio.file.Files.walkFileTree(dir.toPath(), object : java.nio.file.SimpleFileVisitor<java.nio.file.Path>() {
             override fun visitFile(file: java.nio.file.Path, attrs: java.nio.file.attribute.BasicFileAttributes): java.nio.file.FileVisitResult {
-                if (attrs.isRegularFile && !file.fileName.toString().startsWith(OURS)) out += Item(file.toFile(), root.relativize(file).toString().replace('\\', '/'), attrs.size())
+                val rel = root.relativize(file).toString().replace('\\', '/')
+                if (attrs.isRegularFile && !file.fileName.toString().startsWith(OURS) && !(attrs.size() == 0L && SAVE.containsMatchIn(rel))) out += Item(file.toFile(), rel, attrs.size())
                 return java.nio.file.FileVisitResult.CONTINUE
             }
 
