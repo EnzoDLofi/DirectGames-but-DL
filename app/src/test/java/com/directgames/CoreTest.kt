@@ -219,7 +219,8 @@ class CoreTest {
         File(g, "__Installer/installerdata.xml").writeText("<game><runtime><launcher uid=\"1\"><filePath>[HKEY_LOCAL_MACHINE\\SOFTWARE\\Respawn\\Jedi Survivor\\Install Dir]SwGame\\Binaries\\Win64\\Trial.exe</filePath><trial>1</trial></launcher><launcher uid=\"2\"><filePath>[HKEY_LOCAL_MACHINE\\SOFTWARE\\Respawn\\Jedi Survivor\\Install Dir]SwGame\\Binaries\\Win64\\JediSurvivor.exe</filePath><trial>0</trial></launcher></runtime></game>")
         assertEquals("JediSurvivor.exe", GameFinder.main(g)!!.name)
         File(g, "__Installer/installerdata.xml").writeText("<launcher><filePath>[X]..\\..\\evil.exe</filePath></launcher>")
-        assertEquals("Other.exe", GameFinder.main(g)!!.name)
+        // Its name fits, so the larger one does not win.
+        assertEquals("JediSurvivor.exe", GameFinder.main(g)!!.name)
     }
 
     @Test fun `a game can be kept from DirectX 12`() {
