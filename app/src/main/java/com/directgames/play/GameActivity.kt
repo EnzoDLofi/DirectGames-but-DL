@@ -180,7 +180,7 @@ class GameActivity : ComponentActivity() {
 
     private fun saves(entry: GameEntry, choose: Boolean) {
         if (!CloudSaves.on(entry) || !Launch.online(this)) return
-        ui.post { step = "Syncing saves with ${entry.origin!!.store.title}" }
+        ui.post { step = "Syncing saves with ${CloudSaves.keeper(entry).title}" }
         CloudSaves.sync(entry, if (choose) { h, t -> val q = Question(h, t); ui.post { question = q }; q.answer.get() } else null)
         ui.post { step = if (leaving) CLOSING else "" }
     }

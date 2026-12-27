@@ -210,6 +210,18 @@ class CoreTest {
         assertEquals("showdown.exe", GameFinder.find(File(temp.root, "DiRT Showdown")).single().exe.name)
     }
 
+    @Test fun `a store's game is found where the store does not name its program`() {
+        val g = File(temp.root, "STAR WARS Jedi Survivor™")
+        for ((n, s) in listOf("__Installer/Touchup.exe" to 90, "__Installer/vc/redist/vc_redist.x64.exe" to 9000, "Engine/Binaries/Win64/CrashReportClient.exe" to 9000, "Origin/redist/internal/EAappInstaller.exe" to 90000, "SwGame/Binaries/Win64/JediSurvivor.exe" to 5000)) game("${g.name}/$n", s)
+        assertEquals("JediSurvivor.exe", GameFinder.main(g)!!.name)
+        // EA's own word counts most.
+        game("${g.name}/SwGame/Binaries/Win64/Other.exe", 99000)
+        File(g, "__Installer/installerdata.xml").writeText("<game><runtime><launcher uid=\"1\"><filePath>[HKEY_LOCAL_MACHINE\\SOFTWARE\\Respawn\\Jedi Survivor\\Install Dir]SwGame\\Binaries\\Win64\\Trial.exe</filePath><trial>1</trial></launcher><launcher uid=\"2\"><filePath>[HKEY_LOCAL_MACHINE\\SOFTWARE\\Respawn\\Jedi Survivor\\Install Dir]SwGame\\Binaries\\Win64\\JediSurvivor.exe</filePath><trial>0</trial></launcher></runtime></game>")
+        assertEquals("JediSurvivor.exe", GameFinder.main(g)!!.name)
+        File(g, "__Installer/installerdata.xml").writeText("<launcher><filePath>[X]..\\..\\evil.exe</filePath></launcher>")
+        assertEquals("Other.exe", GameFinder.main(g)!!.name)
+    }
+
     @Test fun `a game can be kept from DirectX 12`() {
         assertEquals("d3d8,d3d11,dxgi=n,b;d3d12,d3d12core=;xinput1_3=n,b", Runner.without12("d3d8,d3d11,dxgi,d3d12,d3d12core=n,b;xinput1_3=n,b"))
     }

@@ -675,7 +675,7 @@ impl Cloud for Gog {
         if !c["enabled"].as_bool().unwrap_or(false) { return Ok(vec![]); }
         let mut all: Vec<(String, String)> = list(&c["locations"]).filter_map(|l| Some((some(l, "name")?, some(l, "location")?))).collect();
         if all.is_empty() { all.push(("__default".into(), format!("%LOCALAPPDATA%/GOG.com/Galaxy/Applications/{client}/Storage/Shared/Files"))); }
-        Ok(all.into_iter().filter_map(|(name, at)| Some(Place { name: format!("{name}/"), folder: place(&at, start)?, patterns: vec![], deep: true })).collect())
+        Ok(all.into_iter().filter_map(|(name, at)| Some(Place { name: format!("{name}/"), folder: place(&at, start)?, patterns: vec![], deep: true, only: None })).collect())
     }
 
     fn list(&self, app: &str) -> Res<Vec<CloudFile>> {

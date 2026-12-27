@@ -11,6 +11,44 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, UNIX_EPOCH};
 
+/// Which files count, by their whole names: the first that fits decides. EA describes its games' saves so.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Rules(Vec<(bool, String)>);
+
+impl Rules {
+    /// <include order="1">%SAVED_GAMES%/Studio/Game/*.sav</include> and <exclude>, in their order.
+    pub fn read(xml: &str) -> Option<Rules> {
+        let x = super::ea::xml::read(&format!("<all>{}</all>", { let mut t = xml.trim_start_matches('\u{feff}').trim(); while t.starts_with("<?") { t = t[t.find("?>")? + 2..].trim(); } t }))?;
+        let mut all = vec![];
+        fn walk(n: &super::ea::xml::Node, all: &mut Vec<(usize, bool, String)>) {
+            for c in &n.nodes {
+                let yes = c.name.eq_ignore_ascii_case("include");
+                if yes || c.name.eq_ignore_ascii_case("exclude") { let at = c.attr("order").parse().unwrap_or(all.len()); let t = c.text.trim().replace('\\', "/"); if !t.is_empty() { all.push((at, yes, t)); } }
+                walk(c, all);
+            }
+        }
+        walk(&x, &mut all);
+        all.sort_by_key(|r| r.0);
+        all.iter().any(|r| r.1).then(|| Rules(all.into_iter().map(|r| (r.1, r.2)).collect()))
+    }
+
+    /// The folder all of them share, with the word it begins with ("%SAVED_GAMES%/Studio/Game/").
+    pub fn base(&self) -> Option<String> {
+        let dirs: Vec<Vec<&str>> = self.0.iter().filter(|r| r.0 && !bare(&r.1)).map(|r| { let fixed = &r.1[..r.1.find(['*', '?']).unwrap_or(r.1.len())]; fixed[..fixed.rfind('/').unwrap_or(0)].split('/').collect() }).collect();
+        let first = dirs.first()?;
+        let n = (0..first.len()).take_while(|&i| dirs.iter().all(|d| d.get(i).is_some_and(|p| p.eq_ignore_ascii_case(first[i])))).count();
+        (n > 0 && first[0].len() > 2 && first[0].starts_with('%') && first[0].ends_with('%')).then(|| first[..n].join("/") + "/")
+    }
+
+    pub fn wants(&self, name: &str) -> bool {
+        let inside = self.base().is_some_and(|b| name.get(..b.len()).is_some_and(|n| n.eq_ignore_ascii_case(&b)));
+        self.0.iter().find(|(_, p)| if bare(p) { inside && glob(p, name.rsplit('/').next().unwrap_or(name)) } else if p.ends_with('/') { name.get(..p.len()).is_some_and(|n| n.eq_ignore_ascii_case(p)) } else { glob(p, name) }).is_some_and(|r| r.0)
+    }
+}
+fn bare(p: &str) -> bool { !p.starts_with('%') && !p.contains('/') }
+/// * and ? do not go beyond a folder.
+fn glob(pattern: &str, name: &str) -> bool { let (p, n): (Vec<_>, Vec<_>) = (pattern.split('/').collect(), name.split('/').collect()); p.len() == n.len() && p.iter().zip(&n).all(|(p, n)| matches(p, n)) }
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Local { pub path: PathBuf, pub modified: i64, pub bytes: u64 }
 
@@ -32,6 +70,7 @@ fn belongs(place: &Place, below: &str) -> bool {
     if !place.deep && below.contains('/') { return false; }
     // Steam's own note, new at every start; a save it is not.
     if below.rsplit('/').next().is_some_and(|n| n.eq_ignore_ascii_case("steam_autocloud.vdf")) { return false; }
+    if place.only.as_ref().is_some_and(|r| !r.wants(&format!("{}{below}", place.name))) { return false; }
     place.patterns.is_empty() || place.patterns.iter().any(|p| *p == "*" || *p == "*.*" || matches(p, below.rsplit('/').next().unwrap_or(below)))
 }
 
@@ -150,7 +189,7 @@ mod tests {
     #[test]
     fn saves_go_both_ways_and_the_user_is_asked_when_both_changed() {
         let d = folder("sync");
-        let sky = Sky { place: Place { name: "%Saves%/".into(), folder: d.clone(), patterns: vec!["*.sav".into()], deep: true }, files: Default::default() };
+        let sky = Sky { place: Place { name: "%Saves%/".into(), folder: d.clone(), patterns: vec!["*.sav".into()], deep: true, only: None }, files: Default::default() };
         sky.files.lock().unwrap().insert("%Saves%/a/one.sav".into(), (5_000, b"cloud".to_vec()));
         sky.files.lock().unwrap().insert("%Mac%/x.sav".into(), (9_000, b"mac".to_vec()));
         let t = Quiet::default();
@@ -175,8 +214,17 @@ mod tests {
     }
 
     #[test]
+    fn rules_say_which_saves_count() {
+        let r = Rules::read("<?xml version=\"1.0\"?><saveFileCriteria><include order=\"2\">%SAVED_GAMES%\\Studio\\Game\\*.sav</include><!-- x --><exclude order=\"1\">%Saved_Games%/Studio/Game/Backup*.sav</exclude><include order=\"3\">%SAVED_GAMES%/Studio/Game/Slots/</include><exclude order=\"4\">*.tmp</exclude></saveFileCriteria>").unwrap();
+        assert_eq!(r.base().as_deref(), Some("%SAVED_GAMES%/Studio/Game/"));
+        for (name, yes) in [("One.SAV", true), ("Backup1.sav", false), ("Slots/a/b.bin", true), ("deep/One.sav", false), ("x.tmp", false), ("x.txt", false)] { assert_eq!(r.wants(&format!("%saved_games%/studio/game/{name}")), yes, "{name}"); }
+        let one = |t: &str| Rules::read(t).and_then(|r| r.base());
+        assert_eq!((one("<include>%DOCUMENTS%/a/b.sav</include><include>%DOCUMENTS%/a/c/d.sav</include>").as_deref(), one("<include>/a/b.sav</include>"), one("<exclude>%A%/b</exclude>"), one("")), (Some("%DOCUMENTS%/a/"), None, None, None));
+    }
+
+    #[test]
     fn wrong_names_from_the_cloud_go_nowhere() {
-        let p = [Place { name: "".into(), folder: "/saves".into(), patterns: vec![], deep: true }];
+        let p = [Place { name: "".into(), folder: "/saves".into(), patterns: vec![], deep: true, only: None }];
         assert_eq!(target(&p, "a\\b.sav"), Some("/saves/a/b.sav".into()));
         assert_eq!(target(&p, "../../etc/x"), None);
     }
@@ -185,7 +233,7 @@ mod tests {
     fn the_note_of_steam_is_no_save() {
         let d = folder("note");
         for f in ["steam_autocloud.vdf", "one.sav"] { std::fs::write(d.join(f), "x").unwrap(); }
-        let p = Place { folder: d.clone(), name: "%A%".into(), patterns: vec!["*".into()], deep: true };
+        let p = Place { folder: d.clone(), name: "%A%".into(), patterns: vec!["*".into()], deep: true, only: None };
         assert_eq!(local(&[p.clone()]).keys().collect::<Vec<_>>(), ["%A%one.sav"]);
         assert!(target(&[p], "%A%7/steam_autocloud.vdf").is_none());
     }

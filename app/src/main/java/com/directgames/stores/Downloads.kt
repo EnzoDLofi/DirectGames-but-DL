@@ -160,7 +160,7 @@ object Downloads {
 
     private fun finish(i: Item, r: JSONObject) {
         val options = r.optJSONObject("options")?.let { o -> o.keys().asSequence().associateWith { o.optString(it) } }.orEmpty()
-        val exe = r.optString("exe").takeIf { it.isNotEmpty() && it != "null" }?.let { File(i.folder, it) } ?: com.directgames.core.GameFinder.find(i.folder).firstOrNull()?.exe ?: throw StoreProblem("The game is loaded, but its program was not found")
+        val exe = r.optString("exe").takeIf { it.isNotEmpty() && it != "null" }?.let { File(i.folder, it) } ?: com.directgames.core.GameFinder.main(i.folder) ?: throw StoreProblem("The game is loaded, but its program was not found")
         val old = Library.load().firstOrNull { it.id == i.id }
         val origin = Origin(i.game.store, i.game.app, r.optString("version"), (old?.origin?.options ?: emptyMap()) + options + mapOf("place" to i.folder.path) + (i.language?.let { mapOf("language" to it) } ?: emptyMap()) + if (i.extras.isEmpty()) emptyMap() else mapOf("extras" to i.extras.joinToString("\n")))
         val entry = old?.copy(exe = exe.path, origin = origin) ?: GameEntry(i.id, i.game.title, exe.path, r.optString("arguments"), steam = i.game.steam, origin = origin)

@@ -173,7 +173,7 @@ impl Cloud for Epic {
         // A place knows names only, and Epic's plain endings are patterns with a * before them.
         let only = patterns(&text(&n["game"], "saves_in"));
         let patterns = if only.iter().any(|p| p.ends_with('/')) { vec![] } else { only.iter().map(|p| p.rsplit('/').next().unwrap_or_default()).map(|p| if p.contains(['*', '?']) { p.into() } else { format!("*{p}") }).collect() };
-        Ok(vec![Place { name: String::new(), folder, patterns, deep: true }])
+        Ok(vec![Place { name: String::new(), folder, patterns, deep: true, only: None }])
     }
 
     fn list(&self, app: &str) -> Res<Vec<CloudFile>> {

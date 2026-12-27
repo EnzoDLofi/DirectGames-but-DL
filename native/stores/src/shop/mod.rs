@@ -137,7 +137,8 @@ pub trait Cloud {
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Place { pub name: String, pub folder: PathBuf, /// File name patterns with * and ?; empty = all.
-    pub patterns: Vec<String>, pub deep: bool }
+    pub patterns: Vec<String>, pub deep: bool, /// Finer ones, for whole names.
+    pub only: Option<sync::Rules> }
 
 /// One store.
 pub trait Shop: Send + Sync {

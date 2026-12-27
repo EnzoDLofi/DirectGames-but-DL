@@ -10,16 +10,18 @@ mod game;
 mod licence;
 mod lsx;
 mod machine;
-mod xml;
+mod saves;
+pub mod xml;
 
 use super::{says, text, Installed, Offer, Owned, Res, Shop, SignIn, Start, Task, Vault, Wish, Wrong};
 use account::{millis, Account, CLIENT, PASS};
 use serde_json::{json, Value};
+use std::collections::HashMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-pub struct Ea { me: Arc<Account>, port: u16, live: Mutex<Option<lsx::Server>> }
+pub struct Ea { me: Arc<Account>, port: u16, live: Mutex<Option<lsx::Server>>, skies: Mutex<HashMap<String, saves::Sky>> }
 
 /// Lines for the game's log; they never hold a pass or a name.
 fn log(to: PathBuf) -> impl Fn(&str) + Send + Sync + Clone + 'static {
@@ -44,7 +46,7 @@ impl lsx::Who for Player {
 }
 
 impl Ea {
-    pub fn new(vault: Arc<dyn Vault>) -> Self { Ea { me: Arc::new(Account::new(vault)), port: lsx::PORT, live: Default::default() } }
+    pub fn new(vault: Arc<dyn Vault>) -> Self { Ea { me: Arc::new(Account::new(vault)), port: lsx::PORT, live: Default::default(), skies: Default::default() } }
 
     /// Everything the game of `start` needs; ours answers from now on. `machine`: see [`machine`].
     fn begin(&self, start: &mut Start, machine: &Value, to: PathBuf) -> Res<()> {
@@ -111,6 +113,7 @@ impl Shop for Ea {
     fn offer(&self, _: &Owned, _: Option<&str>) -> Res<Offer> { Err(says("This store does not have that")) }
     fn install(&self, _: &Owned, _: &Wish, _: &dyn Task) -> Res<Installed> { Err(says("This store does not have that")) }
     fn newest(&self, _: &Owned) -> Res<Option<String>> { Ok(None) }
+    fn cloud(&self) -> Option<&dyn super::Cloud> { Some(self) }
 
     /// "game": the folder of the EA game a program belongs to, or nothing. "ask": the file with the questions
     /// for Windows, or nothing when it has answered before. "begin": as `prepare`. "ended": ours goes.

@@ -2,6 +2,12 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-26 9:05 PM EST: EA's cloud saves, and the right program for EA's games from Steam (feat/ea-cloud on top of feat/graphics-card, not merged, NOT device-tested)
+- Why: owner: Jedi: Survivor from Steam "is not booting right" (8:37 PM), then "runs fine. but I don't have a game save that should have come from the cloud automatically" (8:54 PM).
+- Start: Steam's only start entry for it is link2ea://, which we skip; GameFinder.find then took each folder inside for a game of its own and the first was __Installer (Touchup.exe). Now GameFinder.main: EA's installerdata.xml names the program, else the best one of the whole folder. Wrong entries are put right when the app starts. Proven by hand on the Odin with the corrected entry (main menu, DirectX 12).
+- Saves: EA's games keep them with EA wherever they were bought. native/stores/src/shop/ea/saves.rs is DroidDeck's EaCloud + EaSaveRules (GPL-3.0; #4153, #4168): rules from EA's catalog, lock, list, signed transfers, the snapshot stamp EA's own program looks at. Same way as for the other stores: down before the start, up at the end, the user is asked when both sides are new, a backup before anything is overwritten. EA games without a cloud at EA keep Steam's.
+- Test with a made-up EA server: first save, second device, other spelling of folders, damaged file, every lock given back.
+
 ## 2026-12-26 7:05 PM EST: Games can be told of another graphics card (feat/graphics-card on top of feat/gyro, not merged, PROVEN on the Odin)
 - Why: owner: "sounds like we need a spoof menu in DirectGames like we do in Bannerlator, can you add it?" (7:01 PM). Forza Horizon 5 (GosuC4tch3r, Adreno 830) runs in Bannerlator, which tells it of a GeForce RTX 3070, and ends here right after listing the graphics card. UNPROVEN until he has tried it.
 - "Graphics card games see" is no longer for Mali phones only: Options > Components, and System in a game. 28 NVIDIA, 16 AMD, 10 Intel cards, numbers checked against the PCI ID list. Old choices of Mali phones are kept.

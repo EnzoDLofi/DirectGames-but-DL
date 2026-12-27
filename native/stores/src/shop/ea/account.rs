@@ -11,7 +11,7 @@ use std::time::Duration;
 pub const CLIENT: &str = "JUNO_PC_CLIENT";
 const SECRET: &str = "4mRLtYMb6vq9qglomWEaT4ChxsXWcyqbQpuBNfMPOYOiDmYYQmjuaBsF2Zp0RyVeWkfqhE9TuGgAw7te";
 const SIGN: [(&str, &str); 2] = [("v1", "ISa3dpGOc8wW7Adn4auACSQmaccrOyR2"), ("v2", "nt5FfJbdPzNcl2pkC3zgjO43Knvscxft")];
-const AGENT: &str = "Mozilla/5.0 EA Desktop/13.735.2.6250";
+pub const AGENT: &str = "Mozilla/5.0 EA Desktop/13.735.2.6250";
 const BACK: &str = "qrc:///html/login_successful.html";
 /// What the short-lived pass for a game may do.
 pub const PASS: &str = "basic.commerce.cartv2 service.atom dp.client.default signin social_recommendation_user basic.optin.write basic.commerce.cartv2.write basic.billing external.social_information_ups_admin";

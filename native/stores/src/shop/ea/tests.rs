@@ -38,7 +38,7 @@ fn shop(kept: Value) -> (Ea, Arc<Kept>, Arc<Mutex<Vec<String>>>) {
     let s = seen.clone();
     let mut me = Account::new(vault.clone());
     me.web = serve(move |r| ea(r, &s));
-    (Ea { me: Arc::new(me), port: free(), live: Default::default() }, vault, seen)
+    (Ea { me: Arc::new(me), port: free(), live: Default::default(), skies: Default::default() }, vault, seen)
 }
 fn signed_in() -> Value { json!({ "access": "jwt0", "refresh": "r0", "until": millis() + 3_000_000, "user": "100", "persona": "200", "name": "ann_1", "device": "ab" }) }
 
@@ -121,4 +121,88 @@ fn what_keeps_a_game_from_starting() {
     std::fs::remove_dir_all(d.join("Core")).unwrap();
     assert!(begin(&s).is_ok() && s.live.lock().unwrap().is_some());
     assert_eq!(s.more("game", &json!({ "exe": "/nowhere/a.exe" }), &Quiet::default()), Ok(Value::Null));
+}
+
+// ---- saves
+
+const RULES: &str = "<saveFileCriteria><include order=\"1\">%SAVED_GAMES%/Studio/Game/*.sav</include></saveFileCriteria>";
+
+/// EA's cloud: files by their address, and how often it was locked and freed.
+#[derive(Default)]
+struct Cloudy { files: std::collections::BTreeMap<String, Vec<u8>>, locks: (u32, u32) }
+fn cloudy(r: Asked, base: &str, c: &Mutex<Cloudy>) -> Answer {
+    let mut c = c.lock().unwrap();
+    if r.path.starts_with("service-aggregation-layer") {
+        if r.method == "GET" { return Answer::json(json!({ "errors": [1] })); }
+        assert!(r.text().contains("getLegacyCatalogDefs") && r.text().contains("OFB-EAST:46851"));
+        return Answer::json(json!({ "data": { "legacyOffers": [{ "offerId": "x", "primaryMasterTitleId": "9", "cloudSaveConfigurationOverride": null }, { "offerId": "OFB-EAST:46851", "primaryMasterTitleId": "7", "multiplayerId": null, "cloudSaveConfigurationOverride": RULES }] } }));
+    }
+    if let Some(name) = r.path.strip_prefix("s3/") {
+        assert_eq!(r.header("x-signed"), if name == "manifest.xml" && r.method == "GET" { None } else { Some("yes") });
+        if r.method == "PUT" { c.files.insert(name.into(), r.body.clone()); return Answer::code(200); }
+        return c.files.get(name).map_or(Answer::code(404), |b| Answer::ok(b.clone()));
+    }
+    let path = r.path.strip_prefix("cloudsync.juno.ea.com/lock/").unwrap();
+    assert_eq!(r.header("x-origin-authtoken"), Some("jwt0"));
+    if path == "delete/100" { c.locks.1 += 1; return Answer::code(200); }
+    if path == "authorize/100" {
+        assert_eq!(r.header("x-origin-sync-lock"), Some("L"));
+        let mut all = vec![];
+        let x = xml::read(&r.text()).unwrap();
+        x.all("request", &mut all);
+        return Answer::ok(format!("<requests>{}</requests>", all.iter().map(|q| format!("<request id=\"{}\"><url>{base}s3/{}</url><headers><header key=\"x-signed\" value=\"yes\"/></headers></request>", q.attr("id"), q.of("resource"))).collect::<String>()));
+    }
+    // This one has its saves under the second kind of name.
+    let there = c.files.contains_key("manifest.xml");
+    if path.starts_with("read/") && !(path == "read/100/7_7" && there) { return Answer::code(404); }
+    assert!(path == "read/100/7_7" || path == if there { "write/100/7_7" } else { "write/100/7_" }, "{path}");
+    c.locks.0 += 1;
+    Answer::ok(format!("<sync><manifest>{base}s3/manifest.xml</manifest></sync>")).with("X-Origin-Sync-Lock", "L")
+}
+
+#[test]
+fn saves_go_to_ea_and_come_back() {
+    let sky = Arc::new(Mutex::new(Cloudy::default()));
+    let (c, base) = (sky.clone(), Arc::new(Mutex::new(String::new())));
+    let b = base.clone();
+    let mut me = Account::new(Arc::new(Kept(Mutex::new(signed_in()))));
+    me.web = serve(move |r| cloudy(r, &b.lock().unwrap().clone(), &c));
+    *base.lock().unwrap() = me.web.clone();
+    let s = Ea { me: Arc::new(me), port: free(), live: Default::default(), skies: Default::default() };
+    let d = game::tests::game("ea-saves");
+    let (a, b) = (d.join("one"), d.join("two"));
+    let saves = |p: &Path| p.join("drive_c/users/xuser/Saved Games/Studio/Game");
+    let go = |what: &str, p: &Path, seen: &Value| super::super::call(&s, what, &json!({ "app": "42", "folder": d, "exe": d.join("a.exe"), "prefix": p, "language": "en-US", "seen": seen }), &Quiet::default());
+    for p in [&a, &b] { std::fs::create_dir_all(p.join("drive_c")).unwrap(); }
+    assert_eq!(go("cloud_look", &a, &Value::Null).unwrap()["verdict"], "same");
+    // The first save of all.
+    std::fs::create_dir_all(saves(&a)).unwrap();
+    std::fs::write(saves(&a).join("Slot 1 & 2.sav"), "first").unwrap();
+    std::fs::write(saves(&a).join("log.txt"), "no save").unwrap();
+    let r = go("cloud_look", &a, &Value::Null).unwrap();
+    assert_eq!(r["verdict"], "up");
+    let seen = go("cloud_up", &a, &Value::Null).unwrap()["seen"].clone();
+    assert_eq!(go("cloud_look", &a, &seen).unwrap()["verdict"], "same");
+    { let c = sky.lock().unwrap(); let m = String::from_utf8(c.files["manifest.xml"].clone()).unwrap(); assert!(c.files.len() == 2 && m.contains("%SAVED_GAMES%/Studio/Game/Slot 1 &amp; 2.sav</localName>") && m.matches("<snapshot>").count() == 1 && !m.contains("log.txt"), "{m}"); }
+    // Another device gets it, in the folder as it is written there.
+    std::fs::create_dir_all(b.join("drive_c/users/xuser/Saved Games/STUDIO")).unwrap();
+    assert_eq!(go("cloud_look", &b, &Value::Null).unwrap()["verdict"], "down");
+    let there = go("cloud_down", &b, &Value::Null).unwrap()["seen"].clone();
+    let at = b.join("drive_c/users/xuser/Saved Games/STUDIO/Game/Slot 1 & 2.sav");
+    assert_eq!(std::fs::read(&at).unwrap(), b"first");
+    // It plays on, and the first one gets that.
+    std::fs::write(&at, "second").unwrap();
+    assert_eq!(go("cloud_look", &b, &there).unwrap()["verdict"], "up");
+    go("cloud_up", &b, &there).unwrap();
+    assert_eq!(go("cloud_look", &a, &seen).unwrap()["verdict"], "down");
+    let seen = go("cloud_down", &a, &seen).unwrap()["seen"].clone();
+    assert_eq!(std::fs::read(saves(&a).join("Slot 1 & 2.sav")).unwrap(), b"second");
+    assert_eq!(String::from_utf8(sky.lock().unwrap().files["manifest.xml"].clone()).unwrap().matches("<snapshot>").count(), 2);
+    // Damaged on the way: the old save stays.
+    let name = sky.lock().unwrap().files.keys().find(|k| k.starts_with("content/6-")).unwrap().clone();
+    sky.lock().unwrap().files.insert(name, b"broken".to_vec());
+    assert_eq!(go("cloud_down", &a, &seen), Err(says("A save arrived damaged")));
+    assert_eq!(std::fs::read(saves(&a).join("Slot 1 & 2.sav")).unwrap(), b"second");
+    let l = sky.lock().unwrap().locks;
+    assert!(l.0 > 5 && l.0 == l.1, "every lock is given back: {l:?}");
 }

@@ -23,13 +23,27 @@ object CloudSaves {
     fun on(g: GameEntry) = possible(g) && g.origin!!.options["cloud"] != "off"
     fun state(g: GameEntry): State? = if (!possible(g)) null else read(g).takeIf { !it.optBoolean("none") }?.let { State(it.optLong("at"), if (it.isNull("problem")) null else it.optString("problem").ifEmpty { null }, it.optBoolean("both")) }
 
+    /**
+     * Whose cloud has the saves. EA's games keep them with EA, wherever they were bought; the few of them that EA
+     * has no cloud for may have Steam's. What was found out at the last look is kept.
+     */
+    fun keeper(g: GameEntry): StoreId = if (g.origin!!.store == StoreId.STEAM && read(g).optString("keeper") != "STEAM" && Ea.on(g) && Shelf.store(StoreId.EA).account != null) StoreId.EA else g.origin.store
+
     private fun ask(g: GameEntry, what: String): JSONObject {
-        val r = Shelf.store(g.origin!!.store).ask(what, Launch.args(g).put("seen", read(g).opt("seen")), "saves") as JSONObject
+        if (what == "cloud_look" && read(g).optString("keeper") == "STEAM") write(g) { remove("keeper") }
+        val at = keeper(g)
+        fun from(s: StoreId): JSONObject {
+            // What was seen in one cloud says nothing about another.
+            if (read(g).optString("seenAt", g.origin!!.store.name) != s.name) write(g) { remove("seen") }
+            return Shelf.store(s).ask(what, Launch.args(g).put("seen", read(g).opt("seen")), "saves") as JSONObject
+        }
+        var r = from(at)
+        if (at == StoreId.EA && r.optString("verdict") == "none") { write(g) { put("keeper", "STEAM") }; r = from(StoreId.STEAM) }
         // A game without saves in the cloud is treated like one from no store.
         val none = r.optString("verdict") == "none"
         if (none != read(g).optBoolean("none")) write(g) { put("none", none) }
         if (none) return r
-        if (what != "cloud_look" || r.optString("verdict") == "same") write(g) { put("seen", r.opt("seen")); put("at", System.currentTimeMillis()); put("both", false); remove("problem") }
+        if (what != "cloud_look" || r.optString("verdict") == "same") write(g) { put("seen", r.opt("seen")); put("seenAt", keeper(g).name); put("at", System.currentTimeMillis()); put("both", false); remove("problem") }
         return r
     }
 
@@ -41,7 +55,7 @@ object CloudSaves {
      * about what goes wrong, it is kept for the list of saves: a game starts without its cloud, too.
      */
     fun sync(g: GameEntry, choose: ((Long, Long) -> Side)?) {
-        if (!on(g) || Shelf.store(g.origin!!.store).account == null) return
+        if (!on(g) || Shelf.store(keeper(g)).account == null) return
         try {
             val r = ask(g, "cloud_look")
             when (r.optString("verdict")) {

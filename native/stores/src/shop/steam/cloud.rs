@@ -63,7 +63,7 @@ fn below(base: PathBuf, path: &str) -> PathBuf { path.split('/').filter(|p| !p.i
 /// The places of a game's saves: Steam's rules, the game's own store, and folders of single files
 /// that are in the cloud although no rule names them (any more).
 fn places(rules: &[Rule], names: &[String], start: &Start, user: &Path, account: u64) -> Vec<Place> {
-    let mut out: Vec<Place> = vec![Place { name: String::new(), folder: remote(start, user, account), patterns: vec![], deep: true }];
+    let mut out: Vec<Place> = vec![Place { name: String::new(), folder: remote(start, user, account), patterns: vec![], deep: true, only: None }];
     for r in rules {
         let Some((token, base)) = root(&r.root, start, user, account).or_else(|| r.instead.as_ref().and_then(|(i, _)| root(i, start, user, account)).map(|x| ("", x.1))) else { continue };
         let (base, path) = match &r.instead { Some((i, p)) => match root(i, start, user, account) { Some(x) => (x.1, p), None => continue }, None => (base, &r.path) };
@@ -71,7 +71,7 @@ fn places(rules: &[Rule], names: &[String], start: &Start, user: &Path, account:
         let name = format!("{token}{}{}", r.path, if r.path.is_empty() { "" } else { "/" });
         let folder = below(base, path);
         if let Some(p) = out.iter_mut().find(|p| p.name == name && p.folder == folder && p.deep == r.deep) { p.patterns.push(r.pattern.clone()); continue; }
-        out.push(Place { name, folder, patterns: vec![r.pattern.clone()], deep: r.deep });
+        out.push(Place { name, folder, patterns: vec![r.pattern.clone()], deep: r.deep, only: None });
     }
     let mut single: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for n in names {
@@ -85,7 +85,7 @@ fn places(rules: &[Rule], names: &[String], start: &Start, user: &Path, account:
     for (name, patterns) in single {
         let (r, path) = split(&name);
         if path.split('/').any(|p| p == "..") { continue; }
-        if let Some((_, base)) = root(&r, start, user, account) { out.push(Place { name, folder: below(base, &path), patterns, deep: false }); }
+        if let Some((_, base)) = root(&r, start, user, account) { out.push(Place { name, folder: below(base, &path), patterns, deep: false, only: None }); }
     }
     out
 }

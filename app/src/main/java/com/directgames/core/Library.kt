@@ -192,6 +192,8 @@ object Library {
 
     /** Folders of games that are no longer in the library, which versions before this one left behind. */
     fun tidy() {
+        // Up to 0.7.5 a game of EA from Steam could end up with a program of its installer.
+        for (g in load()) runCatching { if ("/__Installer/" in g.exe) g.origin?.options?.get("place")?.let { GameFinder.main(File(it)) }?.takeIf { "/__Installer/" !in it.path }?.let { put(g.copy(exe = it.path)) } }
         for (d in Paths.games.listFiles().orEmpty()) runCatching {
             if (d.name.endsWith(GONE)) { Wipe.folder(d); return@runCatching }
             // Only when the list can really be read is a missing name a removed game.
@@ -219,6 +221,15 @@ object GameFinder {
         if (direct.isNotEmpty()) return listOfNotNull(best(root, direct)?.let { Found(title(root, it), it) })
         return here.filter { it.isDirectory && !it.name.startsWith(".") }.sortedBy { it.name.lowercase() }
             .mapNotNull { dir -> best(dir, programs(dir, 4))?.let { Found(title(dir, it), it) } }
+    }
+
+    /** The program of the one game that [folder] holds, for games whose store does not name it (EA's on Steam). */
+    fun main(folder: File): File? {
+        // EA's own installer data does: "[HKEY_...\\Install Dir]SwGame\\Binaries\\Win64\\JediSurvivor.exe".
+        val told = File(folder, "__Installer/installerdata.xml").takeIf { it.isFile && it.length() < 4_000_000 }?.let { f -> runCatching { f.readText() }.getOrNull() }
+        val named = told?.let { t -> Regex("<launcher\\b.*?</launcher>", RegexOption.DOT_MATCHES_ALL).findAll(t).filter { "<trial>1<" !in it.value }.mapNotNull { Regex("<filePath>[^<]*?\\]?([^\\]<]+\\.exe)</filePath>", RegexOption.IGNORE_CASE).find(it.value)?.groupValues?.get(1) } }.orEmpty()
+        for (n in named) File(folder, n.replace('\\', '/').trim('/')).takeIf { ".." !in n && it.isFile }?.let { return it }
+        return best(folder, programs(folder, 0)) ?: best(folder, programs(folder, 6)) ?: find(folder).firstOrNull()?.exe
     }
 
     /** Programs in [dir] that are not installers or helpers. */
