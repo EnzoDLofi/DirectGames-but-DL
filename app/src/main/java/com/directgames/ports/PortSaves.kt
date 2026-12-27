@@ -3,6 +3,7 @@ package com.directgames.ports
 import com.directgames.core.GameEntry
 import com.directgames.core.Paths
 import com.directgames.core.Saves
+import com.directgames.core.Wipe
 import com.directgames.stores.CloudSaves
 import com.directgames.stores.Shelf
 import com.directgames.stores.StoreId
@@ -53,10 +54,12 @@ object PortSaves {
     /** The game's number at Steam, if the account has it. */
     fun app(port: PortCatalog.Port): String? = Ports.found[port.id].orEmpty().firstOrNull { it.copy.steam != null && Shelf.owned[StoreId.STEAM].orEmpty().any { o -> o.app == it.copy.steam } }?.copy?.steam
 
+    private fun args(app: String, folder: String, saves: String?, seen: Any?) = JSONObject().put("app", app).put("folder", folder).put("options", JSONObject().put("port", "on").put("saves", saves)).put("seen", seen)
+
     private fun ask(id: String, app: String, what: String): JSONObject {
         val o = read(id)
-        val args = JSONObject().put("app", app).put("folder", text(o, "game")?.takeIf { File(it).isDirectory }.orEmpty()).put("options", JSONObject().put("port", "on").put("saves", text(o, "folder"))).put("seen", o.opt("seen"))
-        return (Shelf.store(StoreId.STEAM).ask(what, args, "saves") as JSONObject).also { r ->
+        val args = args(app, text(o, "game")?.takeIf { File(it).isDirectory }.orEmpty(), text(o, "folder"), o.opt("seen"))
+        return (steam(what, args) as JSONObject).also { r ->
             write(id) {
                 put("possible", r.optString("verdict") != "none")
                 if (r.optString("verdict") != "none" && (what != "cloud_look" || r.optString("verdict") == "same")) { put("seen", r.opt("seen")); put("at", System.currentTimeMillis()); put("both", false); remove("problem") }
@@ -64,33 +67,57 @@ object PortSaves {
         }
     }
 
+    /** The way to Steam; tests put their own in place. */
+    internal var steam: (String, JSONObject) -> Any? = { what, args -> Shelf.store(StoreId.STEAM).ask(what, args, "saves") }
+    internal var signedIn: () -> Boolean = { Shelf.store(StoreId.STEAM).account != null }
+
     private const val KEEP = 5
 
-    /** The saves of now as a .zip beside those of the Windows games. */
-    private fun backUp(name: String, paths: List<File>) {
+    /** The saves of now as a .zip beside those of the Windows games. [cloud]: they are the cloud's, of which the first ones always stay. */
+    internal fun backUp(name: String, paths: List<File>, cloud: Boolean = false) {
         val all = paths.filter { it.isFile }
         if (all.isEmpty()) return
+        val end = if (cloud) " cloud.zip" else " auto.zip"
         val dir = Saves.folder(GameEntry("port", "$name - Android", "")).apply { mkdirs() }
-        val to = File(dir, SimpleDateFormat("yyyy-MM-dd HH-mm-ss", Locale.US).format(Date()) + " auto.zip")
+        val to = File(dir, SimpleDateFormat("yyyy-MM-dd HH-mm-ss", Locale.US).format(Date()) + end)
         val next = File(to.path + ".tmp")
         // Their common folder stays out of the names.
         val top = all.map { it.parentFile!! }.reduce { a, b -> generateSequence(a) { it.parentFile }.first { b.startsWith(it) } }
         try { Saves.write(all.associateBy { it.relativeTo(top).path }, "port", next); if (!next.renameTo(to)) throw StoreProblem("The backup could not be written") } finally { next.delete() }
-        dir.listFiles().orEmpty().filter { it.name.endsWith(" auto.zip") }.sortedByDescending { it.lastModified() }.drop(KEEP).forEach { it.delete() }
+        dir.listFiles().orEmpty().filter { it.name.endsWith(end) }.sortedByDescending { it.name }.drop(KEEP).dropLast(if (cloud) 1 else 0).forEach { it.delete() }
+    }
+
+    /**
+     * What the cloud has, as a .zip on the phone: a port's save may be of no use to the PC game, and Steam keeps no
+     * older ones. [load] is the engine's "cloud_down"; it gets empty folders in place of the real ones. Throws when
+     * the cloud's saves cannot be had, and then nothing may go up.
+     */
+    internal fun keepCloud(name: String, game: Boolean, own: Boolean, load: (folder: String, saves: String?) -> Unit) {
+        val at = File(Paths.files, "ports/cloud").apply { Wipe.folder(this); mkdirs() }
+        try {
+            val folder = File(at, "game").apply { mkdirs() }
+            val saves = File(at, "saves").apply { mkdirs() }
+            load(if (game) folder.path else "", if (own) saves.path else null)
+            backUp(name, at.walkTopDown().filter { it.isFile }.toList(), cloud = true)
+        } finally { Wipe.folder(at) }
     }
 
     /** Brings both sides in step; [choose] is asked when both have changed, null leaves that open. Off the main thread. */
     fun sync(id: String, choose: ((Long, Long) -> CloudSaves.Side)? = null) {
         val o = read(id)
         val app = text(o, "app") ?: return
-        if (Shelf.store(StoreId.STEAM).account == null) return
+        if (!signedIn()) return
         try {
             val r = ask(id, app, "cloud_look")
             fun down() { val p = r.optJSONArray("paths"); backUp(text(o, "name") ?: id, (0 until (p?.length() ?: 0)).map { File(p!!.getString(it)) }); ask(id, app, "cloud_down") }
+            fun up() {
+                keepCloud(text(o, "name") ?: id, text(o, "game")?.let { File(it).isDirectory } == true, text(o, "folder") != null) { folder, saves -> steam("cloud_down", args(app, folder, saves, null)) }
+                ask(id, app, "cloud_up")
+            }
             when (r.optString("verdict")) {
                 "down" -> down()
-                "up" -> ask(id, app, "cloud_up")
-                "ask" -> when (choose?.invoke(r.optLong("here"), r.optLong("there"))) { CloudSaves.Side.HERE -> ask(id, app, "cloud_up"); CloudSaves.Side.CLOUD -> down(); else -> write(id) { put("both", true) } }
+                "up" -> up()
+                "ask" -> when (choose?.invoke(r.optLong("here"), r.optLong("there"))) { CloudSaves.Side.HERE -> up(); CloudSaves.Side.CLOUD -> down(); else -> write(id) { put("both", true) } }
             }
         } catch (e: Exception) {
             android.util.Log.w("DirectGames", "saves of a port", e)

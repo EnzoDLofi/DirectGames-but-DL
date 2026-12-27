@@ -789,6 +789,67 @@ class PortsTest {
         assertEquals(setOf("SorR.dat", "mod/empty.txt", "portable.txt", "savegame/two.sor"), PortData.files(PortData.Plan(from, to, PortData.Shape.ZIP)).map { it.rel }.toSet())
     }
 
+    private fun paths() = RuntimeEnvironment.getApplication().let { it.applicationInfo.nativeLibraryDir = "/tmp"; com.directgames.core.Paths.init(it) }
+
+    @Test fun `the cloud's saves are kept before a port's go up`() {
+        paths()
+        val dir = com.directgames.core.Saves.folder(com.directgames.core.GameEntry("port", "Half-Life - Android", ""))
+        val temp = File(com.directgames.core.Paths.files, "ports/cloud")
+        PortSaves.keepCloud("Half-Life", game = true, own = false) { folder, saves -> assertNull(saves); assertTrue(File(folder).isDirectory); File(folder, "save").mkdirs(); File(folder, "save/one.sav").writeText("from the PC") }
+        val zip = dir.listFiles()!!.single { it.name.endsWith(" cloud.zip") }
+        ZipFile(zip).use { z -> assertEquals("from the PC", z.getInputStream(z.entries().nextElement()).reader().readText()) }
+        assertFalse(temp.exists())
+        // An empty cloud has nothing to keep.
+        PortSaves.keepCloud("Half-Life", game = false, own = true) { folder, saves -> assertEquals("", folder); assertTrue(File(saves!!).isDirectory) }
+        assertEquals(1, dir.listFiles()!!.size)
+        // What cannot be had stops everything, and leaves nothing behind.
+        assertThrows(IOException::class.java) { PortSaves.keepCloud("Half-Life", game = true, own = false) { folder, _ -> File(folder, "half").writeText("x"); throw IOException("no connection") } }
+        assertFalse(temp.exists()); assertEquals(1, dir.listFiles()!!.size)
+        // The first ones stay for good, of the later ones the last five.
+        for (i in 1..9) File(dir, "2027-01-0$i 00-00-00 cloud.zip").writeText("x")
+        val first = zip.apply { renameTo(File(dir, "2026-01-01 00-00-00 cloud.zip")) }.let { "2026-01-01 00-00-00 cloud.zip" }
+        PortSaves.keepCloud("Half-Life", game = true, own = false) { folder, _ -> File(folder, "a.sav").writeText("later") }
+        val left = dir.list()!!.filter { it.endsWith(" cloud.zip") }.sorted()
+        assertEquals(6, left.size); assertEquals(first, left.first())
+    }
+
+    @Test fun `nothing goes up before the cloud's saves are safe`() {
+        paths()
+        File(com.directgames.core.Paths.files, "ports/saves").mkdirs()
+        File(com.directgames.core.Paths.files, "ports/saves/p.json").writeText("""{"id":"p","on":true,"app":"70","name":"Up Test","folder":"/storage/emulated/0/Saves of it"}""")
+        val (steam, signedIn) = PortSaves.steam to PortSaves.signedIn
+        val asked = ArrayList<String>()
+        var there = true
+        var verdict = "up"
+        PortSaves.signedIn = { true }
+        PortSaves.steam = { what, args ->
+            asked += what
+            val saves = args.getJSONObject("options").getString("saves")
+            if (what == "cloud_down") {
+                // Never into the user's own folder.
+                assertTrue(saves, "ports/cloud" in saves)
+                if (!there) throw com.directgames.stores.StoreProblem("A save did not arrive whole. Try again")
+                File(saves, "pc.sav").writeText("pc")
+            } else assertEquals("/storage/emulated/0/Saves of it", saves)
+            JSONObject().put("verdict", if (what == "cloud_look") verdict else "same").put("seen", JSONObject()).put("paths", JSONArray())
+        }
+        try {
+            there = false
+            PortSaves.sync("p")
+            assertEquals(listOf("cloud_look", "cloud_down"), asked)
+            assertEquals("A save did not arrive whole. Try again", PortSaves.state("p").problem)
+            // The same when the user says that his are the ones to keep.
+            asked.clear(); verdict = "ask"
+            PortSaves.sync("p") { _, _ -> com.directgames.stores.CloudSaves.Side.HERE }
+            assertEquals(listOf("cloud_look", "cloud_down"), asked)
+            there = true; asked.clear()
+            PortSaves.sync("p") { _, _ -> com.directgames.stores.CloudSaves.Side.HERE }
+            assertEquals(listOf("cloud_look", "cloud_down", "cloud_up"), asked)
+            assertNull(PortSaves.state("p").problem)
+            assertEquals(1, com.directgames.core.Saves.folder(com.directgames.core.GameEntry("port", "Up Test - Android", "")).listFiles()!!.count { it.name.endsWith(" cloud.zip") })
+        } finally { PortSaves.steam = steam; PortSaves.signedIn = signedIn }
+    }
+
     @Test fun `a word between two marked paths is no file`() {
         assertEquals(listOf("SorR.dat"), PortCatalog.namesIn("Put `xash/valve` or `xash/gearbox` there, with `SorR.dat`"))
         assertEquals(emptyList<String>(), PortCatalog.namesIn("`Data/x` and `Data/y`"))
