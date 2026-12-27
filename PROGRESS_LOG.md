@@ -9,6 +9,8 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 - "What works": what the port can do (Steam sign-in, cloud saves, achievements, online play, controller, mods) is read from the lists' texts and its project page; "Not mentioned" when nobody says so. Tried on the 90 most used ports.
 - Steam's cloud for ports without their own (ports/PortSaves.kt): only where the place of the saves is certain, i.e. the folder of game files a port names, or one the user points to. Off until switched on, a backup first, nothing is deleted in the cloud.
 - Engine: Owned.data {os, branch, port}; "branches"; saves with option "port". Its tests pass but three of EA's (lsx greeting), which fail on main in the same way.
+- DEVICE, Odin, 11:50 PM (d4681a85): 511 ports, 43 of them of the owner's games; Streets of Rage Remake: 415 MB copied, app installed through Android's question, in the library, opens with Play (its own first page; it then wants access to all files, which is the owner's to give). A port of a Steam game shows its real size. NOT tried: loading from a store into a port's folder, Mac and Linux builds, moving, .zip, Steam's cloud for ports, an update of a port.
+- Found there and fixed: Android brought back the question of an earlier, given up installation (FLAG_ACTIVITY_CLEAR_TASK, also for the app's own updates); the lists took 70 MB (now 6.5).
 - Left out against DroidDeck: DLLs a few ports want from the game's DirectX installers (it uses Linux tools for that), OpenSA2's own .zip check.
 
 ## 2026-12-26 10:38 PM EST: The game's menu shows a change at once (fix/menu-live, on main)
