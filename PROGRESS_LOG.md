@@ -2,6 +2,13 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-27 12:53 AM EST: Release 0.7.6
+- Owner, 12:42 AM: release what is on main; Recomps stays experimental, tried with several of his own games, not thoroughly beyond that.
+- App from run 52065011699 (20398c0a), five jobs green. Contents: gyro, graphics card menu, EA's cloud saves and achievements, Mali usage, menus at once, less delay with frame generation, Recomps.
+- Last fix before it: a port's saves go up to Steam only after the cloud's own are kept on the phone as a .zip (fix/port-cloud-backup).
+- README: new pictures (library, Recomps, a port, layouts, graphics cards), taken on the Odin.
+- Owed: an achievement really earned in an EA game; more ports; evener pictures with frame generation.
+- Next: Mac games with Machlator's engine, on a branch of its own.
 ## 2026-12-26 11:30 PM EST: Recomps, Android ports of PC games (feat/recomps, on main, one port PROVEN on the Odin)
 - Why: owner, 11:15 PM: "can we just add the same recomp support to DirectGames for now, to be the same as droiddeck?"; 11:16 PM: "it will need to list if steam, game saves, etc are supported with the app and DirectGames as well to sync and run".
 - New page "Recomps" (5th tab) with the lists of Recompa and Decomp Buddy (PC, DOS and Mac games only), the user's own games first; "Android port" on a game's page. Matching, trust in a maker's key, copy, move and .zip rules are DroidDeck's (GPL-3.0), credited in the files.
