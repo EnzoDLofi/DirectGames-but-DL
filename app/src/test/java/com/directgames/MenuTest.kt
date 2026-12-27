@@ -195,6 +195,7 @@ class MenuTest {
 
     /** As in a game: the lines get the same things each time, so only the settings themselves can tell that one has changed. */
     @Test fun `a change of the controls is seen at once`() {
+        com.directgames.core.Paths.init(ApplicationProvider.getApplicationContext())
         val how = com.directgames.core.Handling.app
         how.gyro = "stick"; how.gyroSpeed = 200; how.gyroReversed = false; how.vibration = 100
         open { var version by remember { mutableIntStateOf(0) }; ControlLines(how, null, true, version, { version++ }, {}, {}, {}) {} }
