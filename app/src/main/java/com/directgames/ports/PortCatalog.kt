@@ -96,17 +96,22 @@ object PortCatalog {
         val dir = File(Paths.files, "ports").apply { mkdirs() }
         fun get(feed: Feed, valid: (File) -> Boolean) = if (offline) File(dir, "${feed.id}.json").takeIf { it.isFile }
             else runCatching { fetch(feed, dir, refresh, valid) }.onFailure { Log.w(TAG, "${feed.id}: $it") }.getOrNull()
-        fun has(key: String): (File) -> Boolean = { f -> JSONObject(f.readText()).optJSONArray(key) != null }
-        val recompa = get(RECOMPA, has("ports"))?.let { f -> runCatching { fromRecompa(JSONObject(f.readText())) }.onFailure { Log.w(TAG, "recompa: $it") }.getOrNull() }.orEmpty()
+        // Consoles' games and everything that is not asked for make up most of the lists; what stays is a fraction, and quick to read.
+        fun has(key: String, keep: (JSONObject) -> Boolean): (File) -> Boolean = { f ->
+            val all = JSONObject(f.readText()).optJSONArray(key)
+            if (all != null) f.writeText(JSONObject().put(key, JSONArray(all.objects().filter(keep))).toString())
+            all != null
+        }
+        val recompa = get(RECOMPA, has("ports") { it.optString("original_platform") in PC_ORIGINS })?.let { f -> runCatching { fromRecompa(JSONObject(f.readText())) }.onFailure { Log.w(TAG, "recompa: $it") }.getOrNull() }.orEmpty()
         val buddy = runCatching {
-            val catalog = get(DECOMP_BUDDY, has("games")) ?: return@runCatching emptyList()
+            val catalog = get(DECOMP_BUDDY, has("games") { it.optString("console") in DB_PC }) ?: return@runCatching emptyList()
             // A download is parsed in full before it may replace the cache; that parse is then the one used.
             var parsed: Map<String, AndroidPlan>? = null
             var published = false
             val plansFile = if (offline) File(dir, "${DECOMP_BUDDY_PLANS.id}.json").takeIf { it.isFile } else runCatching {
                 fetch(DECOMP_BUDDY_PLANS, dir, refresh, { f ->
                     val result = f.bufferedReader().use { androidPlans(it) }
-                    if (result.isNotEmpty()) parsed = result
+                    if (result.isNotEmpty()) { parsed = result; f.writeText(plansText(result)) }
                     result.isNotEmpty()
                 }) { published = true }
             }.onFailure { Log.w(TAG, "${DECOMP_BUDDY_PLANS.id}: $it") }.getOrNull()
@@ -370,6 +375,14 @@ object PortCatalog {
         }
         return out
     }
+
+    /** The same list with nothing in it but what is read from it. */
+    internal fun plansText(plans: Map<String, AndroidPlan>): String = JSONObject().put("plans", JSONObject().apply {
+        for ((id, p) in plans) put(id, JSONObject().put("targets", JSONObject().put("android", JSONObject().put("games", JSONArray().put(
+            JSONObject().put("game_title", p.title).put("build", JSONObject().put("method", "release").put("release_asset", p.asset).put("release_tag", p.tag).put("package_id", p.pkg).put("scanned", JSONObject().put("sha256", p.sha256)))
+                .put("game_files", JSONArray(p.files.map { JSONObject().put("label", it.label).put("description", it.description).put("expected_filename", it.fileName).put("how_provided", it.how).put("push_to", it.pushTo) })),
+        )))))
+    }).toString()
 
     private fun JsonReader.str(): String? = if (peek() == JsonToken.STRING) nextString().takeIf { it.isNotBlank() } else { skipValue(); null }
 

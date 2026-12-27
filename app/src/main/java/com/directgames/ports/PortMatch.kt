@@ -54,6 +54,7 @@ object PortMatch {
     fun find(port: PortCatalog.Port, copies: List<Copy>): List<Found> = find(port, Index(copies))
 
     internal fun how(port: PortCatalog.Port, copy: Copy): How? {
+        if (copy.store == StoreId.STEAM && copy.id in WRONG) return null
         if (copy.store == StoreId.STEAM && port.steamAppIds.isNotEmpty()) return if (copy.id in port.steamAppIds) How.EXACT else null
         // A remake Steam sells under the original's name is another game to a port of the original.
         if (copy.store == StoreId.STEAM && copy.id in REMAKES) return null
@@ -63,6 +64,8 @@ object PortMatch {
 
     // Steam apps named like the classic a port was made for: DOOM (2016), Resident Evil 2 (2019) and 3 (2020),
     // Need for Speed Most Wanted (2012), Oblivion Remastered. A port made for one of them names its app id.
+    /** Numbers the lists give to the wrong game: the port of Need for Speed Most Wanted is of the one of 2005, which Steam has never sold. */
+    private val WRONG = setOf("1262560")
     private val REMAKES = setOf("379720", "883710", "952060", "1262560", "2623190")
 
     // After Decomp Buddy's rules (src/stores.js): a leading possessive ("Sid Meier's") is dropped and store-edition words

@@ -766,6 +766,17 @@ class PortsTest {
         assertEquals(game, PortData.part(game, File("/sdcard/half-life")))
     }
 
+    @Test fun `the short list says the same as the long one`() {
+        val long = PortCatalog.androidPlans(StringReader(buddyPlans)); val short = PortCatalog.androidPlans(StringReader(PortCatalog.plansText(long)))
+        fun all(m: Map<String, PortCatalog.AndroidPlan>) = m.mapValues { (_, p) -> listOf(p.title, p.asset, p.tag, p.sha256, p.pkg) + p.files.map { listOf(it.label, it.description, it.fileName, it.how, it.pushTo) } }
+        assertEquals(all(long), all(short)); assertEquals(2, long.size)
+    }
+
+    @Test fun `a game under another's name does not count`() {
+        val port = ports().first().copy(game = "Need for Speed: Most Wanted", name = "NFS Most Wanted", aliases = emptyList(), steamAppIds = setOf("1262560"))
+        assertNull(PortMatch.how(port, PortMatch.Copy(StoreId.STEAM, "1262560", "Need for Speed™ Most Wanted", null, null, null)))
+    }
+
     @Test fun `a word between two marked paths is no file`() {
         assertEquals(listOf("SorR.dat"), PortCatalog.namesIn("Put `xash/valve` or `xash/gearbox` there, with `SorR.dat`"))
         assertEquals(emptyList<String>(), PortCatalog.namesIn("`Data/x` and `Data/y`"))

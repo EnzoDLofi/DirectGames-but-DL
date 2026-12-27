@@ -984,5 +984,6 @@
 "Not in this folder: {}": "error, {} = file name",
 "No": "value: a feature does not work",
 "Steam has no such files of this game": "error",
-"{} changed meanwhile": "error: a file changed while it was copied; {} = file name"
+"{} changed meanwhile": "error: a file changed while it was copied; {} = file name",
+"Get the files again": "line that unfolds the choices for copying or downloading the game's files once more"
 }

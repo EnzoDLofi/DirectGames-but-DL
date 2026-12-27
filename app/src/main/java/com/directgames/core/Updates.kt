@@ -251,7 +251,7 @@ object Updates {
         ear = object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
                 when (i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
-                    @Suppress("DEPRECATION") PackageInstaller.STATUS_PENDING_USER_ACTION -> i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)?.let { app.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    @Suppress("DEPRECATION") PackageInstaller.STATUS_PENDING_USER_ACTION -> i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)?.let { app.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) }
                     // The user has thought better of it.
                     PackageInstaller.STATUS_SUCCESS, PackageInstaller.STATUS_FAILURE_ABORTED -> {}
                     else -> { android.util.Log.w("DirectGames", "install: " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)); says = "The update could not be installed" }

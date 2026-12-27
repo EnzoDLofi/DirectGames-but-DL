@@ -984,5 +984,6 @@
 "Not in this folder: {}": "ไม่มีในโฟลเดอร์นี้: {}",
 "No": "ไม่ได้",
 "Steam has no such files of this game": "Steam ไม่มีไฟล์แบบนี้ของเกมนี้",
-"{} changed meanwhile": "{} ถูกเปลี่ยนแปลงระหว่างนั้น"
+"{} changed meanwhile": "{} ถูกเปลี่ยนแปลงระหว่างนั้น",
+"Get the files again": "รับไฟล์อีกครั้ง"
 }

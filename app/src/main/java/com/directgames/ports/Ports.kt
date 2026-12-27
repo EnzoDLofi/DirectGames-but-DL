@@ -137,6 +137,9 @@ object Ports {
 
     // ---- work
 
+    /** What a job says while Android asks the user. */
+    const val ANDROID = "Waiting for Android"
+
     enum class Kind { APP, FILES }
     enum class State { WAITING, LOADING, FAILED }
 
@@ -207,7 +210,7 @@ object Ports {
         if (sum != null && Updates.sum(to) != sum) { to.delete(); throw PortApk.Refused("The download is damaged") }
         val apk = if (to.name.endsWith(".zip")) PortApk.unzip(to, build.zipEntry, File(dir, "inside.apk"), build.entryPath, build.entrySha256) else to
         j.check()
-        j.says = "Waiting for Android"
+        j.says = ANDROID
         val pkg = PortApk.install(app, port, build, apk) { j.stop } ?: return@add
         // It stands in the library from now on, with the picture from the list.
         AndroidGames.all(app).firstOrNull { it.id == pkg }?.let { a ->

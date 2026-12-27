@@ -984,5 +984,6 @@
 "Not in this folder: {}": "Нет в этой папке: {}",
 "No": "Нет",
 "Steam has no such files of this game": "В Steam нет таких файлов этой игры",
-"{} changed meanwhile": "Файл {} изменился во время копирования"
+"{} changed meanwhile": "Файл {} изменился во время копирования",
+"Get the files again": "Получить файлы ещё раз"
 }

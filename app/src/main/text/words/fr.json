@@ -984,5 +984,6 @@
 "Not in this folder: {}": "Absent de ce dossier : {}",
 "No": "Non",
 "Steam has no such files of this game": "Steam n'a pas ces fichiers pour ce jeu",
-"{} changed meanwhile": "{} a changé entre-temps"
+"{} changed meanwhile": "{} a changé entre-temps",
+"Get the files again": "Récupérer à nouveau les fichiers"
 }

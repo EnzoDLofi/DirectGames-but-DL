@@ -984,5 +984,6 @@
 "Not in this folder: {}": "Ei tässä kansiossa: {}",
 "No": "Ei",
 "Steam has no such files of this game": "Steamissa ei ole tämän pelin tällaisia tiedostoja",
-"{} changed meanwhile": "{} muuttui kesken kaiken"
+"{} changed meanwhile": "{} muuttui kesken kaiken",
+"Get the files again": "Hae tiedostot uudelleen"
 }

@@ -984,5 +984,6 @@
 "Not in this folder: {}": "이 폴더에 없음: {}",
 "No": "아니요",
 "Steam has no such files of this game": "Steam에 이 게임의 해당 파일이 없습니다",
-"{} changed meanwhile": "{} 파일이 그사이 변경되었습니다"
+"{} changed meanwhile": "{} 파일이 그사이 변경되었습니다",
+"Get the files again": "파일 다시 가져오기"
 }

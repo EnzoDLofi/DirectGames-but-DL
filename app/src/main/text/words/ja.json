@@ -984,5 +984,6 @@
 "Not in this folder: {}": "このフォルダーにありません：{}",
 "No": "いいえ",
 "Steam has no such files of this game": "Steam にはこのゲームの該当ファイルがありません",
-"{} changed meanwhile": "{} が途中で変更されました"
+"{} changed meanwhile": "{} が途中で変更されました",
+"Get the files again": "ファイルをもう一度取得"
 }

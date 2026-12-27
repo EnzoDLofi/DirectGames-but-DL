@@ -131,7 +131,7 @@ object PortApk {
     fun ask(context: Context) { runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
 
     private const val ANSWER = ".PORT"
-    private class Answer { val here = CountDownLatch(1); @Volatile var status = -1; @Volatile var says: String? = null }
+    private class Answer { val here = CountDownLatch(1); @Volatile var status = -1; @Volatile var says: String? = null; @Volatile var question: Intent? = null }
     private val waiting = ConcurrentHashMap<Int, Answer>()
 
     /** Checks that [apk] is what the list says, hands it to Android and waits for the user's answer there. Its package, or null when [stop] ended it. */
@@ -173,6 +173,12 @@ object PortApk {
         else -> "Android did not install it"
     }
 
+    /** Without the second flag Android may bring back the question of an earlier attempt, and a yes to that installs nothing. */
+    private fun show(app: Context, question: Intent) { runCatching { app.startActivity(question.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)) } }
+
+    /** Android's question once more, for somebody who has left it. */
+    fun again(context: Context) { waiting.values.firstNotNullOfOrNull { it.question }?.let { show(context.applicationContext, it) } }
+
     private var ear: BroadcastReceiver? = null
 
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
@@ -182,7 +188,7 @@ object PortApk {
             override fun onReceive(c: Context, i: Intent) {
                 val a = waiting[i.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)] ?: return
                 val status = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-                if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) { @Suppress("DEPRECATION") i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)?.let { runCatching { app.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }; return }
+                if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) { @Suppress("DEPRECATION") i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)?.let { a.question = it; show(app, it) }; return }
                 a.status = status; a.says = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
                 if (status != PackageInstaller.STATUS_SUCCESS) android.util.Log.w("DirectGames", "port: $status ${a.says}")
                 a.here.countDown()

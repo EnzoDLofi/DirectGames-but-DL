@@ -221,7 +221,7 @@ internal fun PortSheet(activity: MainActivity, port: PortCatalog.Port, files: ((
     fun install(b: PortCatalog.Apk) { if (PortApk.allowed(activity)) Ports.install(port, b) else PortPlay.then({ PortApk.allowed(activity) }, { PortApk.ask(activity) }) { Ports.install(port, b) } }
     val main = remember { FocusRequester() }
     Sheet(port.name, onClose, tabs = listOf("Setup", "What works", "About"), tab = tab, onTab = { tab = it }, width = 620.dp, part = inst != null, bottom = {
-        if (app != null) PillButton("Stop") { Ports.stop(app) }
+        if (app != null) { PillButton("Stop") { Ports.stop(app) }; if (app.says == Ports.ANDROID) PillButton("Go on", main = true) { PortApk.again(activity) } }
         else if (inst != null && update != null) PillButton("Update") { install(update) }
         if (copying != null) PillButton("Stop copying") { Ports.stop(copying) }
         else if (there != null && there.getOrNull(needAt) == null && fill.from != null) PillButton(fill.word, main = inst != null, enabled = fill.ready) { files { fill.go() } }
@@ -254,7 +254,11 @@ internal fun PortSheet(activity: MainActivity, port: PortCatalog.Port, files: ((
                 need?.os?.let { os -> Hint(Words.of("It needs the {} version of the game", if (os == "macos") "Mac" else "Linux")) }
                 if (at != null && inst != null) { if (fill.asks(at)) Hint("Choose this folder in the app when it asks for the game", calm = true) else if (PortApk.wantsFiles(activity, inst.pkg)) Line("Let the app read the files") { PortApk.openFileAccess(activity, inst.pkg) } }
                 wrong(Ports.Kind.FILES)
-                if (copying == null) FillLines(fill, { browse = "from" }, { browse = "to" }, at != null, files)
+                if (copying == null) {
+                    @Composable fun lines() = FillLines(fill, { browse = "from" }, { browse = "to" }, at != null, files)
+                    // With the files in place this is seldom needed again.
+                    if (at != null) Fold("Get the files again", "") { lines() } else lines()
+                }
             }
             1 -> Works(port, build, inst, needs, saves, { browse = "saves" }, files) { saves++ }
             else -> {
