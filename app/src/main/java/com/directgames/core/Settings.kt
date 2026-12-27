@@ -1,14 +1,21 @@
 package com.directgames.core
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import org.json.JSONObject
 
 /** The user's general choices. Anything not set follows our suggestion. */
 object Settings {
-    private val data: JSONObject by lazy { runCatching { JSONObject(Paths.settings.readText()) }.getOrDefault(JSONObject()) }
+    /** Counts the changes. Who shows a setting has read this, too, and is drawn again after one. */
+    var changes by mutableIntStateOf(0); internal set
+    private val stored: JSONObject by lazy { runCatching { JSONObject(Paths.settings.readText()) }.getOrDefault(JSONObject()) }
+    private val data: JSONObject get() { changes; return stored }
 
     private fun set(key: String, value: Any?) {
-        if (value == null) data.remove(key) else data.put(key, value)
-        Paths.settings.writeText(data.toString())
+        if (value == null) stored.remove(key) else stored.put(key, value)
+        Paths.settings.writeText(stored.toString())
+        changes++
     }
 
     fun part(type: PartType): String? = data.optString("part_${type.name}").ifEmpty { null }

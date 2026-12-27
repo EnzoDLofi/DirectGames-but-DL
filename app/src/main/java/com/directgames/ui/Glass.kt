@@ -218,7 +218,7 @@ fun PillButton(text: String, modifier: Modifier = Modifier, main: Boolean = fals
 fun Line(title: String, value: String? = null, chosen: Boolean = false, warn: Boolean = false, focus: FocusRequester? = null, onLong: (() -> Unit)? = null, icon: (@Composable () -> Unit)? = null, open: Boolean? = null, /** Tells lines with the same title apart. */ id: String = title, /** The colour of the value. */ tint: Color? = null, /** Small below the title, never translated. */ note: String? = null, onClick: () -> Unit) {
     val lines = LocalLines.current
     Row(
-        Modifier.fillMaxWidth().then(if (lines != null && lines.last == id) Modifier.focusRequester(lines.focus) else Modifier)
+        Modifier.padding(start = LocalInset.current).fillMaxWidth().then(if (lines != null && lines.last == id) Modifier.focusRequester(lines.focus) else Modifier)
             .choice(RoundedCornerShape(14.dp), 1.015f, focus, onFocus = { lines?.used(id) }, onLong = onLong) { lines?.used(id); onClick() }
             .background(if (chosen) Cyan.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.05f)).heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),

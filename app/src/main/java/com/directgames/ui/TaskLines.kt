@@ -50,7 +50,7 @@ internal fun TaskList(tasks: List<Task>, onEnd: (Task) -> Unit, onAsk: (String) 
         for ((title, program) in WindowsDesktop.tools) choice(title) { onStart(listOf(program)) }
     }
     for (t in programs) line(t, 0)
-    if (own.isNotEmpty()) Fold("In the background", "${own.size}") { for (t in own) line(t, 14) }
+    if (own.isNotEmpty()) Fold("In the background", "${own.size}", inset = false) { for (t in own) line(t, 14) }
 }
 
 private fun Task.says() = listOfNotNull(

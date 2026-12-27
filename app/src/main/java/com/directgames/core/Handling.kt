@@ -8,12 +8,13 @@ class Handling private constructor(own: Map<String, Any>?, private val keep: (Ma
     private val own = own?.toMutableMap()
 
     @Suppress("UNCHECKED_CAST")
-    private fun <T : Any> get(key: String, app: T): T = own?.get(key)?.takeIf { it::class == app::class } as T? ?: app
+    private fun <T : Any> get(key: String, app: T): T = own.also { Settings.changes }?.get(key)?.takeIf { it::class == app::class } as T? ?: app
     /** What is the same as in the app is not kept, so that it follows. */
     private fun <T : Any> set(key: String, v: T, app: T, general: () -> Unit) {
         val own = own ?: return general()
         if (v == app) own -= key else own[key] = v
         keep(own.toMap())
+        Settings.changes++
     }
 
     var touchButtons: String

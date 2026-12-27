@@ -87,7 +87,7 @@ fun <T> PickSome(title: String, options: List<Option<T>>, on: Set<T>, onSwitch: 
 }
 
 /** Lines of a group stand a little to the right. */
-private val LocalInset = compositionLocalOf { 0.dp }
+internal val LocalInset = compositionLocalOf { 0.dp }
 
 /** Lines that are seldom needed, folded into one. */
 @Composable
@@ -144,8 +144,11 @@ private fun DropDown(title: String, value: String, options: List<Option<*>>, mar
             }
         },
     ) {
-        Line(title, value, focus = head, open = open, note = note) { picks.open = if (open) null else title }
-        if (open) Options(options, marked, at.coerceAtLeast(0), buttons, onPick)
+        // The whole stands to the right already.
+        CompositionLocalProvider(LocalInset provides 0.dp) {
+            Line(title, value, focus = head, open = open, note = note) { picks.open = if (open) null else title }
+            if (open) Options(options, marked, at.coerceAtLeast(0), buttons, onPick)
+        }
     }
 }
 

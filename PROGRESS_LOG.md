@@ -2,6 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-26 10:38 PM EST: The game's menu shows a change at once (fix/menu-live, not merged)
+- Why: the owner's gyro tester on Telegram (POCO F5 class phone, Adreno 725, Crysis 3, gyro on the mouse, aimed 211 s): "the gyro works. Gyro setting is more simple than in Bannerlator", but a changed setting keeps its old words until the menu is closed and opened again.
+- The lines of a menu are drawn again only when what they are given is new, and the settings object is always the same one. All lines for the controller and the buttons on the screen had it (also Vibration, Stick dead zone, Swap), not only the gyro's. Now Settings and Handling count their changes in a value the pages see (Settings.changes), so whoever shows a setting is drawn again. Test in MenuTest; on its own without the fix: run 52051490112.
+- Lines inside a folded group ("Fit to this game", "Reverse up and down") stand to the right like the others.
+
 ## 2026-12-26 9:27 PM EST: Achievements of EA's games from Steam (feat/ea-achievements, not merged, NOT device-tested)
 - Why: owner: "if bannerlator had in game achievements can't we make sure to have them also?" (9:22 PM), with a picture of Bannerlator's card for "Rooftop Duel" in Jedi: Survivor (there EA's own program hands them on to Steam).
 - Jedi: Survivor has no Steam part at all. It tells EA's program by number (QueryAchievements, GrantAchievement); Steam's names end in the same numbers (Achievement_GOSCC_a1 to a53). ea/earned.rs finds Steam's entry, the app shows its usual card and unlocks it at Steam; without a connection it waits in earned.txt for the next start.
