@@ -24,6 +24,7 @@
 
 #include "config.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
 
@@ -69,9 +70,21 @@ static UINT direct_UpdateDisplayDevices( const struct gdi_device_manager *manage
     struct direct_edid_hdr hdr = { welcome.v[3], welcome.v[4], welcome.v[5] / 10000.0 };
     unsigned char edid[DIRECT_EDID_SIZE];
     struct pci_id pci = {0};
+    const char *card = getenv( "DG_CARD" );
+    unsigned int vendor, device;
     BOOL listed = FALSE;
+    int len = 0;
 
-    manager->add_gpu( "DirectGames", &pci, NULL, param );
+    /* The graphics card the user wants games to see (vendor:device:name), else the chip as it is. Wine hands
+     * this name on to Vulkan programs too, and links it to the real chip by itself. */
+    if (card && sscanf( card, "%4x:%4x:%n", &vendor, &device, &len ) == 2 && len && card[len])
+    {
+        pci.vendor = vendor;
+        pci.device = device;
+        card += len;
+    }
+    else card = "DirectGames";
+    manager->add_gpu( card, &pci, NULL, param );
     manager->add_source( "direct", DISPLAY_DEVICE_ATTACHED_TO_DESKTOP | DISPLAY_DEVICE_PRIMARY_DEVICE,
                          NtUserGetSystemDpiForProcess( NULL ), param );
     SetRect( &monitor.rc_monitor, 0, 0, width, height );

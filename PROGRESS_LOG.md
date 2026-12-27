@@ -7,7 +7,8 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 - "Graphics card games see" is no longer for Mali phones only: Options > Components, and System in a game. 28 NVIDIA, 16 AMD, 10 Intel cards, numbers checked against the PCI ID list. Old choices of Mali phones are kept.
 - DirectX 8 to 12: DXVK's own options with number and name, now in a file (DXVK_CONFIG_FILE), which every DXVK reads; the variable alone does nothing before 2.5. So Anisotropic filtering, Texture sharpness and the frame rate cap now work with 2.4.1 too. A dxvk.conf beside the game is added at the end and counts more.
 - Vulkan games: native/dgvk/src/card.rs, not for DXVK, vkd3d and Zink themselves. OpenGL: Mesa's force_gl_vendor and force_gl_renderer.
-- Not changed: Windows' own list of display devices (winedirect.drv says "DirectGames").
+- Windows' own list of display devices says the same (winedirect.drv, DG_CARD). Needed for Vulkan as well: Wine puts the name from that list over what the driver says. So new parts.
+- Before, seen with a small test program on the Odin (7:09 PM): every interface says "DirectGames", 5143:0000. Turnip's real number for these chips does not fit into 16 bits, so games get device 0000.
 
 ## 2026-12-26 5:24 PM EST: Aiming by moving the phone (feat/gyro, not merged, NOT device-tested)
 - Why: owner: "build it as best you can and I'll give it to a tester who regularly uses gyro" (5:20 PM). Bannerlator has gyro with about ten settings; open report there: L2 does not start it (it reads L2 as a button).

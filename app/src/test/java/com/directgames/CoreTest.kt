@@ -1174,16 +1174,7 @@ class CoreTest {
         assertEquals("NVIDIA GeForce RTX 3070", c.name)
         assertEquals(mapOf("DG_CARD" to "10de:2484:NVIDIA GeForce RTX 3070", "force_gl_vendor" to "NVIDIA Corporation", "force_gl_renderer" to "NVIDIA GeForce RTX 3070/PCIe/SSE2"), c.environment())
         // The game's own file still counts, and more.
-        assertEquals("a = 1
-b = 2
-dxgi.customVendorId = 10de
-dxgi.customDeviceId = 2484
-dxgi.customDeviceDesc = \"NVIDIA GeForce RTX 3070\"
-d3d9.customVendorId = 10de
-d3d9.customDeviceId = 2484
-d3d9.customDeviceDesc = \"NVIDIA GeForce RTX 3070\"
-mine = 3
-", GraphicsCard.file("a = 1; b = 2", c, "mine = 3"))
+        assertEquals(listOf("a = 1", "b = 2") + listOf("dxgi", "d3d9").flatMap { listOf("$it.customVendorId = 10de", "$it.customDeviceId = 2484", "$it.customDeviceDesc = \"NVIDIA GeForce RTX 3070\"") } + "mine = 3", GraphicsCard.file("a = 1; b = 2", c, "mine = 3")!!.trim().lines())
         assertNull(GraphicsCard.file(null, null, "mine = 3")); assertNull(GraphicsCard.of("")); assertNull(GraphicsCard.of("10de:ffff"))
         assertEquals(GraphicsCard.all.size, GraphicsCard.all.map { it.id }.toSet().size)
         for (x in GraphicsCard.all) assertTrue(x.id, Regex("[0-9a-f]{4}:[0-9a-f]{4}").matches(x.id) && ';' !in x.name && '"' !in x.name)
