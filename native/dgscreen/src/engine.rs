@@ -958,6 +958,8 @@ impl Engine {
                 t.buffer(layer, &x.buffer, x.ready);
                 if x.when > 0 { t.when(x.when - period / 2); }
                 c.ours.push(x.number);
+                // The way of a picture is told for the game's own only.
+                (c.way.came, c.way.handed) = (0, 0);
                 (Pic::Ours(x.number), x.size, 0)
             }
             None => {

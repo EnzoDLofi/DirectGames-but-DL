@@ -171,6 +171,8 @@ class CoreTest {
 
     @Test fun `DXVK is told what was chosen`() {
         val usual = DirectX.environment({ it.usual }, 1280 to 720, 1920 to 1080)
+        // With frame generation fewer frames wait in line.
+        DirectX.environment({ it.usual }, 1280 to 720, 1920 to 1080, making = true).let { assertEquals("dxgi.maxFrameLatency = 1; d3d9.maxFrameLatency = 1", it["DXVK_CONFIG"]); assertEquals("1", it["VKD3D_SWAPCHAIN_LATENCY_FRAMES"]) }
         assertEquals(mapOf("DXVK_ASYNC" to "1", "DXVK_GPLASYNCCACHE" to "1"), usual)
         val v = mapOf(DirectX.ASYNC to "off", DirectX.CACHE to "off", DirectX.CAP to "60", DirectX.FILTER to "16", DirectX.SHARP to "auto")
         // A phone held upright still shows the game sideways.

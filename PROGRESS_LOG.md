@@ -2,6 +2,13 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-26 11:50 PM EST: Less delay with frame generation (feat/fg-less-delay, not merged, NOT device-tested)
+- Why: FYZ (Telegram, 11:32 PM): "There's a delay on gyro movement if framegen is on, both in LSFG and WFG"; owner: the app should adjust by itself when it is on.
+- His log (Crysis 3, 2x on 120 Hz): 38 to 43 pictures a second without it, exactly 29.9 with it for minutes. The game's own vsync is on; missing 60 it falls to 30. On top of the half frame every frame generation needs come the frames DXVK lines up, three unless told otherwise.
+- With pictures made in between "Game's choice" now means vsync off (the app's own limit keeps the time; "On" stays on), changed at once while playing; and from the next start of the game DXVK and VKD3D line up one frame only (maxFrameLatency, VKD3D_SWAPCHAIN_LATENCY_FRAMES; both are in the versions we ship).
+- The log's "taken by Android" counted on with frame generation, up to 63000 ms: only a mistake in the counting, gone.
+- Idea for later: turn each picture by what the gyro moved since it was drawn, as the fit knows how far the view turns.
+
 ## 2026-12-26 10:38 PM EST: The game's menu shows a change at once (fix/menu-live, on main)
 - Why: the owner's gyro tester on Telegram (POCO F5 class phone, Adreno 725, Crysis 3, gyro on the mouse, aimed 211 s): "the gyro works. Gyro setting is more simple than in Bannerlator", but a changed setting keeps its old words until the menu is closed and opened again.
 - The lines of a menu are drawn again only when what they are given is new, and the settings object is always the same one. All lines for the controller and the buttons on the screen had it (also Vibration, Stick dead zone, Swap), not only the gyro's. Now Settings and Handling count their changes in a value the pages see (Settings.changes), so whoever shows a setting is drawn again. Test in MenuTest; on its own without the fix: run 52051490112.
