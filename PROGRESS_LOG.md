@@ -2,7 +2,7 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
-## 2026-12-26 11:30 PM EST: Recomps, Android ports of PC games (feat/recomps, not merged, NOT device-tested)
+## 2026-12-26 11:30 PM EST: Recomps, Android ports of PC games (feat/recomps, on main, one port PROVEN on the Odin)
 - Why: owner, 11:15 PM: "can we just add the same recomp support to DirectGames for now, to be the same as droiddeck?"; 11:16 PM: "it will need to list if steam, game saves, etc are supported with the app and DirectGames as well to sync and run".
 - New page "Recomps" (5th tab) with the lists of Recompa and Decomp Buddy (PC, DOS and Mac games only), the user's own games first; "Android port" on a game's page. Matching, trust in a maker's key, copy, move and .zip rules are DroidDeck's (GPL-3.0), credited in the files.
 - Getting files to a port: copy or move an installed game, or load it straight into the folder: Steam (also the Mac or Linux build and older versions, links written as copies), GOG, Epic, Amazon.
@@ -12,12 +12,15 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 - DEVICE, Odin, 11:50 PM (d4681a85): 511 ports, 43 of them of the owner's games; Streets of Rage Remake: 415 MB copied, app installed through Android's question, in the library, opens with Play (its own first page; it then wants access to all files, which is the owner's to give). A port of a Steam game shows its real size. NOT tried: loading from a store into a port's folder, Mac and Linux builds, moving, .zip, Steam's cloud for ports, an update of a port.
 - Found there and fixed: Android brought back the question of an earlier, given up installation (FLAG_ACTIVITY_CLEAR_TASK, also for the app's own updates); the lists took 70 MB (now 6.5).
 - 2026-12-27 12:06 AM: the port of Streets of Rage Remake RUNS (Odin, test/all 0166a072, owner gave it access to files). Its "controls seem off" came from an empty save in the Windows copy (0 bytes): the port took it for a save and left its own starter save out. Empty saves are no longer copied; the pad with the starter save in place is still to be confirmed.
+- 12:20 AM: the owner plays Streets of Rage Remake with the controller, all fine. Merged to main 12:33 AM together with feat/fg-less-delay (checks: run 52062863191, all five green). Still owed: a port of a Steam game, loading files from a store, Steam's cloud for a port.
 - Left out against DroidDeck: DLLs a few ports want from the game's DirectX installers (it uses Linux tools for that), OpenSA2's own .zip check.
-## 2026-12-26 11:50 PM EST: Less delay with frame generation (feat/fg-less-delay, not merged, NOT device-tested)
+## 2026-12-26 11:50 PM EST: Less delay with frame generation (feat/fg-less-delay, on main, PROVEN by FYZ)
 - Why: FYZ (Telegram, 11:32 PM): "There's a delay on gyro movement if framegen is on, both in LSFG and WFG"; owner: the app should adjust by itself when it is on.
 - His log (Crysis 3, 2x on 120 Hz): 38 to 43 pictures a second without it, exactly 29.9 with it for minutes. The game's own vsync is on; missing 60 it falls to 30. On top of the half frame every frame generation needs come the frames DXVK lines up, three unless told otherwise.
 - With pictures made in between "Game's choice" now means vsync off (the app's own limit keeps the time; "On" stays on), changed at once while playing; and from the next start of the game DXVK and VKD3D line up one frame only (maxFrameLatency, VKD3D_SWAPCHAIN_LATENCY_FRAMES; both are in the versions we ship).
 - The log's "taken by Android" counted on with frame generation, up to 63000 ms: only a mistake in the counting, gone.
+- PROVEN by FYZ (2026-12-27 12:12 AM, test/all 0166a072, Crysis 3): "You fix it. No more delay." His log: DXVK took maxFrameLatency 1, the game ran at 29 to 47 instead of exactly 29.9.
+- Open: the pictures are spaced less evenly now (44 to 69 a second shown, each for 1 to 6 refreshes; before a steady 60). Vsync "On" brings the old way back.
 - Idea for later: turn each picture by what the gyro moved since it was drawn, as the fit knows how far the view turns.
 
 ## 2026-12-26 10:38 PM EST: The game's menu shows a change at once (fix/menu-live, on main)
