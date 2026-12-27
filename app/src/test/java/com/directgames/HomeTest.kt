@@ -113,6 +113,37 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         rule.onNodeWithText("Friends").assertExists()
     }
 
+    @Test fun `ports to Android are found, explained and offered`() {
+        fun port(id: String, name: String, downloads: Long, text: String, needs: List<com.directgames.ports.PortCatalog.DataNeed>, vararg makers: String, dual: Boolean = false) = com.directgames.ports.PortCatalog.Port(id, name, name, emptyList(), "pc", "recomp", text, null, emptyList(),
+            makers.map { com.directgames.ports.PortCatalog.Apk("$it/$id", null, "https://x.y/a.apk", "a.apk", 48_000_000, null, "v1.2", "2026-12-01T10:00:00Z", "org.$it.$id", setOf("aa"), dualScreen = dual, downloads = downloads, rating = 4.5) }, needs, emptyList(), 26, true, emptySet(), listOf("recompa"), downloads, "2026-11-01", "https://github.com/x/$id")
+        fun need(text: String, path: String? = null) = com.directgames.ports.PortCatalog.DataNeed("data", "Game files", text, if (path != null) com.directgames.ports.PortCatalog.Delivery.SHARED_FOLDER else com.directgames.ports.PortCatalog.Delivery.IN_APP_PICKER, path, null, true)
+        val all = listOf(port("halflife", "Half-Life", 129_000, "Runs **Half-Life** natively. Sign in to Steam for the files. Steam Cloud saves and controllers work. Achievements are not supported.", listOf(need("Copy the folder `valve` to `xash`.", "xash")), "alice", "bob", dual = true),
+            port("wake", "Alan Wake", 8_000, "A recompilation with touch controls.", listOf(need("Choose the game's folder in the app."))), port("skyrim", "The Elder Scrolls V: Skyrim", 90_000, "Bethesda's game on Android.", listOf(need(""))))
+        val ports = com.directgames.ports.Ports
+        val was = ports.load
+        ports.load = { _, _ -> all }
+        fun wait(text: String) = rule.waitUntil(8_000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        try {
+            rule.onAllNodesWithText("Recomps").onFirst().performClick(); wait("Skyrim"); settle(); shot("ports")
+            assertEquals(setOf("halflife", "wake"), ports.found.keys)
+            rule.onNodeWithText("Your games").performClick(); rule.waitForIdle()
+            rule.onNodeWithText("The Elder Scrolls V: Skyrim").assertDoesNotExist(); shot("ports-yours")
+            rule.onAllNodesWithText("Half-Life").onFirst().performClick(); wait("Not installed"); settle(); shot("ports-setup")
+            rule.onNodeWithText("Install", substring = true).assertExists()
+            // The app's own folder is where the files go, from Steam where the account has the game.
+            rule.onNodeWithText("The app's folder").assertExists(); rule.onNodeWithText("Download from Steam").assertExists()
+            rule.onNodeWithText("What works").performClick(); rule.waitForIdle(); shot("ports-works")
+            for (x in listOf("Steam sign-in", "Achievements", "In the app itself", "With DirectGames", "Save folder")) rule.onNodeWithText(x).assertExists()
+            rule.onNodeWithText("No").assertExists()
+            rule.onNodeWithText("About").performClick(); rule.waitForIdle(); shot("ports-about"); rule.onNodeWithText("Recompa").assertExists()
+            press(android.view.KeyEvent.KEYCODE_BACK)
+            // A game says that there is one.
+            rule.onAllNodesWithText("Games").onFirst().performClick(); rule.waitForIdle(); store("Epic")
+            rule.onNodeWithText("Details").performClick(); rule.waitForIdle(); shot("ports-details")
+            rule.onNodeWithText("Android port").performClick(); wait("Choose the game's folder"); shot("ports-from-game")
+        } finally { ports.load = was; ports.list = emptyList(); ports.found = emptyMap(); ports.installed = emptyMap() }
+    }
+
     @Test fun `Xbox drops down its kinds, and a game says how it is played`() {
         fun chip() = rule.onNode(hasClickAction() and (hasContentDescription("Xbox") or (hasText("Xbox", substring = true) and hasText("▾", substring = true)))).performClick().also { rule.waitForIdle() }
         fun page(game: String, vararg has: String) {

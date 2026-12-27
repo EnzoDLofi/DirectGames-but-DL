@@ -129,7 +129,7 @@ object Updates {
     fun ignore() { found?.let { ignored = it.version; Settings.ignored = it.version } }
 
     /** Only https, all the way; [from]: the bytes that are here already. */
-    private fun connect(url: String, from: Long): HttpURLConnection {
+    internal fun connect(url: String, from: Long): HttpURLConnection {
         var at = URL(url)
         repeat(6) {
             if (at.protocol != "https") throw IOException("Download failed")
@@ -161,7 +161,7 @@ object Updates {
             state = if (wrong != null) State.FAILED else if (stop) State.PAUSED else State.READY
             // Android wants a service to be up before it is stopped.
             Thread.sleep(1500)
-            if (!loading && !Downloads.busy) app.stopService(Intent(app, LoadService::class.java))
+            if (!loading && !Downloads.busy && !com.directgames.ports.Ports.busy) app.stopService(Intent(app, LoadService::class.java))
         }
     }
 

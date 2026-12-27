@@ -40,6 +40,7 @@ import com.directgames.MainActivity
 import com.directgames.R
 import com.directgames.core.GameEntry
 import com.directgames.core.Updates
+import com.directgames.ports.Ports
 import com.directgames.stores.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
@@ -365,20 +366,23 @@ fun InstallSheet(game: Owned, onClose: () -> Unit) {
 /** The small bar on every page while something is loading. */
 @Composable
 fun DownloadPill(modifier: Modifier = Modifier, onOpen: () -> Unit) {
-    if (Downloads.items.isEmpty()) return
-    val i = Downloads.current ?: Downloads.items.first()
+    val j = Ports.current ?: Ports.jobs.firstOrNull()
+    if (Downloads.items.isEmpty() && j == null) return
+    val i = Downloads.current ?: if (j == null) Downloads.items.first() else null
     Row(
         modifier.choice(RoundedCornerShape(20.dp), onClick = onOpen).glass(RoundedCornerShape(20.dp)).padding(horizontal = 14.dp).heightIn(min = 40.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(when (i.state) { Downloads.State.FAILED -> "Download stopped"; Downloads.State.PAUSED -> "Paused"; else -> "${(i.part * 100).toInt()} %" }, color = Color.White, style = MaterialTheme.typography.labelLarge)
-        LinearProgressIndicator({ i.part }, Modifier.width(72.dp).height(5.dp), gapSize = 0.dp, drawStopIndicator = {})
+        Text(when (i?.state) { Downloads.State.FAILED -> "Download stopped"; Downloads.State.PAUSED -> "Paused"; else -> "${((i?.part ?: j?.part ?: 0f) * 100).toInt()} %" }, color = Color.White, style = MaterialTheme.typography.labelLarge)
+        LinearProgressIndicator({ i?.part ?: j?.part ?: 0f }, Modifier.width(72.dp).height(5.dp), gapSize = 0.dp, drawStopIndicator = {})
     }
 }
 
 /** The download list. */
 @Composable
 fun DownloadsSheet(onUpdate: () -> Unit, onClose: () -> Unit) {
+    var task by remember { mutableStateOf<Ports.Job?>(null) }
+    task?.let { j -> Sheet(j.title, { task = null }) { Line("Stop", warn = true) { Ports.stop(j); task = null } }; return }
     var open by remember { mutableStateOf<Downloads.Item?>(null) }
     open?.let { i ->
         Sheet(i.game.title, { open = null }) {
@@ -392,8 +396,9 @@ fun DownloadsSheet(onUpdate: () -> Unit, onClose: () -> Unit) {
         return
     }
     Sheet("Downloads", onClose) {
-        if (Downloads.items.isEmpty() && !Updates.shown) Text("Nothing is loading", Modifier.padding(12.dp), color = Color.White)
+        if (Downloads.items.isEmpty() && !Updates.shown && Ports.jobs.isEmpty()) Text("Nothing is loading", Modifier.padding(12.dp), color = Color.White)
         UpdateRow(onUpdate)
+        for (j in Ports.jobs) PortRow(j) { task = j }
         for (i in Downloads.items) {
             // Everything has arrived, but a slow card may take minutes to write down what is waiting.
             var still by remember(i.id) { mutableStateOf(false) }

@@ -98,8 +98,8 @@ fn port_places(rules: &[Rule], start: &Start, saves: Option<&Path>) -> Vec<Place
     let mut rest: Vec<Place> = vec![];
     for r in rules {
         let name = |token: &str| format!("{token}{}{}", r.path, if r.path.is_empty() { "" } else { "/" });
-        let own = canonical(&r.root) == Some("%GameInstall%") && r.instead.is_none();
-        let (list, name, folder) = if own { if start.folder.as_os_str().is_empty() { continue; } (&mut out, name("%GameInstall%"), below(start.folder.clone(), &r.path)) } else { let Some(token) = canonical(&r.root) else { continue }; (&mut rest, name(token), saves.map(Path::to_path_buf).unwrap_or_default()) };
+        let own = canonical(&r.root) == Some("%GameInstall%") && r.instead.is_none() && !start.folder.as_os_str().is_empty();
+        let (list, name, folder) = if own { (&mut out, name("%GameInstall%"), below(start.folder.clone(), &r.path)) } else { let Some(token) = canonical(&r.root) else { continue }; (&mut rest, name(token), saves.map(Path::to_path_buf).unwrap_or_default()) };
         if let Some(p) = list.iter_mut().find(|p| p.name == name && p.deep == r.deep) { p.patterns.push(r.pattern.clone()); continue; }
         list.push(Place { name, folder, patterns: vec![r.pattern.clone()], deep: r.deep, only: None });
     }
@@ -304,8 +304,9 @@ mod tests {
         assert!(p(&[docs, roaming], Some(&own)).is_empty());
         assert!(p(&[], None).is_empty());
         assert_eq!(p(&[], Some(&own)), [(String::new(), "own".into(), 0)]);
-        // Without the game's files there is no place either.
-        assert!(port_places(&[game], &Start::default(), None).is_empty());
+        // Where the port has the game's files is not known: then all of it is the user's folder, or nothing.
+        assert!(port_places(&[game.clone()], &Start::default(), None).is_empty());
+        assert_eq!(port_places(&[game], &Start::default(), Some(&own))[0].folder, own);
     }
 
     #[test]

@@ -2,6 +2,7 @@ package com.directgames.stores
 
 import com.directgames.core.Updates
 import com.directgames.core.Words
+import com.directgames.ports.Ports
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -40,9 +41,10 @@ class LoadService : Service() {
     private fun note(): Notification {
         val i = Downloads.current
         val u = Updates.found?.takeIf { i == null && Updates.loading }
+        val p = Ports.current?.takeIf { i == null && u == null }
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
-        return Notification.Builder(this, "load").setSmallIcon(R.drawable.icon_small).setContentTitle(i?.game?.title ?: u?.let { "DirectGames ${it.version}" } ?: Words.of("Downloads")).setContentText(i?.says?.let { Words.of(it) } ?: i?.let { "${(it.part * 100).toInt()} %" } ?: u?.let { "${(Updates.part * 100).toInt()} %" })
-            .setProgress(1000, ((i?.part ?: u?.let { Updates.part } ?: 0f) * 1000).toInt(), i == null && u == null || i?.total == 0L).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true).build()
+        return Notification.Builder(this, "load").setSmallIcon(R.drawable.icon_small).setContentTitle(i?.game?.title ?: u?.let { "DirectGames ${it.version}" } ?: p?.title ?: Words.of("Downloads")).setContentText(i?.says?.let { Words.of(it) } ?: i?.let { "${(it.part * 100).toInt()} %" } ?: u?.let { "${(Updates.part * 100).toInt()} %" } ?: p?.says?.let { Words.of(it) } ?: p?.let { "${(it.part * 100).toInt()} %" })
+            .setProgress(1000, ((i?.part ?: u?.let { Updates.part } ?: p?.part ?: 0f) * 1000).toInt(), i == null && u == null && (p == null || p.total == 0L) || i?.total == 0L).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true).build()
     }
 
     override fun onDestroy() { ui.removeCallbacks(tick); awake?.let { if (it.isHeld) it.release() }; wifi?.let { if (it.isHeld) it.release() }; super.onDestroy() }

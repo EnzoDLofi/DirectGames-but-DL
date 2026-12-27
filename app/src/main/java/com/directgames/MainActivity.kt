@@ -11,9 +11,10 @@ import com.directgames.core.Settings
 import com.directgames.play.whole
 import com.directgames.ui.AppTheme
 import com.directgames.ui.Home
+import com.directgames.ui.PAGES
 
 class MainActivity : ComponentActivity() {
-    /** The chosen page: games, stores, saves, settings. */
+    /** The chosen page: games, stores, ports, saves, settings. */
     val page = mutableIntStateOf(0)
     /** Goes up every time the app comes back, so that lists are read again. */
     val visits = mutableIntStateOf(0)
@@ -48,8 +49,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onKeyDown(code: Int, e: KeyEvent): Boolean {
         when (code) {
-            KeyEvent.KEYCODE_BUTTON_L1 -> page.intValue = (page.intValue + 3) % 4
-            KeyEvent.KEYCODE_BUTTON_R1 -> page.intValue = (page.intValue + 1) % 4
+            KeyEvent.KEYCODE_BUTTON_L1 -> page.intValue = (page.intValue + PAGES - 1) % PAGES
+            KeyEvent.KEYCODE_BUTTON_R1 -> page.intValue = (page.intValue + 1) % PAGES
             KeyEvent.KEYCODE_BUTTON_Y -> cycle.intValue++
             KeyEvent.KEYCODE_BUTTON_L2 -> turn.intValue--
             KeyEvent.KEYCODE_BUTTON_R2 -> turn.intValue++

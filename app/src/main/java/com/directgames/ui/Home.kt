@@ -42,12 +42,16 @@ import com.directgames.stores.Shelf
 import com.directgames.stores.StoreId
 import com.directgames.stores.Ubisoft
 import kotlinx.coroutines.delay
+import com.directgames.ports.PortSaves
+import com.directgames.ports.Ports
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val pages = listOf("Games", "Stores", "Saves", "Settings")
+private val pages = listOf("Games", "Stores", "Recomps", "Saves", "Settings")
+internal const val PAGES = 5
+internal const val RECOMPS = 2
 
 /** What the shelf shows. */
 private const val ALL = "All"
@@ -75,8 +79,16 @@ fun Home(activity: MainActivity) {
     LaunchedEffect(Unit) {
         Downloads.open(activity)
         Downloads.finished = { activity.runOnUiThread { reload() } }
+        Ports.open(activity); PortPlay.init(activity)
         withContext(Dispatchers.IO) { Shelf.open(); if (Shelf.old) Shelf.refresh() }
+        // Only what was read before: nobody loads lists he has never asked for.
+        if (Ports.list.isEmpty()) Ports.refresh(offline = true)
     }
+    LaunchedEffect(visits) { Ports.look(); PortPlay.back() }
+    // The ports whose own page is open, and what is looked for among all.
+    var port by remember { mutableStateOf<String?>(null) }
+    var ports by remember { mutableStateOf("") }
+    val portView = remember { PortView() }
     var filter by remember { mutableStateOf(Settings.filter) }
     var search by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
@@ -157,6 +169,7 @@ fun Home(activity: MainActivity) {
     fun play(g: GameEntry) {
         when {
             g.main == "Stream" -> stream(g)
+            g.app != null && Ports.by(g.app)?.let { PortSaves.state(it).on } == true -> PortPlay.start(Ports.by(g.app)!!, g.app)
             g.app != null -> if (!AndroidGames.open(activity, g)) Toast.makeText(activity, "${g.name} is no longer installed", Toast.LENGTH_LONG).show()
             g.exe.isEmpty() -> install(g)
             asks(g) != null -> asks(g)!!.let { s -> if (s in Shelf.accounts && Shelf.problems[s] == null) GameActivity.open(activity, g) else waiting = g }
@@ -182,9 +195,9 @@ fun Home(activity: MainActivity) {
                     else Text("DirectGames", Modifier.padding(top = 4.dp, bottom = 4.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = Color.White)
                     if (beside) Box(Modifier.weight(1f).padding(start = 2.dp)) { chips(Modifier) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        UpdatePill(!wide && Downloads.items.isNotEmpty(), { updating = true }) { loading = true }
+                        UpdatePill(!wide && (Downloads.items.isNotEmpty() || Ports.jobs.isNotEmpty()), { updating = true }) { loading = true }
                         DownloadPill { loading = true }
-                        Shelf.steam?.let { SteamSign(it, !beside && (wide || Downloads.items.isEmpty() && !Updates.shown)) { friends = true } }
+                        Shelf.steam?.let { SteamSign(it, !beside && (wide || Downloads.items.isEmpty() && Ports.jobs.isEmpty() && !Updates.shown)) { friends = true } }
                     }
                 }
                 if (!beside) chips(Modifier)
@@ -196,8 +209,9 @@ fun Home(activity: MainActivity) {
                             GamesPage(g, layout, remember(looks) { Settings.letters(layout) }, activity.turn.intValue, back)
                         }
                         1 -> StoresPage(activity) { s -> page = 0; filter(s.name) }
-                        2 -> SavesPage(activity, games.filter { it.app == null }, { files(it) }) { reload() }
-                        3 -> SettingsPage(activity) { files(it) }
+                        RECOMPS -> RecompsPage(portView, ports, { ports = "" }, { searching = true }) { port = it }
+                        3 -> SavesPage(activity, games.filter { it.app == null }, { files(it) }) { reload() }
+                        4 -> SettingsPage(activity) { files(it) }
                     }
                 }
                 if (!wide) TabRow(pages, page, Modifier.padding(12.dp)) { page = it }
@@ -215,8 +229,11 @@ fun Home(activity: MainActivity) {
             PageButton(g.main) { play(g) }, PageButton("Stream") { stream(g) }.takeIf { g.main != "Stream" && o?.cloud != null },
             PageButton("Install") { install(g) }.takeIf { g.main == "Stream" && o?.installs == true },
             PageButton(if (g.streamed) "Unpin" else "Pin") { Settings.streams = Settings.streams.let { if (g.streamed) it - g.id else it + (g.id to System.currentTimeMillis()) }; pins++ }.takeIf { !g.here && o?.cloud != null }, PageButton("Options", "X") { options = g }.takeIf { g.here },
+            Ports.of(g).let { all -> PageButton(if (all.size > 1) "Android ports" else "Android port") { if (all.size == 1) port = all[0].id else { ports = g.name; portView.only = all.map { it.id }.toSet(); portView.filter = PortFilter.ALL; details = null; page = RECOMPS } }.takeIf { all.isNotEmpty() } },
         )) { details = null }
     }
+    port?.let { id -> Ports.list.firstOrNull { it.id == id }?.let { p -> PortSheet(activity, p, { files(it) }) { port = null } } }
+    PortPlay.Question()
     options?.let { g -> GameOptions(activity, g, { options = null; reload() }) { files(it) } }
     installing?.let { o -> InstallSheet(o) { installing = null } }
     if (loading) DownloadsSheet({ loading = false; updating = true }) { loading = false }
@@ -224,7 +241,8 @@ fun Home(activity: MainActivity) {
     if (friends) FriendsSheet { friends = false }
     if (connection) ConnectionSheet { connection = false }
     waiting?.let { g -> val s = asks(g)!!; SignInSheet(activity, s, { waiting = null }) { waiting = null; signer.launch(Dispatchers.IO) { Shelf.signedIn(s) }; GameActivity.open(activity, g) } }
-    if (searching) TextSheet("Search", search, { searching = false }) { search = it; shown = null; searching = false }
+    if (searching && page == RECOMPS) TextSheet("Search", if (portView.only == null) ports else "", { searching = false }) { ports = it; portView.only = null; searching = false }
+    else if (searching) TextSheet("Search", search, { searching = false }) { search = it; shown = null; searching = false }
     starting?.let { g -> StartSheet(activity, g, { starting = null }) { how, offline -> starting = null; reload(); GameActivity.open(activity, g, how = how, offline = offline) } }
 }
 
