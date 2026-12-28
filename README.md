@@ -37,7 +37,7 @@ Some phones give full speed only to games and test programs they know by name. T
 - **EA and Ubisoft games without their apps.** DirectGames answers a game in the place of the EA app or Ubisoft Connect, with your own account there. For Ubisoft games it needs 9 MB of files instead of the whole program.
 - **Grand Theft Auto V without the Rockstar Games Launcher, also online.** Rockstar's 64-bit games from Steam get the sign-in of your own Rockstar account from DirectGames, and need internet at the start. Grand Theft Auto V asks for Story Mode or GTA Online.
 - **BattlEye the official way.** Games that ask for BattlEye run with Valve's *Proton BattlEye Runtime*, loaded with your Steam account and not changed. BattlEye and the game's maker decide who may play online.
-- **Mac games.** Games for Apple's own chips run without Windows, on [Machlator](https://github.com/K1rAQu/Machlator): from Steam, GOG and Epic Games, or a .app or .dmg of your own. New in this version.
+- **Mac games.** Games for Apple's own chips run without Windows, on [Machlator](https://github.com/K1rAQu/Machlator): from Steam, GOG and Epic Games, or a .app or .dmg of your own. This part is young.
 - **Aiming by moving the phone.** Gyro works as the right stick or the mouse, and the app fits it to each game by watching how the picture turns.
 - **Recomps, an experiment.** Fans have rebuilt some PC games to run directly on Android. A page lists these ports, your own games first, and sets them up with the files of your own copy. So far it was tried with several of the developer's own games, not thoroughly beyond that.
 - **Steam games offline.** After one start online a game also starts without Steam's servers, even with no internet.
@@ -105,7 +105,7 @@ Some phones give full speed only to games and test programs they know by name. T
 
 ## Speed
 
-AIO Graphics Test's cube at 1280x720 on an AYN Odin 3 Portal, frames a second, the same driver and DirectX parts in both versions. The way to the display is the same from 0.7 to 0.7.8:
+AIO Graphics Test's cube at 1280x720 on an AYN Odin 3 Portal, frames a second, the same driver and DirectX parts in both versions. The way to the display is the same from 0.7 to 0.7.9:
 
 | | 0.6 | 0.7 and later |
 |---|---|---|
@@ -145,7 +145,7 @@ What is only for Mali is not shown on other phones.
 | Mali, from testers' logs | Mali-G720: Bleak Sword DX at 71 to 96 pictures a second, FlatOut: Ultimate Carnage at 54 to 57. Mali-G57: Black (PC recompilation) at 30 to 45, Tomb Raider in DirectX 11 at 44 to 56, Crysis 2 ran, Call of Duty: Modern Warfare 3 at 53 to 55 in play. Mali-G68: Assassin's Creed Brotherhood ran |
 | Stores | signing in and the game lists work for all five. Installing and playing is confirmed for Steam and GOG, streaming for Xbox; installing from Epic, Amazon and Xbox is still to be confirmed |
 | BattlEye | GTA Online for about 18 minutes in a full public session, at about 29 pictures a second. Unturned on a server with BattlEye and VAC |
-| Mac games | new; DEFCON from Steam, signed in online, and Control from a .dmg, both on the REDMAGIC 12 Pro |
+| Mac games | new; DEFCON from Steam, signed in online, and Control from a .dmg, both on the REDMAGIC 12 Pro. From a tester's pictures on a Galaxy S25 Ultra: Sonic Dream Team at 120 pictures a second, Gear.Club Stradale, Lies of P and Sniper Elite 4. Oceanhorn 3 crashes at the start |
 | Steam online | Brawlhalla signed in; Left 4 Dead 2 on a server with VAC on; Counter-Strike: Source for half an hour on a server |
 | GOG online | DOOM + DOOM II: co-op and deathmatch played. Saints Row: The Third Remastered: reaches GOG's matchmaking |
 | x86-64 Wine | runs GTA Online and Unturned; few other games tried |
@@ -156,7 +156,7 @@ What is only for Mali is not shown on other phones.
 
 Logs are on by default and stay on the device, under Documents > DirectGames, until you share them yourself. The app sends nothing on its own. Settings > Logs switches them off or moves them. The last five starts of each game are kept.
 
-One tap packs them for a bug report: the device's details, the game's choices, what Wine, the graphics parts and the game were doing, and what the controller sent. If the very first setup fails, its own screen has a Share log button.
+One tap packs them for a bug report: the device's details, the game's choices, what Wine or the Mac part, the graphics parts and the game were doing, and what the controller sent. If the very first setup fails, its own screen has a Share log button.
 
 **They are cleaned before you can share them.** Every file goes through a scrubber first, with the same rules as in Bannerlator. It puts a mark such as `<redacted:token>` in place of:
 
@@ -198,7 +198,7 @@ Like Winlator, Bannerlator, GameNative and other apps of its kind, DirectGames b
 
 [Wine](https://www.winehq.org) and [Proton](https://github.com/ValveSoftware/Proton) · [FEX](https://github.com/FEX-Emu/FEX) · [Box64](https://github.com/ptitSeb/box64) · [cross86](https://github.com/asLody/cross86) · [DXVK](https://github.com/doitsujin/dxvk) · [VKD3D-Proton](https://github.com/HansKristian-Work/vkd3d-proton) · [Mesa](https://gitlab.freedesktop.org/mesa/mesa) · [Bannerlator](https://github.com/The412Banner/Bannerlator) · [WinNative](https://github.com/WinNative-Emu/WinNative) · [GameNative](https://github.com/utkarshdalal/GameNative) · [Winlator](https://github.com/brunodev85/winlator) · [MaliBridge](https://github.com/ASEbrahim/MaliBridge) · [comet](https://github.com/imLinguin/comet) · [DroidDeck](https://github.com/Droid-Deck/DroidDeck) · [Recompa](https://recompa.app) and [Decomp Buddy](https://decompbuddy.com) · [Wine Mono](https://github.com/wine-mono/wine-mono) · [Machlator](https://github.com/K1rAQu/Machlator)
 
-Thanks to everyone who sends logs and tries test versions, for 0.7 to 0.7.8 above all IIIap, Babizi Games, Delta, chryss, Dan300087, Dante, FYZ, GosuC4tch3r, iamtooshaar, lgc2935, nash333, REF4IK and Rithy-T.
+Thanks to everyone who sends logs and tries test versions, for 0.7 to 0.7.9 above all IIIap, Babizi Games, Breezyboy, Delta, chryss, Dan300087, Dante, FYZ, GosuC4tch3r, iamtooshaar, lgc2935, nash333, REF4IK and Rithy-T.
 
 The idea of giving frames straight to Android's display was first shown by Pipetto's [DisplayX](https://github.com/Pipetto-crypto/DisplayX); none of its code is used. The full list with licences is in [docs/CREDITS.md](docs/CREDITS.md).
 

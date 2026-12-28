@@ -2,6 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 2:10 PM EST: 0.7.9 being put together (owner, 2:08 PM: Mac logs, main + release, then Easy Anti-Cheat)
+- The folder rule of f23f9b77 also took "windows" and "windows_steam": narrowed (ed25f616). Old and new rule compared on 378 programs of our devices and the testers' logs: only Civilization VI and American Truck Simulator change. Device test with the test program repeated: both find their files.
+- Logs of Mac games (688fede): driver and size under "== Start", screen.log with the speed every ten seconds, the crash and its place first in faults.txt, crash.txt also for the ":mac" process.
+- Babizi, 7:57 AM: own picture size works in Tomb Raider.
+
 ## 2026-12-28 1:56 PM EST: Games in folders like Win64Steam reach their files again (fix/game-folder, not merged, DEVICE-PROVEN with a test program)
 - Logs of Civilization VI (Galaxy S26 Ultra, ends after a second) and American Truck Simulator (Mali-G77): the games ran as G:\Win64Steam\... and G:\win_x64\..., the root of drive G: right above them, so everything further up was out of reach. The folder names were only known in their exact spelling.
 - Fix f23f9b77: names by pattern (Win64Steam, Win64EOS, win_x64, WinGDK, Bin64_dx11), with tests for games' names that begin like that. A missing file of the game's own (steam_api.dll) no longer points to "Run installer".
