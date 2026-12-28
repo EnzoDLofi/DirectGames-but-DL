@@ -16,6 +16,7 @@
 -dontwarn org.webrtc.**
 # Machlator's library finds them by name.
 -keep class com.K1rAQu.Machlator.MachlatorJni { *; }
+-keep class com.K1rAQu.Machlator.SteamHostJni { *; }
 -keep class com.K1rAQu.Machlator.HostNet { *; }
 -keep class com.K1rAQu.Machlator.HostNet$* { *; }
 -keep class com.K1rAQu.Machlator.HostTls { *; }

@@ -77,6 +77,7 @@
             android:theme="@style/Game"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density" />
         <service android:name=".play.MacService" android:exported="false" android:process=":mac" />
+        <service android:name=".stores.MacSteamService" android:exported="false" android:process=":macsteam" />
         <service android:name=".play.PlayService" android:exported="false" />
         <service android:name=".stores.LoadService" android:exported="false" />
         <provider android:name=".core.LogProvider" android:authorities="${applicationId}.logs" android:exported="false" android:grantUriPermissions="true" />

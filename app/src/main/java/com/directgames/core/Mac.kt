@@ -66,7 +66,6 @@ object Mac {
 
     /** Why it cannot run here, in words for the user; null when it can. */
     fun problem(b: MacBundle): String? = when {
-        !supported -> "Mac games need Android 12"
         b.executable == null -> "The game's program is missing"
         b.arch.isMachO && !b.arch.hasArm64 -> "Made for Intel Macs only"
         b.wrapper != null && b.problem != null -> "A Windows game in a Mac wrapper"

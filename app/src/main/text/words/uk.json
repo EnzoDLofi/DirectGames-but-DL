@@ -1002,5 +1002,6 @@
 "No game is in this file": "У цьому файлі немає гри",
 "The game is there already": "Гра вже там",
 "The graphics driver lacks something this game needs": "Графічному драйверу бракує того, що потрібно цій грі",
-"The game has crashed": "Гра аварійно завершилася"
+"The game has crashed": "Гра аварійно завершилася",
+"Starting Steam": "Запуск Steam"
 }

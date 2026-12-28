@@ -57,7 +57,8 @@ fn root(name: &str, start: &Start, user: &Path, account: u64) -> Option<(&'stati
 
 /// What the game keeps through Steam itself lies where its Steam looks: Valve's client or Goldberg.
 fn remote(start: &Start, user: &Path, account: u64) -> PathBuf {
-    if start.mac() { return user.join(format!("Library/Application Support/Steam/userdata/{}/{}/remote", account as u32, start.app)); }
+    // Valve's client for Android has one home for all games (stores/MacSteam.kt).
+    if start.mac() { return start.options.get("steam_home").and_then(|v| v.as_str()).map_or_else(|| user.join("Library/Application Support"), PathBuf::from).join(format!("Steam/userdata/{}/{}/remote", account as u32, start.app)); }
     if start.options.get("start").and_then(|v| v.as_str()) == Some("lite") { start.drive_c().join(format!("Program Files (x86)/Steam/userdata/{}/{}/remote", account as u32, start.app)) } else { user.join(format!("AppData/Roaming/GSE Saves/{}/remote", start.app)) }
 }
 

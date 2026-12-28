@@ -2,6 +2,19 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-27 11:31 PM EST — Mac games (feat/mac, built, NOT tried on a device yet)
+
+Owner's go 11:04 PM: all steps on the Red Magic, on this branch (off 89bc5c81), then the test on the Odin. No main, no release.
+
+- Engine: Machlator 0.6.49 (3e2fbc7) unchanged, built from source by mac.yml (run 52221786059, green). 12 MB packed. It lies in files/mac and is fetched on first use; a test app carries it (assets/parts/mac-engine.tar.zst). For a release it has to be put on Nightlies (directgames-parts) or into the app: owner's word.
+- MacActivity (the app's process: parts, saves, sign-ins, log; comes back even when Android ended the app meanwhile) -> MacScreen (":mac", the engine; ends with the game). Settings are read from the file again when another process changed it.
+- Menu, HUD, frame limit, LSFG/WFG, upscaling and effects (through dgscreen, as with streams), layouts, touch, mouse, keys, gyro, vibration. A controller becomes mouse and keys for games that know none (Automatic/On/Off).
+- Add game: a folder with .app, or a .dmg (the image stays). "Mac" sign. Options without the Windows parts.
+- Steam, GOG, Epic: "Version: Windows / Mac", shown only when the first bytes of the game's program show an ARM part. Links in the files become copies. Cloud saves for all three.
+- Steam online: Valve's own client for Android, from Valve's server, in ":macsteam", signed in with the app's sign-in; our own connection steps aside meanwhile. "Start offline" without it.
+- Tests: Rust 366, MacTest 4. Texts in 33 languages.
+- Next: green build, test app, DEFCON (Steam) on the Odin.
+
 ## 2026-12-27 10:17 PM EST — Steam games to an SD card load about twice as fast? (feat/rockstar, being tried)
 
 - GTA V to the Odin's card: 57 GB in two hours. The app had written 61.8 GB, the card 106.9 GB; at times nothing of the game came for a minute while the card wrote.

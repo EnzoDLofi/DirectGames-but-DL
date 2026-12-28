@@ -446,7 +446,7 @@ fun StoreLines(activity: MainActivity, game: GameEntry, onClose: () -> Unit, set
     steam?.let { p -> Sheet(game.name, { steam = null }) { SteamLines(o.app, p) } }
     if (game.mac) {
         // The rest is about Windows.
-        if (o.store == StoreId.STEAM) { Line("Achievements") { steam = SteamPlace("achievements") }; Line("Guides") { steam = SteamPlace("guides") } }
+        if (o.store == StoreId.STEAM) { Line("Start offline", onOff(on("offline", false))) { flip("offline", false) }; Line("Achievements") { steam = SteamPlace("achievements") }; Line("Guides") { steam = SteamPlace("guides") } }
         if (o.store == StoreId.EPIC) Line("Epic sign-in (EOS)", onOff(on("eos", true))) { flip("eos", true) }
         if (o.store == StoreId.GOG) Line("Achievements") { steam = SteamPlace("achievements", StoreId.GOG) }
     } else when (o.store) {

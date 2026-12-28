@@ -1002,5 +1002,6 @@
 "No game is in this file": "Nincs játék ebben a fájlban",
 "The game is there already": "A játék már ott van",
 "The graphics driver lacks something this game needs": "A grafikus illesztőprogramból hiányzik valami, ami a játékhoz kell",
-"The game has crashed": "A játék összeomlott"
+"The game has crashed": "A játék összeomlott",
+"Starting Steam": "A Steam indítása"
 }

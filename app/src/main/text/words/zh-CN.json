@@ -1002,5 +1002,6 @@
 "No game is in this file": "此文件中没有游戏",
 "The game is there already": "游戏已在那里",
 "The graphics driver lacks something this game needs": "图形驱动缺少此游戏需要的功能",
-"The game has crashed": "游戏已崩溃"
+"The game has crashed": "游戏已崩溃",
+"Starting Steam": "正在启动 Steam"
 }

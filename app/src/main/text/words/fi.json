@@ -1002,5 +1002,6 @@
 "No game is in this file": "Tässä tiedostossa ei ole peliä",
 "The game is there already": "Peli on jo siellä",
 "The graphics driver lacks something this game needs": "Näytönohjaimen ajurista puuttuu jotain, mitä peli tarvitsee",
-"The game has crashed": "Peli on kaatunut"
+"The game has crashed": "Peli on kaatunut",
+"Starting Steam": "Käynnistetään Steam"
 }

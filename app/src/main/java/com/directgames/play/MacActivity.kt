@@ -25,6 +25,7 @@ import com.directgames.core.Saves
 import com.directgames.core.Settings
 import com.directgames.stores.CloudSaves
 import com.directgames.stores.Launch
+import com.directgames.stores.MacSteam
 import com.directgames.stores.Shelf
 import com.directgames.stores.StoreId
 import com.directgames.ui.MacDoor
@@ -85,6 +86,7 @@ class MacActivity : ComponentActivity() {
 
     private fun prepare() {
         try {
+            if (!Mac.supported) throw IOException("Mac games need Android 12")
             val app = Mac.bundle(File(game.exe)) ?: throw IOException("The game's files are missing")
             val b = MacBundles.inspect(app) ?: throw IOException("The game's files are missing")
             Mac.problem(b)?.let { throw IOException(it) }
@@ -92,14 +94,15 @@ class MacActivity : ComponentActivity() {
             Saves.giveBack(game)
             saves(true)
             val args = signIn()
+            val steam = steam()
             if (ending) return
-            val run = Logs.begin(this, game, "A Mac game\nBundle: ${app.path}\nIdentifier: ${b.bundleId}, version ${b.version}\nEngine: ${b.engine.ifEmpty { "unknown" }}, processors ${b.arch.describe()}\nMachlator ${Mac.VERSION.take(7)}\n")
+            val run = Logs.begin(this, game, "A Mac game\nBundle: ${app.path}\nIdentifier: ${b.bundleId}, version ${b.version}\nEngine: ${b.engine.ifEmpty { "unknown" }}, processors ${b.arch.describe()}\nMachlator ${Mac.VERSION.take(7)}\nSteam: ${if (!MacSteam.on(game)) "not used" else if (steam) "online" else note ?: "offline"}\n")
             val file = run.dir?.let { File(it, "engine.log") } ?: File(Paths.run, "engine.log")
             Mac.begin()
             ui.post {
                 if (ending) return@post
                 playing = true; began = run.began; log = run.dir?.path; step = ""
-                back.launch(Intent(this, MacScreen::class.java).putExtra("game", game.id).putExtra("log", file.path).putExtra("args", args.toTypedArray()))
+                back.launch(Intent(this, MacScreen::class.java).putExtra("game", game.id).putExtra("log", file.path).putExtra("args", args.toTypedArray()).putExtra("steam", steam))
             }
             Library.change(game.id) { it.copy(lastPlayed = run.began) }
         } catch (e: Exception) {
@@ -108,6 +111,17 @@ class MacActivity : ComponentActivity() {
             ui.post { if (!ending) { step = ""; problem = said } }
         }
     }
+
+    /** Whether Steam's client is there for the game. Without it a game starts as it does with Steam offline. */
+    private fun steam(): Boolean {
+        if (!MacSteam.on(game) || StoreId.STEAM !in Shelf.accounts || !Launch.online(this)) return false
+        say("Starting Steam")
+        val r = runCatching { MacSteam.start(this, game, { ending }) { f -> ui.post { progress = f } } }.onFailure { android.util.Log.w("DirectGames", "mac steam", it); note = it.message; MacSteam.end(this) }
+        say("")
+        return r.isSuccess
+    }
+    /** Why Steam was not there, for the log. */
+    private var note: String? = null
 
     /** Epic's games are told at their start who plays. Without it they start all the same. */
     private fun signIn(): List<String> {
@@ -133,6 +147,7 @@ class MacActivity : ComponentActivity() {
         thread(name = "mac-end") {
             game = Library.load().firstOrNull { it.id == game.id } ?: game
             val dir = log?.let { File(it) }
+            if (MacSteam.on(game)) { MacSteam.end(this); dir?.let(MacSteam::addLog) }
             val why = end?.why ?: "it was ended from outside, or it crashed"
             if (dir != null) runCatching { Logs.end(this, Logs.Run(File(dir, "engine.log"), File(dir, "screen.log"), dir, began), game, end?.frames ?: 0, why) }.onFailure { android.util.Log.w("DirectGames", "logs", it) }
             val shown = end == null || end.frames > 0

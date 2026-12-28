@@ -327,7 +327,7 @@ object BundleLinks {
                 if (!from.exists()) continue
                 if (pending.any { it !== l && (it.path == l.target || it.path.startsWith(l.target + "/")) }) continue
                 val to = java.io.File(dest, l.path)
-                if (to.exists()) to.deleteRecursively()
+                if (to.exists()) com.directgames.core.Wipe.folder(to, to.parentFile!!)
                 copyTree(from, to, 0)
                 pending.remove(l)
                 progress = true

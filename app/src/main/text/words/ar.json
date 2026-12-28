@@ -1002,5 +1002,6 @@
 "No game is in this file": "لا توجد لعبة في هذا الملف",
 "The game is there already": "اللعبة موجودة هناك بالفعل",
 "The graphics driver lacks something this game needs": "ينقص برنامج تشغيل الرسومات شيء تحتاجه هذه اللعبة",
-"The game has crashed": "تعطلت اللعبة"
+"The game has crashed": "تعطلت اللعبة",
+"Starting Steam": "جارٍ تشغيل Steam"
 }

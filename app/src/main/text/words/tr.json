@@ -1002,5 +1002,6 @@
 "No game is in this file": "Bu dosyada oyun yok",
 "The game is there already": "Oyun zaten orada",
 "The graphics driver lacks something this game needs": "Grafik sürücüsünde bu oyunun ihtiyaç duyduğu bir şey eksik",
-"The game has crashed": "Oyun çöktü"
+"The game has crashed": "Oyun çöktü",
+"Starting Steam": "Steam başlatılıyor"
 }

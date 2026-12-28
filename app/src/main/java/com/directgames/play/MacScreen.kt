@@ -51,6 +51,7 @@ import com.directgames.core.Paths
 import com.directgames.core.Phone
 import com.directgames.core.Runner
 import com.directgames.core.Settings
+import com.directgames.stores.MacSteam
 import com.directgames.ui.LineMemory
 import com.directgames.ui.ListPlace
 import com.directgames.ui.MacOverlay
@@ -196,7 +197,10 @@ class MacScreen : ComponentActivity() {
                 e.nativeSetAdpf(1)
                 e.nativeSetReportedMemoryMb(0)
                 e.nativeSetDiscordStub(true)
-                e.nativeSetSteamDrmFree(entry.origin != null)
+                val steam = intent.getBooleanExtra("steam", false)
+                if (steam) { for ((k, v) in MacSteam.environment(entry)) android.system.Os.setenv(k, v, true); MacSteam.hold(applicationContext) }
+                // A game of one's own library that finds no Steam is to start all the same.
+                e.nativeSetSteamDrmFree(!steam && entry.origin != null)
                 e.nativeSetHdrOutput(false)
                 e.nativeSetGameGamepad(true)
                 e.nativeSetMacAddress(Mac.network)

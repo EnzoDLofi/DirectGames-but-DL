@@ -58,7 +58,7 @@ object Saves {
 
     /** Everything of [game]: its Windows or its Mac, and the user's folder. */
     private fun files(game: GameEntry): Map<String, File> = if (!game.mac) files(windows(game), extra(game)) else mac(Mac.home(game)) + files(File(game.folder, "none"), extra(game))
-    private fun mac(home: File): Map<String, File> {
+    internal fun mac(home: File): Map<String, File> {
         val out = sortedMapOf<String, File>()
         fun walk(d: File) { for (f in d.listFiles().orEmpty()) { val name = f.relativeTo(home).path; if (Files.isSymbolicLink(f.toPath()) || !Mac.saved(name)) continue; if (f.isDirectory) walk(f) else out["mac/$name"] = f } }
         walk(home)
@@ -198,6 +198,7 @@ object Saves {
                 e to base?.let { Archive.place(it, e.name.substringAfter('/')) }
             }.toList()
             if (plan.isEmpty()) throw Archive.Bad("The backup is empty")
+            if (plan.all { it.second == null }) return
             // Only inside the game's own Windows. In a folder of the user nothing is ever deleted.
             if (clear && z.comment != FOREIGN) (if (home != null) mac(home) else files(windows, null)).values.forEach { it.delete() }
             for ((e, f) in plan) {
