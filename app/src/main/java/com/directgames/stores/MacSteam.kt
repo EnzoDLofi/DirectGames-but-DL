@@ -64,6 +64,13 @@ object MacSteam {
         install(progress)
         // One account, one connection that games count for: ours steps aside.
         runCatching { steam.ask("pause") }
+        // In its very first run the client answers no game; what it needs for that it writes by then.
+        val first = !File(home, "Steam").isDirectory
+        signIn(c, g, me, stopped)
+        if (first) signIn(c, g, me, stopped)
+    }
+
+    private fun signIn(c: Context, g: GameEntry, me: JSONObject, stopped: () -> Boolean) {
         stop(c)
         status.delete()
         home.mkdirs()

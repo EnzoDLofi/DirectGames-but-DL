@@ -2,6 +2,15 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 12:01 AM EST — Mac games run (feat/mac, PROVEN on the Red Magic on a screen of its own, Odin next)
+
+- LÖVE 11.5 (free, OpenGL): 60 FPS on the first try; HUD, on-screen buttons, our menu, SGSR and WFG x2 switched on while it ran, quit "ended by itself after 1.1 s", log and choices kept.
+- DEFCON (Steam 1520, the owner's): "Version: Mac" offered, 146 MB, starts, touch works, "Steam auth accepted: full game licence", his name in the lobby.
+- Fixed on the way: links in Steam's Mac files were not made into copies ("The folder cannot be written"); Valve's client answers no game in its very first run, so it is started twice then.
+- Does not run: OpenTTD (draws through CAOpenGLLayer, which Machlator does not have). Cancel works. Its .dmg is read and unpacked right.
+- How it was tried: a virtual display (scrcpy server 3.3.3, new_display) and `am start --display N` as root, so the owner's screen stayed free (/root/work/mactest).
+- Not tried: controller, gyro, LSFG, GOG, Epic, cloud saves with files in them, .dmg through the page, a large game, any phone but this one.
+
 ## 2026-12-27 11:31 PM EST — Mac games (feat/mac, built, NOT tried on a device yet)
 
 Owner's go 11:04 PM: all steps on the Red Magic, on this branch (off 89bc5c81), then the test on the Odin. No main, no release.
