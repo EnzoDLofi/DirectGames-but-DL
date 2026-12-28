@@ -53,7 +53,9 @@ impl Default for Build { fn default() -> Self { Build { os: "windows".into(), br
 impl Build {
     pub fn read(v: &Value) -> Build {
         let t = |k: &str, usual: &str| v[k].as_str().map(str::trim).filter(|t| !t.is_empty()).unwrap_or(usual).to_string();
-        Build { os: t("os", "windows").to_lowercase(), branch: t("branch", "public"), port: v["port"] == true }
+        let os = t("os", "windows").to_lowercase();
+        // A Mac's programs are full of links, too.
+        Build { port: v["port"] == true || os == "macos", os, branch: t("branch", "public") }
     }
     fn has(&self, os: &str) -> bool { os.trim().is_empty() || listed(os, &self.os) }
     fn windows(&self) -> bool { self.os == "windows" }
@@ -286,6 +288,7 @@ pub mod tests {
             "branches" { "beta" { "buildid" "3" } "secret" { "buildid" "4" "pwdrequired" "1" } "2_5_old" { "buildid" "2" "description" "Patch 2.5" } "public" { "buildid" "9" } } } }"#);
         let on = |v: Value| depots(7, &i, &Build::read(&v)).iter().map(|d| (d.id, d.manifest, d.branch.clone())).collect::<Vec<_>>();
         assert_eq!(on(Value::Null), [(1, 11, "public".into()), (3, 31, "public".into())]);
+        assert!(Build::read(&json!({ "os": "macos" })).port && !Build::read(&json!({})).port);
         assert_eq!(on(json!({ "os": "macos" })), [(2, 21, "public".into()), (3, 31, "public".into())]);
         assert_eq!(on(json!({ "os": "macos", "branch": "2_5_old" })), [(2, 22, "2_5_old".into())]);
         assert_eq!(branches(&i, "macos"), [json!({ "name": "public", "description": "", "build": "9" }), json!({ "name": "2_5_old", "description": "Patch 2.5", "build": "2" })]);
