@@ -64,10 +64,12 @@ object MacSteam {
         install(progress)
         // One account, one connection that games count for: ours steps aside.
         runCatching { steam.ask("pause") }
-        // In its very first run the client answers no game; what it needs for that it writes by then.
-        val first = !File(home, "Steam").isDirectory
+        // In its very first run the client says it is ready before it knows what the account has, and answers no game until then.
+        val known = File(home, "Steam/appcache/appinfo")
+        val first = known.list().isNullOrEmpty()
         signIn(c, g, me, stopped)
-        if (first) signIn(c, g, me, stopped)
+        val until = System.currentTimeMillis() + 30_000
+        while (first && System.currentTimeMillis() < until && known.listFiles().orEmpty().maxOfOrNull { it.lastModified() }.let { it == null || System.currentTimeMillis() - it < 2000 }) { if (stopped()) throw Stopped(); Thread.sleep(200) }
     }
 
     private fun signIn(c: Context, g: GameEntry, me: JSONObject, stopped: () -> Boolean) {

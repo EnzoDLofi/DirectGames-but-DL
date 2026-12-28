@@ -91,6 +91,8 @@ class MacActivity : ComponentActivity() {
             val b = MacBundles.inspect(app) ?: throw IOException("The game's files are missing")
             Mac.problem(b)?.let { throw IOException(it) }
             if (!Mac.ready) { say("Mac support"); Mac.install(this) { f -> ui.post { progress = f } } }
+            // Android may have started the app just for this.
+            Shelf.open()
             Saves.giveBack(game)
             saves(true)
             val args = signIn()
@@ -146,6 +148,7 @@ class MacActivity : ComponentActivity() {
         val end = Mac.end()
         thread(name = "mac-end") {
             game = Library.load().firstOrNull { it.id == game.id } ?: game
+            Shelf.open()
             val dir = log?.let { File(it) }
             if (MacSteam.on(game)) { MacSteam.end(this); dir?.let(MacSteam::addLog) }
             val why = end?.why ?: "it was ended from outside, or it crashed"
