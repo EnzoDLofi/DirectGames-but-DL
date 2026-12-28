@@ -2,10 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
-## 2026-12-28 5:17 AM EST: Own picture sizes below 1024x768 did not count (fix/own-size, NOT device-tested)
+## 2026-12-28 5:17 AM EST: Own picture sizes below 1024x768 did not count (fix/own-size, DEVICE-PROVEN on the Red Magic)
 - Babizi's logs (0.7.7, Mali-G57, Tomb Raider GOTY, own size 1280x680): "Changing (null) display settings returned -2", then "desktop is now 1280x768". Every start with 1280x680 shows it; with 1280x720 not.
 - Cause: Wine's virtual desktop offers a fixed list of sizes, its largest, and the one named in Software\Wine\Explorer\Desktops. We never wrote that name. A size that is not in the list was refused, and the desktop stayed at the largest, at least 1024x768. 1200x900, tried before 0.7.7, is its own largest and so worked.
-- Fix: the size is written there before each start (WindowsFolder.desktop), with a test.
+- Fix: the size is written there before each start (WindowsFolder.desktop), with a test. App run 52274240975, all five jobs green.
+- Device test, 5:20 to 5:25 AM (REDMAGIC 12 Pro, hidden screen, small program that lists and sets the sizes): 0.7.8 refuses 1280x680 and stays at 1280x768. With the fix 1280x680, 854x480 and 320x200 are listed and used; 1280x720 and 1200x900 as before. Not tried with Tomb Raider itself (Babizi has it).
 
 ## 2026-12-28 5:04 AM EST: Release 0.7.8
 - Owner, 4:52 and 4:53 AM: everything on main, then release 0.7.8. Main took the joined, tested BattlEye and Mac games branches (backup main-before-battleye-mac).
