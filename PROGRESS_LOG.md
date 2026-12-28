@@ -5,6 +5,16 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 
 
 
+
+## 2026-12-28 3:24 AM EST - BattlEye, the official way (feat/battleye, WORKS by hand on the Odin, not in the app yet)
+Why: the owner, 2:10 AM: build a way to use BattlEye here with our own method (GTA Online asks for it).
+How: Valve's "Proton BattlEye Runtime" (Steam app 1161040, the app loads it with the user's sign-in) in our x86-64 Wine under Box64. Nothing of BattlEye is changed or answered for.
+Built: Box64 with six repairs (native/box64/android.patch: registers at signals, fdsan, return place), native/box64/glibc (what Android's C library lacks), x86-64 Wine before a game's first start (WindowsFolder.turn).
+Device test, 3:21-3:24 AM (Odin 3 Portal): Unturned with SteamLite on "DeadAlive Russia PVE #1" (VAC and BattlEye required): "BattlEye client message: Initialized (v1.250)", "Server computed GUID", 100 pictures a second, not sent away while watched (about three minutes). Needs BOX64_DYNAREC_SAFEFLAGS=2 and BOX64_DYNAREC_CALLRET=0.
+Before the repairs about one start in five of this Unity game stood still or crashed; after them 10 of 10 went well.
+Mistake on the way: the missing BEClient_x64.so in GTA V's folder was taken as proof that Rockstar does not allow it; Unturned has none either.
+Open: into the app (find the BattlEye folder, load the runtime and x86-64 Wine, preset), Unturned's server list (stood still with the old Box64, not tried again), GTA Online (listed as not allowed; not tried), offering the repairs to Box64.
+
 ## 2026-12-28 1:49 AM EST: Release 0.7.7
 - Owner, 1:47 AM: "release 0.7.7". On main since 1:45 AM: Rockstar support with the start question, SD card downloads, Steam sign-in protection, opacity, own and 4:3 sizes, desktop buttons, held D-pad.
 - App run 52242308718 (4e372cf2, version code 37). README: new pictures (Rockstar's question, stores), table, sizes.

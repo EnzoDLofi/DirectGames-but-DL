@@ -168,6 +168,8 @@ object WindowsFolder {
         if (File(dir, "system.reg").isFile) { Wipe.folder(other(was)); if (!dir.renameTo(other(was))) throw java.io.IOException("Not enough space") }
         other(kind).let { if (it.isDirectory) it.renameTo(dir) }
         File(game.folder, "wine.txt").delete()
+        // A game that has never been started has no folder yet.
+        game.folder.mkdirs()
         note.writeText(kind.name)
         come = other(was)
     }
