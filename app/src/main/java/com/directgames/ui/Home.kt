@@ -197,9 +197,9 @@ fun Home(activity: MainActivity) {
                     else Text("DirectGames", Modifier.padding(top = 4.dp, bottom = 4.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = Color.White)
                     if (beside) Box(Modifier.weight(1f).padding(start = 2.dp)) { chips(Modifier) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        UpdatePill(!wide && (Downloads.items.isNotEmpty() || Ports.jobs.isNotEmpty()), { updating = true }) { loading = true }
+                        UpdatePill(!wide && (Downloads.items.isNotEmpty() || Ports.jobs.isNotEmpty() || com.directgames.core.MacImage.jobs.isNotEmpty()), { updating = true }) { loading = true }
                         DownloadPill { loading = true }
-                        Shelf.steam?.let { SteamSign(it, !beside && (wide || Downloads.items.isEmpty() && Ports.jobs.isEmpty() && !Updates.shown)) { friends = true } }
+                        Shelf.steam?.let { SteamSign(it, !beside && (wide || Downloads.items.isEmpty() && Ports.jobs.isEmpty() && com.directgames.core.MacImage.jobs.isEmpty() && !Updates.shown)) { friends = true } }
                     }
                 }
                 if (!beside) chips(Modifier)

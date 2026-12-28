@@ -120,7 +120,7 @@ object Downloads {
             while (true) { load(items.firstOrNull { it.state == State.WAITING } ?: break) }
             // Android wants a service to be up before it is stopped, also when there was next to nothing to load.
             Thread.sleep(1500)
-            if (!com.directgames.core.Updates.loading && !com.directgames.ports.Ports.busy) app.stopService(Intent(app, LoadService::class.java))
+            if (!com.directgames.core.Updates.loading && !com.directgames.ports.Ports.busy && !com.directgames.core.MacImage.busy) app.stopService(Intent(app, LoadService::class.java))
             synchronized(this) { worker = null }
             if (items.any { it.state == State.WAITING }) start()
         }

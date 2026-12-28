@@ -69,8 +69,8 @@ fun AddGame(onClose: () -> Unit, onAdded: () -> Unit) {
                 onAdded(); onClose()
             }
         }
-        mode == 4 -> FilePicker("Mac game (.dmg)", { mode = 0 }, folder = false, accept = { it.extension.equals("dmg", true) }) { f -> image = MacImage(f); mode = 5 }
-        mode == 5 -> image?.let { i -> ImageSheet(i, { i.stop(); mode = 0 }) { onAdded(); onClose() } }
+        mode == 4 -> FilePicker("Mac game (.dmg)", { mode = 0 }, folder = false, accept = { it.extension.equals("dmg", true) }) { f -> if (MacImage.jobs.any { it.file == f }) onClose() else { image = MacImage(f); mode = 5 } }
+        mode == 5 -> image?.let { i -> ImageSheet(i, { mode = 0 }, onClose) }
         else -> Sheet("Add game", onClose) {
             Line("Games folder", icon = { Drawn(R.drawable.folder) }) { mode = 1 }
             Line("Game .exe", icon = { Drawn(R.drawable.program) }) { mode = 2 }
@@ -82,9 +82,8 @@ fun AddGame(onClose: () -> Unit, onAdded: () -> Unit) {
 
 /** A game out of a disk image: what is in it, where it goes, and how far it has come. */
 @Composable
-private fun ImageSheet(image: MacImage, onClose: () -> Unit, onDone: () -> Unit) {
+private fun ImageSheet(image: MacImage, onBack: () -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val places = remember { storages(context) }
     var place by remember { mutableStateOf(places.maxByOrNull { Downloads.free(it.dir) } ?: places.first()) }
     var working by remember { mutableStateOf(false) }
@@ -93,18 +92,24 @@ private fun ImageSheet(image: MacImage, onClose: () -> Unit, onDone: () -> Unit)
     val f = found
     val problem = image.problem ?: wrong
     val fits = f != null && f.bytes < remember(place) { Downloads.free(place.dir) }
-    val view = androidx.compose.ui.platform.LocalView.current
-    DisposableEffect(working) { view.keepScreenOn = working; onDispose { view.keepScreenOn = false } }
-    Sheet(f?.name?.removeSuffix(".app") ?: image.file.name, onClose, bottom = {
+    LaunchedEffect(image.added) { if (image.added != null) onClose() }
+    // Closed while it works, it goes on in the list of downloads.
+    Sheet(f?.name?.removeSuffix(".app") ?: image.file.name, { if (working) onClose() else onBack() }, bottom = {
         if (f != null && problem == null && !working) {
             Text(Words.of(size(f.bytes)) + if (fits) "" else Words.of(", not enough space"), Modifier.weight(1f).padding(start = 8.dp).align(Alignment.CenterVertically), color = androidx.compose.ui.graphics.Color.White)
-            PillButton("Install", main = true, enabled = fits) { working = true; image.install(f, place.dir) { scope.launch { onDone() } } }
-        } else if (working && problem == null) PillButton("Cancel") { onClose() }
+            PillButton("Install", main = true, enabled = fits) { working = true; image.install(f, place.dir) }
+        } else if (working && problem == null) { PillButton("Cancel") { image.remove(); onBack() }; PillButton("Minimize", main = true) { onClose() } }
     }) {
         when {
             problem != null -> Text(problem, Modifier.padding(12.dp), color = androidx.compose.ui.graphics.Color.White)
             f == null -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp))
-            working -> LinearProgressIndicator({ image.progress }, Modifier.fillMaxWidth().padding(16.dp))
+            working -> Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(imageSays(image), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${(image.part * 100).toInt()} %", color = androidx.compose.ui.graphics.Color.White)
+                }
+                LinearProgressIndicator({ image.part }, Modifier.fillMaxWidth().height(6.dp), gapSize = 0.dp, drawStopIndicator = {})
+            }
             else -> Pick("Where", places.map { Option(it.name, it, Words.of("{} free", Words.of(size(Downloads.free(it.dir))))) }, place) { place = it }
         }
     }

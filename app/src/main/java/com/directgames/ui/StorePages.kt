@@ -1,6 +1,7 @@
 package com.directgames.ui
 
 import android.annotation.SuppressLint
+import com.directgames.core.MacImage
 import com.directgames.core.Words
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
@@ -371,15 +372,23 @@ fun InstallSheet(wanted: Owned, onClose: () -> Unit) {
 /** The small bar on every page while something is loading. */
 @Composable
 fun DownloadPill(modifier: Modifier = Modifier, onOpen: () -> Unit) {
-    val j = Ports.current ?: Ports.jobs.firstOrNull()
-    if (Downloads.items.isEmpty() && j == null) return
-    val i = Downloads.current ?: if (j == null) Downloads.items.first() else null
+    val i = Downloads.current
+    val j = Ports.current.takeIf { i == null }
+    val m = MacImage.current.takeIf { i == null && j == null }
+    // Nothing moves: what is waiting or has stopped.
+    val still = if (i == null && j == null && m == null) Downloads.items.firstOrNull() ?: Ports.jobs.firstOrNull() ?: MacImage.jobs.firstOrNull() ?: return else null
+    val part = i?.part ?: j?.part ?: m?.part ?: (still as? Downloads.Item)?.part ?: (still as? Ports.Job)?.part ?: (still as? MacImage)?.part ?: 0f
+    val says = when {
+        (still as? Downloads.Item)?.state == Downloads.State.FAILED || (still as? MacImage)?.state == MacImage.State.FAILED -> "Download stopped"
+        (still as? Downloads.Item)?.state == Downloads.State.PAUSED || (still as? MacImage)?.state == MacImage.State.PAUSED -> "Paused"
+        else -> "${(part * 100).toInt()} %"
+    }
     Row(
         modifier.choice(RoundedCornerShape(20.dp), onClick = onOpen).glass(RoundedCornerShape(20.dp)).padding(horizontal = 14.dp).heightIn(min = 40.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(when (i?.state) { Downloads.State.FAILED -> "Download stopped"; Downloads.State.PAUSED -> "Paused"; else -> "${((i?.part ?: j?.part ?: 0f) * 100).toInt()} %" }, color = Color.White, style = MaterialTheme.typography.labelLarge)
-        LinearProgressIndicator({ i?.part ?: j?.part ?: 0f }, Modifier.width(72.dp).height(5.dp), gapSize = 0.dp, drawStopIndicator = {})
+        Text(says, color = Color.White, style = MaterialTheme.typography.labelLarge)
+        LinearProgressIndicator({ part }, Modifier.width(72.dp).height(5.dp), gapSize = 0.dp, drawStopIndicator = {})
     }
 }
 
@@ -388,6 +397,8 @@ fun DownloadPill(modifier: Modifier = Modifier, onOpen: () -> Unit) {
 fun DownloadsSheet(onUpdate: () -> Unit, onClose: () -> Unit) {
     var task by remember { mutableStateOf<Ports.Job?>(null) }
     task?.let { j -> Sheet(j.title, { task = null }) { Line("Stop", warn = true) { Ports.stop(j); task = null } }; return }
+    var image by remember { mutableStateOf<MacImage?>(null) }
+    image?.takeIf { it in MacImage.jobs }?.let { m -> Sheet(m.title, { image = null }) { ImageChoices(m) { image = null } }; return }
     var open by remember { mutableStateOf<Downloads.Item?>(null) }
     open?.let { i ->
         Sheet(i.game.title, { open = null }) {
@@ -401,9 +412,10 @@ fun DownloadsSheet(onUpdate: () -> Unit, onClose: () -> Unit) {
         return
     }
     Sheet("Downloads", onClose) {
-        if (Downloads.items.isEmpty() && !Updates.shown && Ports.jobs.isEmpty()) Text("Nothing is loading", Modifier.padding(12.dp), color = Color.White)
+        if (Downloads.items.isEmpty() && !Updates.shown && Ports.jobs.isEmpty() && MacImage.jobs.isEmpty()) Text("Nothing is loading", Modifier.padding(12.dp), color = Color.White)
         UpdateRow(onUpdate)
         for (j in Ports.jobs) PortRow(j) { task = j }
+        for (m in MacImage.jobs) LoadRow({ Drawn(R.drawable.program, 18) }, m.title, if (m.total > 0 || m.state == MacImage.State.LOADING) m.part else null, imageSays(m), m.state == MacImage.State.FAILED, percent = m.total > 0) { image = m }
         for (i in Downloads.items) {
             // Everything has arrived, but a slow card may take minutes to write down what is waiting.
             var still by remember(i.id) { mutableStateOf(false) }
@@ -417,6 +429,22 @@ fun DownloadsSheet(onUpdate: () -> Unit, onClose: () -> Unit) {
         }
     }
 }
+
+/** What can be done with a game that is being unpacked. */
+@Composable
+private fun ImageChoices(m: MacImage, onClose: () -> Unit) {
+    when (m.state) {
+        MacImage.State.LOADING, MacImage.State.WAITING -> Line("Pause") { m.pause(); onClose() }
+        MacImage.State.PAUSED -> Line("Go on") { m.resume(); onClose() }
+        MacImage.State.FAILED -> {}
+    }
+    Line("Stop and delete", warn = true) { m.remove(); onClose() }
+}
+
+internal fun imageSays(m: MacImage): String = m.problem?.let { Words.of(it) } ?: when (m.state) {
+    MacImage.State.WAITING -> Words.of("Waiting"); MacImage.State.PAUSED -> Words.of("Paused"); MacImage.State.FAILED -> ""
+    MacImage.State.LOADING -> if (m.speed > 0) "${"%.1f".format(m.speed / 1e6)} MB/s" else Words.of("Starting")
+} + if (m.total > 0) " · " + Words.of("{} of {}", Words.of(size(m.done)), Words.of(size(m.total))) else ""
 
 /** One thing that is loading: its name, how far it is and what it does. */
 @Composable
