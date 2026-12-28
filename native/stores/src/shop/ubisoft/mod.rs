@@ -123,7 +123,7 @@ impl Ubisoft {
 
 impl Shop for Ubisoft {
     fn account(&self) -> Option<String> { self.me.name() }
-    fn sign_in(&self) -> SignIn { SignIn::Asked { url: Account::page(), script: account::LOOK } }
+    fn sign_in(&self) -> SignIn { SignIn::Asked { url: Account::page(), script: account::LOOK.into() } }
     fn signed(&self, url: &str, page: Option<&str>) -> Res<bool> { self.me.signed(url, page) }
     fn sign_out(&self) { self.me.out(); }
     fn owned(&self) -> Res<Vec<Owned>> { self.me.ticket().map(|_| vec![]) }

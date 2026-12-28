@@ -9,10 +9,10 @@ import java.io.IOException
 enum class StoreId(val title: String, val short: String = title) {
     STEAM("Steam"), EPIC("Epic Games", "Epic"), GOG("GOG"), AMAZON("Amazon Games", "Amazon"), XBOX("Xbox"),
     /** Only accounts so far: for games from other stores that ask for these, see [Ea] and [Ubisoft]. */
-    EA("EA"), UBISOFT("Ubisoft");
+    EA("EA"), UBISOFT("Ubisoft"), ROCKSTAR("Rockstar Games", "Rockstar");
 
     /** Has games of its own here. */
-    val sells get() = this != EA && this != UBISOFT
+    val sells get() = this < EA
 
     val tag get() = name
 

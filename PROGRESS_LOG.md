@@ -2,6 +2,15 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-27 7:50 PM EST — Rockstar, step 1: signing in (feat/rockstar, in work)
+
+Owner's go 7:35 PM: sign-in and one game he owns first (GTA V, from Steam), the rest only when that runs.
+
+- native/stores/src/shop/rockstar: Rockstar's own page (the launcher's form, for which a script of ours plays the launcher), code -> lasting sign-in -> ticket; "titles" = what the account has. After DroidDeck (GPL-3.0). Everything is kept encrypted by the app like the other sign-ins; nothing of it goes into logs.
+- The computer Rockstar sees is made once and stays (files/rockstar.json).
+- Rust: 5 tests. The page itself answers from here (200); signing in with an account is NOT tried yet.
+- Next: he signs in; then the stand-in for the launcher (DroidDeck's tools/rockstar-launcher), the Social Club's files, linking Steam to Rockstar on the first start (GameNative does that). GTA V is over 100 GB: ask before loading.
+
 ## 2026-12-27 7:21 PM EST — Button opacity, own picture size, buttons on the desktop (fix/opacity-resolution-rockstar, PROVEN on the Odin)
 
 Why: Babizi (0.7.5/0.7.6): opacity "goes back to 60", asks for a resolution of one's own, no on-screen buttons in Battlefield Bad Company 2.

@@ -49,7 +49,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.util.concurrent.SynchronousQueue
 
-val StoreId.picture get() = when (this) { StoreId.STEAM -> R.drawable.store_steam; StoreId.EPIC -> R.drawable.store_epic; StoreId.GOG -> R.drawable.store_gog; StoreId.AMAZON -> R.drawable.store_amazon; StoreId.XBOX -> R.drawable.store_xbox; StoreId.EA -> R.drawable.store_ea; StoreId.UBISOFT -> R.drawable.store_ubisoft }
+val StoreId.picture get() = when (this) { StoreId.STEAM -> R.drawable.store_steam; StoreId.EPIC -> R.drawable.store_epic; StoreId.GOG -> R.drawable.store_gog; StoreId.AMAZON -> R.drawable.store_amazon; StoreId.XBOX -> R.drawable.store_xbox; StoreId.EA -> R.drawable.store_ea; StoreId.UBISOFT -> R.drawable.store_ubisoft; StoreId.ROCKSTAR -> R.drawable.store_rockstar }
 
 fun size(bytes: Long) = when { bytes >= 10L shl 30 -> "${bytes / (1L shl 30)} GB"; bytes >= 1L shl 30 -> "%.1f GB".format(bytes / (1L shl 30).toFloat()); else -> "${maxOf(1, bytes shr 20)} MB" }
 

@@ -13,6 +13,7 @@ mod gog_social;
 pub mod http;
 pub mod parts;
 pub mod qr;
+mod rockstar;
 pub mod steam;
 mod ubisoft;
 pub mod steam_start;
@@ -90,7 +91,7 @@ pub enum SignIn {
     /// The store's own page in a panel of the app; [`Shop::signed`] sees every address, and the page's text when `reads`.
     Web { url: String, agent: Option<String>, reads: bool },
     /// The same, but it is a script of ours that says what the page holds.
-    Asked { url: String, script: &'static str },
+    Asked { url: String, script: String },
     /// Steam: name and password, or a code for the phone app; see `more`.
     Steam,
     /// Xbox: pages that talk with the engine while they are shown; see `xbox`.
