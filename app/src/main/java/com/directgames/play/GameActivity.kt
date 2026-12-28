@@ -232,6 +232,11 @@ class GameActivity : ComponentActivity() {
                 ui.post { step = ""; progress = 0f }
                 entry = com.directgames.core.BattlEye.with(chosen)
             }
+            if (com.directgames.core.EasyAntiCheat.on(chosen)) {
+                com.directgames.core.EasyAntiCheat.bring(Launch.online(this)) { t, f -> ui.post { step = t; progress = f } }
+                ui.post { step = ""; progress = 0f }
+                entry = com.directgames.core.EasyAntiCheat.with(chosen)
+            }
             fetch(Runner.windowsParts(entry) + extra)
             if (ending) { ui.post { finish() }; return }
             val began = System.currentTimeMillis()

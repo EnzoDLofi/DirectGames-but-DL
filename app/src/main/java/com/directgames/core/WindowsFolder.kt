@@ -36,7 +36,7 @@ object WindowsFolder {
         if (!p.waitFor(120, TimeUnit.SECONDS)) { p.destroyForcibly(); throw java.io.IOException("Wine did not start") }
         Runner.server(env, wine, "-w").waitFor(30, TimeUnit.SECONDS)
         if (!File(dir, "system.reg").isFile) throw java.io.IOException("Wine did not start")
-        if (wine.kind == Kind.X86) Box64.quiet(File(dir, "system.reg"))
+        if (wine.kind.pc) Box64.quiet(File(dir, "system.reg"))
         // Wine makes drives into the phone's storage by itself; the pattern keeps none.
         File(dir, "dosdevices").listFiles().orEmpty().filter { it.name != "c:" }.forEach { it.delete() }
         share(File(windows, "system32"), File(wine.dir, "lib/wine/${wine.kind.windows}"))
@@ -125,7 +125,7 @@ object WindowsFolder {
                     }
                 }
             }
-            for (name in pads) File(Paths.files, "pads/${if (wine.kind == Kind.X86 && folder == "system32") "x86_64" else folder}/$name").takeIf { it.isFile }?.let { link(File(d, name), it) }
+            for (name in pads) File(Paths.files, "pads/${if (wine.kind.pc && folder == "system32") "x86_64" else folder}/$name").takeIf { it.isFile }?.let { link(File(d, name), it) }
             // It passes keyboard and mouse on to Wine's own DirectInput, under these names.
             for (name in listOf("dinput", "dinput8")) File(wine.dir, "lib/wine/$builtin/$name.dll").takeIf { it.isFile }?.let { own ->
                 // One copy for all games. It has to be a file of its own: Wine takes two names of one file for one library.

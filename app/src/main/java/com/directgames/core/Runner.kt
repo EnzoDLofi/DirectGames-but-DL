@@ -14,7 +14,8 @@ import java.util.concurrent.TimeUnit
 /** Starts a game and cleans up after it. */
 class Runner private constructor(private val process: Process, private val env: Map<String, String>, private val wine: Part, val record: Logs.Run, /** What tells Wine the desktop, see [start]. */ private val desk: String, /** What the game runs with. */ val facts: List<Pair<String, String>>) {
     private val log get() = record.wine
-    fun isAlive() = process.isAlive
+    /** Easy Anti-Cheat's starter ends when the game runs, and Wine's desktop with it. */
+    fun isAlive() = process.isAlive || wine.kind == Kind.LINUX && gameRuns()
     /** For another program in the same Windows. */
     fun toJson() = org.json.JSONObject().put("wine", Box64.starter(wine).path).put("env", org.json.JSONObject(env))
 
@@ -87,7 +88,7 @@ class Runner private constructor(private val process: Process, private val env: 
         val prefix = File(env.getValue("WINEPREFIX"))
         WindowsDesktop.bring(prefix, File(Paths.files, "extras/windows"))
         val file = what.firstOrNull { it.startsWith("Z:\\") }?.let { File(it.substring(2).replace('\\', '/')) }
-        val b = ProcessBuilder(Cores.before(plan) + wine.program("wine") + "explorer" + desk + what).directory(file?.parentFile?.takeIf { it.isDirectory } ?: prefix).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.appendTo(log))
+        val b = ProcessBuilder(wine.program("wine", Cores.before(plan)) + "explorer" + desk + what).directory(file?.parentFile?.takeIf { it.isDirectory } ?: prefix).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.appendTo(log))
         b.environment().apply { clear(); putAll(env) }
         b.start()
     }
@@ -207,7 +208,7 @@ class Runner private constructor(private val process: Process, private val env: 
                 put("DG_SOCKET", SOCKET)
                 driver?.let { put("DG_DRIVER", it.path) }
                 put("TU_DEBUG", "noconform,sysmem")
-                if (wine.kind == Kind.X86) putAll(Box64.environment(wine)) else putAll(Presets.usual(Engine.FEX).environment)
+                when (wine.kind) { Kind.X86 -> putAll(Box64.environment(wine)); Kind.LINUX -> {}; Kind.ARM -> putAll(Presets.usual(Engine.FEX).environment) }
                 // OpenGL games: our own OpenGL (wine/opengl), with its work on a second core.
                 put("WINE_USE_EGL", "1")
                 put("mesa_glthread", "true")
@@ -228,6 +229,7 @@ class Runner private constructor(private val process: Process, private val env: 
                 put("DG_NETWORK_ID", Identity.network)
                 put("ANDROID_ROOT", "/system")
                 put("ANDROID_DATA", "/data")
+                if (wine.kind == Kind.LINUX) EasyAntiCheat.environment(this)
             }
         }
 
@@ -264,7 +266,7 @@ class Runner private constructor(private val process: Process, private val env: 
             val prefix = WindowsFolder.prepare(game, wine, fex, box64, dxvk, vkd3d, windowsParts)
             val drives = Drives.of(context, game).also { Drives.link(prefix, it) }
             Identity.give(prefix)
-            if (program != null || desktop && wine.kind == Kind.X86) WindowsFolder.loosen(game)
+            if (program != null || desktop && wine.kind.pc) WindowsFolder.loosen(game)
             // The store of the game has its say as soon as the game's Windows is there.
             val store = ready?.invoke()
             // Without a connection or a sign-in the game starts all the same.
@@ -279,7 +281,7 @@ class Runner private constructor(private val process: Process, private val env: 
             // For the phone's own driver our Vulkan part does it.
             if (driver == null) env["DG_SHADERS"] = caches.path
             val preset = Presets.of(Engine.FEX, game)
-            val pc = wine.kind == Kind.X86
+            val pc = wine.kind.pc
             val own32 = !pc && Presets.boxed(game) && box64 != null
             if (own32) env["HODLL"] = "wowbox64.dll"
             // FEX's settings always: it helps out where Box64EC has nothing for 32-bit programs.
@@ -303,7 +305,7 @@ class Runner private constructor(private val process: Process, private val env: 
             val size = size(game)
             val sync = Sync.of(game)
             env -= Sync.names
-            env += sync.environment
+            if (wine.kind != Kind.LINUX) env += sync.environment
             env += com.directgames.play.Pads.environment()
             env += Net.environment(context)
             val own = windowsParts.flatMap { it.overrides() }
@@ -346,7 +348,7 @@ class Runner private constructor(private val process: Process, private val env: 
             // The user's say about libraries comes on top of ours instead of in its place.
             val mine = variables(Settings.variables, game.variables) + typed
             env += mine - "WINEDLLOVERRIDES"
-            env += Net.preload(env)
+            if (wine.kind != Kind.LINUX) env += Net.preload(env)
             env["WINEDLLOVERRIDES"] = overrides(env["WINEDLLOVERRIDES"], exe.name, mine["WINEDLLOVERRIDES"])
 
             val record = Logs.begin(
@@ -375,7 +377,7 @@ class Runner private constructor(private val process: Process, private val env: 
             }
             // By this name Wine knows the desktop that has a taskbar and a Start menu.
             val desk = "/desktop=${if (desktop) "shell" else "dg"},$size"
-            val command = Cores.before(plan) + wine.program("wine") + "explorer" + desk + if (desktop) listOf("C:\\windows\\stay.exe") else what
+            val command = wine.program("wine", Cores.before(plan)) + "explorer" + desk + if (desktop) listOf("C:\\windows\\stay.exe") else what
             if (desktop) {
                 val own = drives.firstOrNull { it.letter == 'g' }?.folder
                 val seen = own?.let { exe.path.removePrefix(it.path + "/") }?.takeIf { it != exe.path && exe.isFile }?.let { "G:\\" + it.replace('/', '\\') }
