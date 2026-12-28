@@ -21,3 +21,10 @@ answered for it. On a phone without root it says no, and that stays so.
 What stays different from a PC, because it belongs to translating one kind of processor into another: the processor
 is described as an x86 one, a program's own list of memory leaves out the translator's, and its own seccomp state is
 the one it set up itself.
+
+## Controllers and sound
+
+Wine for Linux finds controllers through SDL: `native/dgpads`, built for x86-64 Linux, lies in the small Linux as
+`libSDL2-2.0.so.0` and reads the app's own controller files. Sound goes through The412Banner/directaudio
+(LGPL-2.1-or-later): its driver for Wine is built by `fexwine.yml`, and its helper on Android's side,
+`app/prebuilt/arm64-v8a/libdirectaudiorelay.so`, is the one of its release `directaudio-linux-v1.2.0`.

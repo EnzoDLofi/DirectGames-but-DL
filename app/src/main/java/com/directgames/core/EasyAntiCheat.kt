@@ -41,8 +41,18 @@ object EasyAntiCheat {
 
     fun with(game: GameEntry): GameEntry = if (on(game)) game.copy(parts = game.parts + (PartType.WINE to wine!!.name)) else game
 
+    /** Whether root lets this app do it. Newer versions of Magisk do not ask, they just say no. */
+    private fun allowed(): Boolean = runCatching {
+        val b = ProcessBuilder(File(Paths.libraries, "libdgrooted.so").path, "/system/bin/true").redirectErrorStream(true).redirectOutput(File("/dev/null"))
+        b.environment()["TMPDIR"] = File(Paths.run, "tmp").apply { mkdirs() }.path
+        val p = b.start()
+        // Where it does ask, the user needs a moment.
+        if (!p.waitFor(40, java.util.concurrent.TimeUnit.SECONDS)) { p.destroy(); false } else p.exitValue() == 0
+    }.getOrDefault(false)
+
     /** Gets the runtime from Steam, as Steam itself would; it is looked after every few days. */
     fun bring(online: Boolean, at: (String, Float) -> Unit) {
+        if (!allowed()) throw IOException("DirectGames needs root for this game\nAllow it in Magisk > Superuser")
         val note = File(runtime, ".directgames.json")
         if (ready && (!online || System.currentTimeMillis() - note.lastModified() < 3 * 86_400_000L)) return
         val steam = Shelf.store(StoreId.STEAM)
@@ -63,6 +73,21 @@ object EasyAntiCheat {
     /** A Linux program of [path] by root, which gives itself up before the program begins. */
     fun start(before: List<String>, path: String): List<String> = listOf(File(Paths.libraries, "libdgrooted.so").path) + before + File(linux, "fex/bin/FEX").path + path
 
+    /**
+     * Sound: Wine for Linux cannot reach Android's. Its driver hands everything to this helper
+     * (The412Banner/directaudio, "relay"). It carries the game's mark, so it stops and ends with the game.
+     */
+    fun sound(env: Map<String, String>, log: File) {
+        val at = File(env.getValue("XDG_RUNTIME_DIR"), "directaudio-relay").apply { delete() }
+        runCatching {
+            val b = ProcessBuilder(File(Paths.libraries, "libdirectaudiorelay.so").path, "--socket", at.path).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.appendTo(log))
+            b.environment().apply { clear(); put("PATH", "/system/bin"); put("WINEPREFIX", env.getValue("WINEPREFIX")) }
+            b.start()
+            val until = System.currentTimeMillis() + 2000
+            while (!at.exists() && System.currentTimeMillis() < until) Thread.sleep(20)
+        }.onFailure { android.util.Log.w("DirectGames", "sound", it) }
+    }
+
     /** What is Android's in the surroundings goes, and the small Linux comes. */
     fun environment(env: MutableMap<String, String>) {
         for (n in listOf("LD_LIBRARY_PATH", "LD_PRELOAD", "SSL_CERT_DIR", "WINE_USE_EGL", "GALLIUM_HUD")) env.remove(n)
@@ -70,6 +95,8 @@ object EasyAntiCheat {
         val room = File(linux, "room").apply { for (d in listOf("tmp", "shm")) File(this, d).mkdirs() }
         val own = File(linux, "home").apply { for (d in listOf("data", "config")) File(this, d).mkdirs() }
         File(fex, "share/fex-emu/ThunksDB.json").takeIf { it.isFile }?.copyTo(File(own, "config/ThunksDB.json"), overwrite = true)
+        // Linux programs know the computer by this; it stays the same, as everything a game can ask for.
+        File(linux, "root/etc/machine-id").let { f -> val id = Identity.network + "\n"; if (runCatching { f.readText() }.getOrNull() != id) f.writeText(id) }
         val bridge = File(own, "bridge.json").apply { writeText("{\"ThunksDB\":{\"Vulkan\":1}}") }
         env += mapOf(
             "PATH" to env.getValue("PATH").substringBefore(':') + ":/usr/bin:/bin",

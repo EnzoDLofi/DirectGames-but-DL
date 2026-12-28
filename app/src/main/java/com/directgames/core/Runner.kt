@@ -327,6 +327,8 @@ class Runner private constructor(private val process: Process, private val env: 
             // A mod loader or wrapper lies beside the game under the name of one of Windows' own files.
             val beside = besideGame((store?.exe ?: exe).parentFile)
             if (beside.isNotEmpty()) env["WINEDLLOVERRIDES"] = beside.joinToString(",") + "=n,b;" + env["WINEDLLOVERRIDES"]
+            // Microsoft's own finds no controller in Wine (Rocket League brings it); Wine's does. What comes later counts.
+            if (microsofts(File((store?.exe ?: exe).parentFile, "xinput1_3.dll"))) env["WINEDLLOVERRIDES"] = env["WINEDLLOVERRIDES"] + ";xinput1_3=b"
 
             // Our Vulkan part offers it, and DXVK then tells games.
             if (Hdr.on(context)) { env["DG_HDR"] = "1"; env["DXVK_HDR"] = "1" }
@@ -394,6 +396,7 @@ class Runner private constructor(private val process: Process, private val env: 
                 server(env, wine, "-k").waitFor(10, TimeUnit.SECONDS)
                 server(env, wine, "-w").waitFor(10, TimeUnit.SECONDS)
             }
+            if (wine.kind == Kind.LINUX && !desktop) EasyAntiCheat.sound(env, log)
             guard(env, wine)
             store?.setup?.takeIf { it.isNotEmpty() }?.let { runOnce(File(game.folder, "setup.txt"), it, store.dir, env, wine, log) }
             if (ea) {
@@ -460,8 +463,11 @@ class Runner private constructor(private val process: Process, private val env: 
         /** The files Bannerlator's "Prefer game-folder DLLs" is for, where a game brings them; graphics ones are DXVK's. */
         internal fun besideGame(dir: File?): List<String> {
             val here = dir?.list().orEmpty().map { it.lowercase() }.toSet()
-            return listOf("version", "winmm", "dinput", "dinput8", "dsound", "xinput1_3", "msacm32", "dbghelp", "winhttp").filter { "$it.dll" in here }
+            return listOf("version", "winmm", "dinput", "dinput8", "dsound", "xinput1_3", "msacm32", "dbghelp", "winhttp").filter { "$it.dll" in here && !(it == "xinput1_3" && microsofts(File(dir, "$it.dll"))) }
         }
+
+        /** An original of Microsoft's, not a mod or wrapper under its name: it says so in its description. */
+        internal fun microsofts(f: File): Boolean = f.isFile && f.length() in 1..300_000 && runCatching { "Microsoft Corporation".toList().joinToString("\u0000") in String(f.readBytes(), Charsets.ISO_8859_1) }.getOrDefault(false)
 
         /** [ours] with what is known about the program [exe] and what the user wants; of two for one name Wine takes the later. */
         internal fun without12(ours: String) = ours.replace(",d3d12,d3d12core=n,b", "=n,b;d3d12,d3d12core=")

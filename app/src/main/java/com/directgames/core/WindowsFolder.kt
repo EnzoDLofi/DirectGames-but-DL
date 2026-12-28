@@ -36,7 +36,7 @@ object WindowsFolder {
         if (!p.waitFor(120, TimeUnit.SECONDS)) { p.destroyForcibly(); throw java.io.IOException("Wine did not start") }
         Runner.server(env, wine, "-w").waitFor(30, TimeUnit.SECONDS)
         if (!File(dir, "system.reg").isFile) throw java.io.IOException("Wine did not start")
-        if (wine.kind.pc) Box64.quiet(File(dir, "system.reg"))
+        if (wine.kind == Kind.X86) Box64.quiet(File(dir, "system.reg"))
         // Wine makes drives into the phone's storage by itself; the pattern keeps none.
         File(dir, "dosdevices").listFiles().orEmpty().filter { it.name != "c:" }.forEach { it.delete() }
         share(File(windows, "system32"), File(wine.dir, "lib/wine/${wine.kind.windows}"))
