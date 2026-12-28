@@ -388,6 +388,31 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         } finally { Shelf.accounts.remove(StoreId.ROCKSTAR); exe.parentFile!!.deleteRecursively() }
     }
 
+    @Test fun `GTA V asks for Story Mode or GTA Online`() {
+        val exe = File(Paths.files, "gta5/PlayGTAV.exe").apply { parentFile!!.mkdirs(); writeText("x") }
+        File(exe.parentFile, "title.rgl").writeText("x"); File(exe.parentFile, "BattlEye").mkdirs(); File(exe.parentFile, "BattlEye/BEClient_x64.dll").writeText("x")
+        // How it starts was chosen before; what is played is asked all the same.
+        Library.change("g1") { it.copy(exe = exe.path, origin = Origin(StoreId.STEAM, "271590", options = mapOf("start" to "goldberg"))) }
+        Shelf.accounts[StoreId.ROCKSTAR] = "player"
+        try {
+            scene.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); scene.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); rule.waitForIdle()
+            Thread.sleep(300); rule.waitForIdle()
+            rule.onNodeWithText("Play").performClick(); rule.waitForIdle(); shot("start-gta-story")
+            for (t in listOf("Story Mode", "GTA Online", "Rockstar only")) rule.onNodeWithText(t).assertExists()
+            rule.onNodeWithText("BattlEye").assertDoesNotExist()
+            rule.onNodeWithText("GTA Online").performClick(); rule.waitForIdle(); shot("start-gta-online")
+            rule.onNodeWithText("Rockstar only").assertDoesNotExist()
+            rule.onNodeWithText("Start").performClick(); rule.waitForIdle()
+            // Asked again the next time, unless it is to be remembered.
+            assertEquals(null, Library.load().first { it.id == "g1" }.battleye)
+            scene.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); scene.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); rule.waitForIdle()
+            rule.onNodeWithText("Play").performClick(); rule.waitForIdle()
+            rule.onNodeWithText("Remember").performClick(); rule.waitForIdle()
+            rule.onNodeWithText("Start").performClick(); rule.waitForIdle()
+            assertEquals(false to "goldberg", Library.load().first { it.id == "g1" }.let { it.battleye to it.origin!!.options["start"] })
+        } finally { Shelf.accounts.remove(StoreId.ROCKSTAR); exe.parentFile!!.deleteRecursively() }
+    }
+
     @Test fun `a game with BattlEye asks for that, too`() {
         val exe = File(Paths.files, "unt/Unturned_BE.exe").apply { parentFile!!.mkdirs(); writeText("x") }
         File(exe.parentFile, "BattlEye").mkdirs(); File(exe.parentFile, "BattlEye/BEClient_x64.dll").writeText("x")

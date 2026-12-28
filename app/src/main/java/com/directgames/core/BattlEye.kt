@@ -28,14 +28,21 @@ object BattlEye {
     fun there(game: GameEntry): Boolean = game.app == null && game.exe.isNotEmpty() && seen.getOrPut(game.exe) {
         generateSequence(File(game.exe).parentFile) { it.parentFile }.take(4).any { d -> File(d, "BattlEye").list().orEmpty().any { it.equals("BEClient_x64.dll", true) } }
     }
+    /** Rockstar's games with a part that is played alone and one with others; only the second one asks for BattlEye. */
+    private val split = setOf("271590", "3240220")
+    fun splits(game: GameEntry): Boolean = game.origin?.takeIf { it.store == StoreId.STEAM }?.app in split && there(game)
+    /** What such a game can be started as; [GameEntry.battleye] says which, or that it asks. */
+    val modes = listOf(false to "Story Mode", true to "GTA Online")
+    fun asks(game: GameEntry): Boolean = splits(game) && game.battleye == null
+
     fun on(game: GameEntry): Boolean = there(game) && (game.battleye ?: (game.origin?.takeIf { it.store == StoreId.STEAM }?.app in usual))
 
     private val dir get() = File(Paths.files, "stores/parts/battleye")
     private val ready get() = listOf("BEClient_x64.so", "v1/lib64/wine/beclient_x64.so", "v1/lib64/wine/beclient_x64.dll").all { File(dir, it).isFile }
     private val wine get() = Components.list(PartType.WINE).firstOrNull { it.kind == Kind.X86 && Components.sameWine(it.name, WINE) }
 
-    /** The game as it runs with BattlEye. */
-    fun with(game: GameEntry): GameEntry = if (on(game)) game.copy(parts = game.parts + (PartType.WINE to (wine?.name ?: throw IOException("BattlEye could not be loaded: x86-64 Wine")))) else game
+    /** The game as it runs with BattlEye. GTA Online looks for the game in Steam, so there it is never started without. */
+    fun with(game: GameEntry): GameEntry = if (on(game)) game.copy(origin = if (splits(game)) game.origin!!.let { it.copy(options = it.options + ("start" to "lite") + ("offline" to "off")) } else game.origin, parts = game.parts + (PartType.WINE to (wine?.name ?: throw IOException("BattlEye could not be loaded: x86-64 Wine")))) else game
 
     /** Gets what is missing: x86-64 Wine once, and the runtime from Steam; that one is looked after every few days. */
     fun bring(online: Boolean, at: (String, Float) -> Unit) {
@@ -66,10 +73,10 @@ object BattlEye {
      * and no shortcut for returns, as it changes where it returns to. Games made with Unity get the setting
      * for its Mono, unless the user has picked one. The Rockstar stand-in looks at the first name.
      */
-    fun environment(game: GameEntry): Map<String, String> {
+    fun environment(game: GameEntry, runtime: File = dir): Map<String, String> {
         val mono = game.presets[Engine.BOX64] == null && File(File(game.exe).parentFile, "MonoBleedingEdge").isDirectory
         return (if (mono) Presets.all(Engine.BOX64).first { it.id == "UNITY_MONO_BLEEDING_EDGE" }.environment else emptyMap()) +
-            mapOf("PROTON_BATTLEYE_RUNTIME" to dir.path, "BOX64_LD_PRELOAD" to "libdgglibc.so", "BOX64_DYNAREC_SAFEFLAGS" to "2", "BOX64_DYNAREC_CALLRET" to "0")
+            mapOf("PROTON_BATTLEYE_RUNTIME" to runtime.path, "BOX64_LD_PRELOAD" to "libdgglibc.so", "BOX64_DYNAREC_SAFEFLAGS" to "2", "BOX64_DYNAREC_CALLRET" to "0")
     }
     const val LIBRARIES = "beclient,beclient_x64=b,n"
 }

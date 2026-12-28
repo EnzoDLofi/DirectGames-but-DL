@@ -107,12 +107,27 @@ class CoreTest {
         assertTrue(BattlEye.there(here) && BattlEye.there(deep)); assertFalse(BattlEye.there(none) || BattlEye.on(none))
         assertTrue(BattlEye.on(here)); assertFalse(BattlEye.on(deep) || BattlEye.on(here.copy(battleye = false))); assertTrue(BattlEye.on(deep.copy(battleye = true)))
         // Exact flags and plain returns, whatever the preset; Unity's Mono gets its own unless the user picked one.
-        val e = BattlEye.environment(here)
+        val e = BattlEye.environment(here, d)
         assertEquals(listOf("2", "0", "libdgglibc.so"), listOf("BOX64_DYNAREC_SAFEFLAGS", "BOX64_DYNAREC_CALLRET", "BOX64_LD_PRELOAD").map { e[it] })
         assertFalse("BOX64_DYNAREC_STRONGMEM" in e)
         File(d, "a/MonoBleedingEdge").mkdirs()
-        assertEquals("1" to "2", BattlEye.environment(here).let { it["BOX64_DYNAREC_STRONGMEM"] to it["BOX64_DYNAREC_SAFEFLAGS"] })
-        assertFalse("BOX64_DYNAREC_STRONGMEM" in BattlEye.environment(here.copy(presets = mapOf(Engine.BOX64 to "STABILITY"))))
+        assertEquals("1" to "2", BattlEye.environment(here, d).let { it["BOX64_DYNAREC_STRONGMEM"] to it["BOX64_DYNAREC_SAFEFLAGS"] })
+        assertFalse("BOX64_DYNAREC_STRONGMEM" in BattlEye.environment(here.copy(presets = mapOf(Engine.BOX64 to "STABILITY")), d))
+    }
+
+    @Test fun `GTA V is asked for Story Mode or GTA Online`() {
+        val d = temp.newFolder("gta"); val steam = com.directgames.stores.StoreId.STEAM
+        val gta = GameEntry("g", "G", File(d, "PlayGTAV.exe").path, origin = com.directgames.stores.Origin(steam, "271590", options = mapOf("start" to "goldberg", "offline" to "on", "input" to "on")))
+        assertFalse(BattlEye.splits(gta) || BattlEye.asks(gta))
+        File(d, "BattlEye").mkdirs(); File(d, "BattlEye/BEClient_x64.dll").writeText("x")
+        // What was looked at before is remembered by the program's path.
+        val e = gta.copy(exe = File(d, "GTA5.exe").path)
+        assertTrue(BattlEye.splits(e) && BattlEye.asks(e)); assertFalse(BattlEye.on(e))
+        assertFalse(BattlEye.asks(e.copy(battleye = false)) || BattlEye.asks(e.copy(battleye = true)) || BattlEye.on(e.copy(battleye = false)))
+        assertTrue(BattlEye.on(e.copy(battleye = true)))
+        // Story Mode stays as it is; other games are not asked.
+        val story = e.copy(battleye = false); assertEquals(story, BattlEye.with(story))
+        assertFalse(BattlEye.splits(e.copy(origin = com.directgames.stores.Origin(steam, "304930"))))
     }
 
     @Test fun `saves change over to another Windows folder`() {
@@ -1314,7 +1329,7 @@ class CoreTest {
     /** What the pages show has to be in the list; a new text without translations is noticed here. */
     @Test fun `every text of the pages is in the list`() {
         val all = words("en").keys
-        val names = setOf("DirectGames", "Steam", "EA", "Ubisoft", "Xbox", "Android", "HDR", "HUD", "Mali", "FEXCore", "Box64", "SteamLite", "BattlEye", "Steam Input", "Goldberg", "ColdClient", "Name", "SGSR 1.0", "SGSR HQ", "Lossless.dll (Steam)", "Lossless.dll")
+        val names = setOf("DirectGames", "Steam", "EA", "Ubisoft", "Xbox", "Android", "HDR", "HUD", "Mali", "FEXCore", "Box64", "SteamLite", "BattlEye", "GTA Online", "Steam Input", "Goldberg", "ColdClient", "Name", "SGSR 1.0", "SGSR HQ", "Lossless.dll (Steam)", "Lossless.dll")
         val call = Regex("(?:Line|Sheet|PillButton|Text|Pick|PickSome|Fold|Option|TextSheet|FilePicker|Heading)(?:<[^>]*>)?\\(\"((?:[^\"\\\\$]|\\\\.)*)\"")
         val missing = File("src/main/java/com/directgames/ui").listFiles()!!.filter { it.extension == "kt" }.flatMap { f -> call.findAll(f.readText()).map { it.groupValues[1] }.filter { t -> Regex("[A-Za-z]{3}").containsMatchIn(t) && t !in all && t !in names }.map { "${f.name}: $it" } }
         assertEquals(emptyList<String>(), missing)

@@ -167,7 +167,7 @@ fun Home(activity: MainActivity) {
     fun stream(g: GameEntry) { Shelf.find(g)?.cloud?.let { com.directgames.play.StreamActivity.open(activity, g, it) } }
 
     fun asks(g: GameEntry) = if (Ea.on(g)) StoreId.EA else if (Ubisoft.on(g)) StoreId.UBISOFT else if (Rockstar.on(g)) StoreId.ROCKSTAR else null
-    fun signed(g: GameEntry, s: StoreId) { if (s == StoreId.ROCKSTAR && Rockstar.way(g.origin!!).isEmpty()) starting = g else GameActivity.open(activity, g) }
+    fun signed(g: GameEntry, s: StoreId) { if (s == StoreId.ROCKSTAR && (BattlEye.asks(g) || g.battleye != true && Rockstar.way(g.origin!!).isEmpty())) starting = g else GameActivity.open(activity, g) }
     fun play(g: GameEntry) {
         when {
             g.main == "Stream" -> stream(g)
@@ -245,7 +245,7 @@ fun Home(activity: MainActivity) {
     waiting?.let { g -> val s = asks(g)!!; SignInSheet(activity, s, { waiting = null }) { waiting = null; signer.launch(Dispatchers.IO) { Shelf.signedIn(s) }; signed(g, s) } }
     if (searching && page == RECOMPS) TextSheet("Search", if (portView.only == null) ports else "", { searching = false }) { ports = it; portView.only = null; searching = false }
     else if (searching) TextSheet("Search", search, { searching = false }) { search = it; shown = null; searching = false }
-    starting?.let { g -> StartSheet(activity, g, { starting = null }) { how, offline -> starting = null; reload(); GameActivity.open(activity, g, how = how, offline = offline) } }
+    starting?.let { g -> StartSheet(activity, g, { starting = null }) { how, offline, battleye -> starting = null; reload(); GameActivity.open(activity, g, how = how, offline = offline, battleye = battleye) } }
 }
 
 /** It can be played now. */

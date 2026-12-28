@@ -494,23 +494,27 @@ private fun OfflineLine(activity: MainActivity, game: GameEntry, on: Boolean, fl
 
 /** A Steam game asks once how it should start. */
 @Composable
-fun StartSheet(activity: MainActivity, game: GameEntry, onClose: () -> Unit, onStart: (String, Boolean) -> Unit) {
-    var how by remember { mutableStateOf("lite") }
-    var keep by remember { mutableStateOf(true) }
+fun StartSheet(activity: MainActivity, game: GameEntry, onClose: () -> Unit, onStart: (String, Boolean, Boolean?) -> Unit) {
     val rockstar = remember { Rockstar.on(game) }
+    // These ask for what is played today, so the answer is not kept by itself.
+    val splits = remember { com.directgames.core.BattlEye.splits(game) }
+    var how by remember { mutableStateOf(if (rockstar) Rockstar.way(game.origin!!).ifEmpty { "lite" } else "lite") }
+    var keep by remember { mutableStateOf(!splits) }
     var offline by remember { mutableStateOf(!rockstar && game.origin?.options?.get("offline") == "on") }
     val guarded = remember { com.directgames.core.BattlEye.there(game) }
     var battleye by remember { mutableStateOf(com.directgames.core.BattlEye.on(game)) }
     fun start() {
-        if (guarded) com.directgames.core.Library.change(game.id) { it.copy(battleye = battleye) }
+        if (guarded && (keep || !splits)) com.directgames.core.Library.change(game.id) { it.copy(battleye = battleye) }
         if (keep) com.directgames.core.Library.change(game.id) { g -> g.copy(origin = g.origin?.copy(options = g.origin.options + ("start" to how) + ("offline" to if (offline) "on" else "off"))) }
-        onStart(how, offline)
+        onStart(how, offline, battleye.takeIf { guarded })
     }
     Sheet(game.name, onClose, bottom = { PillButton("Start", main = true) { start() } }) {
-        if (rockstar) for ((id, name) in Rockstar.ways) Line(name, chosen = how == id) { how = id }
+        if (splits) for ((on, name) in com.directgames.core.BattlEye.modes) Line(name, chosen = battleye == on) { battleye = on }
+        if (splits && battleye) Unit
+        else if (rockstar) for ((id, name) in Rockstar.ways) Line(name, chosen = how == id) { how = id }
         else for ((id, name, note) in listOf(Triple("lite", "SteamLite", "Online"), Triple("goldberg", "Goldberg", "Offline"), Triple("exe", "Game .exe", "Without Steam"))) Line(name, if (id == "lite" && offline) "Offline" else note, chosen = how == id) { how = id }
         if (how == "lite" && !rockstar) OfflineLine(activity, game, offline) { offline = !offline }
-        if (guarded) Line("BattlEye", onOff(battleye)) { battleye = !battleye }
+        if (guarded && !splits) Line("BattlEye", onOff(battleye)) { battleye = !battleye }
         Line("Remember", onOff(keep)) { keep = !keep }
     }
 }
