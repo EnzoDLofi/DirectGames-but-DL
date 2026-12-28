@@ -4,6 +4,12 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 
 
 
+
+## 2026-12-28 1:49 AM EST: Release 0.7.7
+- Owner, 1:47 AM: "release 0.7.7". On main since 1:45 AM: Rockstar support with the start question, SD card downloads, Steam sign-in protection, opacity, own and 4:3 sizes, desktop buttons, held D-pad.
+- App run 52242308718 (4e372cf2, version code 37). README: new pictures (Rockstar's question, stores), table, sizes.
+- Owed: loading Rockstar's saves on another device, GTA Online (its anti-cheat), other Rockstar games.
+
 ## 2026-12-28 1:40 AM EST - Rockstar games ask "Steam" or "Rockstar only" (feat/rockstar-start-choice, tried on the Odin)
 Why: the owner asked for the choice; the usual names (SteamLite, Goldberg "Offline", Game .exe) do not fit, and these games never asked at all.
 Built: 2384ceb6 (first start and Options; no Game .exe, no Start offline there; other games unchanged; all languages). Run 52240460403 green.
