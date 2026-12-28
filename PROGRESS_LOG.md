@@ -2,6 +2,10 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 12:28 AM EST — Mac games: Control runs to its menu (f3f2cc54, Red Magic, by the owner)
+
+- His own .dmg (27.8 GB packed, 46 GB unpacked) through "Add game". 52 s: 144 FPS in the menu, 1.8 GB of memory, no faults, ended by itself in 1.1 s. Playing is next.
+
 ## 2026-12-28 12:17 AM EST — Mac games: test app f3f2cc54 (feat/mac, on the Red Magic, waiting on the Odin)
 
 - Starting Steam's client twice (1558ee1a) did NOT help the very first start: it says "ready" about 7 s before it knows what the account has. Now the app waits for its list (f3f2cc54). NOT tried again yet: the same account was in use on the Odin (GTA V), and Steam allows one place at a time.
