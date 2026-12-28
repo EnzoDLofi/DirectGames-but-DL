@@ -2,6 +2,13 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 6:04 PM EST: Rocket League played (a match against bots); sound, controller and loading screen built in (feat/eac 8502c7ad)
+- Owner, 5:44 PM: first full match (the game's intro match against bots, on the phone), controller by hand-made setting, 60 then 120 frames a second, Easy Anti-Cheat on, no violation in the log, 256 s.
+- Cause of the dead controller: Microsoft's own xinput1_3.dll beside the game finds nothing in Wine. Such an original now gives way to Wine's; Wine sees the pads through native/dgpads built for x86-64 Linux.
+- Sound: The412Banner/directaudio's relay. Test tone: no dropouts, 12 ms.
+- App run 52402933461 (HomeTest-tall failed once on the page of Android ports, passed on repeat), pack 52404011584. Device: fresh Windows folder, menu after about a minute.
+- Open: whether the owner hears it, an online match (his word), parts to download, switch, warning, translations, phones that enforce SELinux.
+
 ## 2026-12-28 5:11 PM EST: Rocket League's title screen with Easy Anti-Cheat, in the app (feat/eac a786f2ec, root)
 - App run 52392125117, pack 52392995145, installed on the Odin 3 Portal. New: core/EasyAntiCheat.kt, third kind of Wine, native/extra/rooted.c.
 - Device: signed in with the owner's Epic account (his word), "301 successfully loaded", "bAntiCheatEnabled=(True)", no violation; title screen at 1280x720, about 62 frames a second, 5.4 GB of memory. Closed there. No match.
