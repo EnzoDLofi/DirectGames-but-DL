@@ -4,8 +4,6 @@
 // and the hand-over lives for ten minutes, because Steam's client signs in between the app and this program.
 
 #[cfg(windows)]
-static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new(); // TRY
-#[cfg(windows)]
 static LOG: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
 
 #[cfg(windows)]
@@ -250,6 +248,7 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
                 }
                 Message::hello(instance).write(&mut pipe)?;
                 let mut authenticated = false;
+                let mut seen = std::collections::HashSet::new();
                 loop {
                     let request = match Message::read(&mut pipe) {
                         Ok(request) => request,
@@ -257,8 +256,8 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
                         Err(error) => return Err(error),
                     };
                     let responses = session.respond(&request)?;
-                    // What is asked for and how long it is, nothing of what is in it.
-                    log(&format!("{:.1} SDK asks {:#x} r{} f{}, {} bytes, {} answers {}", START.get_or_init(std::time::Instant::now).elapsed().as_secs_f32(), request.kind, request.routing, request.flags, request.payload.len(), responses.len(), if request.payload.len() <= 64 { request.payload.iter().map(|b| if (33..127).contains(b) { (*b as char).to_string() } else { format!("[{b:02x}]") }).collect::<String>() } else { String::new() })); // TRY
+                    // Which kinds are asked for, once each; nothing of what is in them, as players pass this log on.
+                    if seen.insert(request.kind) { log(&format!("SDK asks {:#x}, {} answers", request.kind, responses.len())); }
                     let sends_login = request.kind == 0x40000;
                     for response in responses {
                         response.write(&mut pipe)?;
