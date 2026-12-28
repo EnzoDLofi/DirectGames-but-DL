@@ -145,14 +145,7 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
         })
         .transpose()?;
     let instance = std::process::id();
-    let sdk_listener = if session.is_some() {
-        Some(Listener::new(
-            &format!("chrome.rgsc_gameinst_{instance}"),
-            Duration::from_secs(90),
-        )?)
-    } else {
-        None
-    };
+    let first = if session.is_some() { Some(Listener::new("chrome.rgsc_gameinst_0", Duration::from_secs(90))?) } else { None };
     let mut identity_listeners = Vec::new();
     let mut identity_names = Vec::new();
     if session.is_some() {
@@ -171,12 +164,16 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
     ));
     let mut command = std::process::Command::new(exe);
     command.current_dir(workdir).args(args?);
-    if session.is_some() {
-        command.arg(format!("-processInstance={instance}"));
-    }
     let mut child = command.spawn()?;
     let pid = child.id();
     log("game process started");
+    let (found, sdk_listener) = std::sync::mpsc::channel();
+    if session.is_some() {
+        for (name, listener) in [("0", first), ("pid", Listener::new(&format!("chrome.rgsc_gameinst_{pid}"), Duration::from_secs(90)).ok())] {
+            let found = found.clone();
+            if let Some(listener) = listener { std::thread::spawn(move || { let r = listener.accept(); log(&format!("SDK pipe {name}: {}", if r.is_ok() { "connected" } else { "nobody" })); if r.is_ok() { let _ = found.send(r); } }); }
+        }
+    }
     for listener in identity_listeners {
         std::thread::spawn(move || {
             let serve = || -> std::io::Result<()> {
@@ -236,8 +233,9 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
                 log("legacy launcher handshake complete");
                 legacy_authenticated = true;
             }
-            if let (Some(listener), Some(session)) = (sdk_listener, session) {
-                let Some(pipe) = sdk_connection(listener.accept(), legacy_authenticated)? else {
+            if let Some(session) = session {
+                let came = sdk_listener.recv_timeout(Duration::from_secs(90)).unwrap_or_else(|_| Err(std::io::Error::new(std::io::ErrorKind::TimedOut, "nobody asked for the sign-in")));
+                let Some(pipe) = sdk_connection(came, legacy_authenticated)? else {
                     log("SDK pipe unused after legacy launcher handshake");
                     return Ok(());
                 };
@@ -250,6 +248,7 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
                 }
                 Message::hello(instance).write(&mut pipe)?;
                 let mut authenticated = false;
+                let mut seen = std::collections::HashSet::new();
                 loop {
                     let request = match Message::read(&mut pipe) {
                         Ok(request) => request,
@@ -257,6 +256,8 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
                         Err(error) => return Err(error),
                     };
                     let responses = session.respond(&request)?;
+                    // Which kinds are asked for, once each; nothing of what is in them, as players pass this log on.
+                    if seen.insert(request.kind) { log(&format!("SDK asks {:#x}, {} answers", request.kind, responses.len())); }
                     let sends_login = request.kind == 0x40000;
                     for response in responses {
                         response.write(&mut pipe)?;

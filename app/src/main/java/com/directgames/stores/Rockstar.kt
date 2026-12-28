@@ -21,6 +21,10 @@ object Rockstar {
     /** Told by what the game itself says to the launcher. For 64-bit games from Steam so far. */
     fun on(game: GameEntry): Boolean = game.app == null && !game.mac && game.exe.isNotEmpty() && game.origin?.store == StoreId.STEAM && known.getOrPut(game.exe) { File(game.exe).parentFile?.list().orEmpty().any { it.equals("title.rgl", true) } }
 
+    /** With Steam ("lite") or with Rockstar alone ("goldberg"); empty: not chosen yet. The game's own program without either is not one of them. */
+    fun way(o: Origin): String = o.options["start"].orEmpty().takeIf { it == "lite" || it == "goldberg" } ?: ""
+    val ways = listOf("lite" to "Steam", "goldberg" to "Rockstar only")
+
     private val store get() = Shelf.store(StoreId.ROCKSTAR)
     private fun prefix(game: GameEntry) = File(game.folder, "windows")
 
@@ -35,7 +39,7 @@ object Rockstar {
         // In place before anything is handed over.
         File(Paths.libraries, "libdgrockstar.so").copyTo(File(prefix, "drive_c/Program Files/Rockstar Games/Launcher/Launcher.exe"), overwrite = true)
         val args = JSONObject().put("exe", exe.path).put("root", Launch.place(game).path).put("prefix", prefix.path).put("parts", File(Paths.files, "stores/parts").apply { mkdirs() }.path)
-            .put("arguments", JSONArray(arguments)).put("log", log?.path ?: "").put("spec", if (lite) File(prefix, "drive_c/${game.origin!!.app}.spec").path else "")
+            .put("arguments", JSONArray(arguments)).put("log", log?.path ?: "").put("steam", game.origin?.app ?: "").put("spec", if (lite) File(prefix, "drive_c/${game.origin!!.app}.spec").path else "")
         Engine.watch("rockstar", object : Engine.Watcher { override fun at(done: Long, total: Long) {}; override fun says(what: String?) { say(what ?: "") } })
         val r = try { store.ask("begin", args, "rockstar") as JSONObject } catch (e: SignedOut) { Shelf.problems[StoreId.ROCKSTAR] = e.message ?: ""; throw e } finally { Engine.watch("rockstar", null) }
         val values = r.getJSONArray("registry").let { a -> (0 until a.length()).map { a.getJSONArray(it) } }

@@ -305,6 +305,17 @@ fn a_dead_sign_in_is_noticed_and_a_pause_is_not_one() {
     w.refuse.store(84, Ordering::Relaxed);
     assert!(matches!(s.owned().err(), Some(Wrong::Says(m)) if m.contains("pause")));
     assert!(s.account().is_some());
+    // Once can be a mistake of Steam's; the same again later is not.
+    w.refuse.store(5, Ordering::Relaxed);
+    for _ in 0..2 { assert!(matches!(s.owned().err(), Some(Wrong::Says(m)) if m.contains("pause"))); }
+    assert!(s.account().is_some());
+    w.refuse.store(0, Ordering::Relaxed);
+    s.owned().unwrap();
+    assert!(vault.0.lock().unwrap()["refused"].is_null());
+    let old = { let mut v = vault.0.lock().unwrap().clone(); v["refused"] = json!(1); v };
+    let (w, _) = (World::new(), w);
+    let (s, vault) = steam(&w, true);
+    *vault.0.lock().unwrap() = old;
     w.refuse.store(5, Ordering::Relaxed);
     assert_eq!(s.owned().err(), Some(Wrong::SignedOut));
     assert_eq!((s.account(), &vault.0.lock().unwrap()["token"]), (None, &json!("")));

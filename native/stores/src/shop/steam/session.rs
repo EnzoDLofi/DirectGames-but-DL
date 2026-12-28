@@ -17,6 +17,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 const ANSWER: Duration = Duration::from_secs(25);
 /// EResults after which the kept sign-in is worth nothing: wrong, expired, revoked, refused.
 const DEAD: [i32; 6] = [5, 15, 18, 26, 27, 65];
+/// Seconds between two such answers before it is believed: after many starts in a row a good sign-in was gone.
+const SURE: u64 = 600;
 /// Too many tries.
 pub const PAUSE: [i32; 2] = [84, 87];
 /// Somebody else signed in with this account's place: no fight over it.
@@ -163,11 +165,20 @@ impl Session {
                 Ok(()) => {
                     // The game may have been started meanwhile: its Steam client has the account now.
                     if self.aside.load(Ordering::Relaxed) { self.drop_line(); return Err(says("Steam is in use by the running game")); }
+                    if !self.kept("refused").is_null() { self.keep(json!({ "refused": null })); }
                     return Ok(l);
                 }
                 Err(e) => {
                     l.rt.disconnect();
-                    if DEAD.contains(&e) { self.keep(json!({ "token": "" })); return Err(Wrong::SignedOut); }
+                    if DEAD.contains(&e) {
+                        let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
+                        match self.kept("refused").as_u64() {
+                            Some(at) if now.saturating_sub(at) >= SURE => { self.keep(json!({ "token": "", "refused": null })); return Err(Wrong::SignedOut); }
+                            Some(_) => {}
+                            None => self.keep(json!({ "refused": now, "why": e })),
+                        }
+                        return Err(says("Steam wants a pause. Try again in a few minutes"));
+                    }
                     if PAUSE.contains(&e) { return Err(says("Steam wants a pause. Try again in a few minutes")); }
                     if self.aside.load(Ordering::Relaxed) { return Err(says("Steam is in use by the running game")); }
                 }

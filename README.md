@@ -6,7 +6,7 @@ DirectGames is an Android app that plays Windows games. It brings everything the
 
 It needs Android 11 or newer on a 64-bit ARM phone or handheld. It is an early version. Most testing has been on Snapdragon devices; on Mali phones a handful of games is known to run.
 
-**Download:** the newest version is under [Releases](../../releases/latest), 107 MB. It goes over an earlier version; games and settings stay. After that the app finds new versions by itself.
+**Download:** the newest version is under [Releases](../../releases/latest), 108 MB. It goes over an earlier version; games and settings stay. After that the app finds new versions by itself.
 
 Some phones give full speed only to games and test programs they know by name. The files with PuBG, AnTuTu, AnTuTu-Full, CrossFire, Ludashi or Genshin at the end are the same app under such a name; take one of them if games are held back. A phone can hold each name only once.
 
@@ -17,13 +17,14 @@ Some phones give full speed only to games and test programs they know by name. T
 | ![The library](docs/screenshots/library.jpg)<br>Library in the Rows layout: games of all stores, your own and an Android port | ![A game's page](docs/screenshots/page.jpg)<br>A game's own page: Stream, Install or Play |
 | ![Recomps](docs/screenshots/recomps.jpg)<br>Recomps (experimental): Android ports of PC games, your own first | ![A port's page](docs/screenshots/port.jpg)<br>A port with its app and the files of your game |
 | ![Layouts](docs/screenshots/layouts.jpg)<br>Five layouts, one for each way you hold it | ![Graphics cards](docs/screenshots/card.jpg)<br>The graphics card games see |
-| ![The Xbox list](docs/screenshots/xbox.jpg)<br>The whole Xbox library, also what is only streamed | ![Stores](docs/screenshots/stores.jpg)<br>The stores (Steam stands above), with the sign-ins of EA and Ubisoft; account names covered |
+| ![The Xbox list](docs/screenshots/xbox.jpg)<br>The whole Xbox library, also what is only streamed | ![Stores](docs/screenshots/stores.jpg)<br>The stores (Steam and Epic Games stand above), with the sign-ins of EA, Ubisoft and Rockstar; account names covered |
 | ![System options](docs/screenshots/options.jpg)<br>Every game's own options | ![A preset of your own](docs/screenshots/presets.jpg)<br>A translator preset of your own |
 | ![Starting a Steam game](docs/screenshots/offline.jpg)<br>Ways to start a Steam game, also offline | ![Presets](docs/screenshots/import.jpg)<br>Presets: make a new one or bring one in |
-| ![Windows components](docs/screenshots/windows.jpg)<br>Windows components, fetched when a game needs them | ![Picture options](docs/screenshots/picture.jpg)<br>Upscaling, effects and colours |
+| ![A Rockstar game asks how to start](docs/screenshots/rockstar.jpg)<br>A Rockstar game from Steam asks how to start | ![Picture options](docs/screenshots/picture.jpg)<br>Upscaling, effects and colours |
 | ![Processor cores](docs/screenshots/cores.jpg)<br>Processor cores, also while playing | ![Task manager](docs/screenshots/tasks.jpg)<br>Task manager in the in-game menu |
 | ![Environment variables](docs/screenshots/variables.jpg)<br>Variables to choose from | ![An explanation](docs/screenshots/explained.jpg)<br>The ? says what each one does |
 | ![A program running, with the HUD](docs/screenshots/in-game.jpg)<br>A test program with the HUD on top | ![Components](docs/screenshots/components.jpg)<br>Drivers, DirectX parts and translators |
+| ![Windows components](docs/screenshots/windows.jpg)<br>Windows components, fetched when a game needs them | |
 
 ## Highlights
 
@@ -34,6 +35,7 @@ Some phones give full speed only to games and test programs they know by name. T
 - **Five stores in one library:** Steam, Epic Games, GOG, Amazon Games and Xbox, next to games you add yourself.
 - **Xbox Cloud Gaming.** Games that Microsoft streams to your account have a Stream button, some of them console games that cannot be installed. No browser and no other app are needed, and streams have the same menu, HUD, upscaling and frame generation as installed games.
 - **EA and Ubisoft games without their apps.** DirectGames answers a game in the place of the EA app or Ubisoft Connect, with your own account there. For Ubisoft games it needs 9 MB of files instead of the whole program.
+- **Grand Theft Auto V without the Rockstar Games Launcher.** Rockstar's 64-bit games from Steam get the sign-in of your own Rockstar account from DirectGames. They start with Steam or without it, and need internet at the start.
 - **Aiming by moving the phone.** Gyro works as the right stick or the mouse, and the app fits it to each game by watching how the picture turns.
 - **Recomps, an experiment.** Fans have rebuilt some PC games to run directly on Android. A page lists these ports, your own games first, and sets them up with the files of your own copy. So far it was tried with several of the developer's own games, not thoroughly beyond that.
 - **Steam games offline.** After one start online a game also starts without Steam's servers, even with no internet.
@@ -55,6 +57,7 @@ Some phones give full speed only to games and test programs they know by name. T
 - GOG multiplayer, stats and achievements with the store's sign-in
 - Steam and GOG beside the game: friends, chat and achievements in the in-game menu, and a card over the game when an achievement unlocks or a message comes
 - Steam games start with SteamLite (a small Steam that runs beside the game), online or in Steam's own offline mode, or with Goldberg; guides are in the game's menu
+- Rockstar's games from Steam ask for *Steam* or *Rockstar only* instead; both use the same saves
 - Steam Input for games that ask Steam for the controller, such as Left 4 Dead 2; it switches on by itself
 - A cog beside Steam: pick a server, see how fast each of 27 places answers, and test whether your network lets online games through
 - Cloud saves, also EA's own for its games from Steam, automatic backups, and save backups brought over from Bannerlator
@@ -64,6 +67,7 @@ Some phones give full speed only to games and test programs they know by name. T
 - What a game expects to find in Windows is fetched by itself at its first start, once for all games: Microsoft's DirectX and Visual C++ files, .NET and XNA, and NVIDIA PhysX for older games. A game's options > Windows components shows them and switches them on or off
 
 **Picture**
+- Picture sizes from 640x480 to 1920x1080, 4:3 among them, or any size you type yourself, for all games or just one
 - DirectX 7 to 12, OpenGL and Vulkan games, with HDR10 on displays that have it
 - Upscaling (SGSR, FSR, NIS), screen effects and colours
 - Frame generation: LSFG with your own Lossless.dll, or the built-in WFG
@@ -72,7 +76,7 @@ Some phones give full speed only to games and test programs they know by name. T
 - Frame limit, the usual ones or any number, and refresh rate made to fit each other, and a HUD in several styles, on Snapdragon and on newer Mali phones with the use of the graphics chip
 
 **Playing**
-- Controllers with vibration, mouse and keyboard, and touch layouts you can edit and share. L2 and R2 also count on controllers that only send presses for them, a setting Retroid handhelds have. The Home button opens the menu
+- Controllers with vibration, mouse and keyboard, and touch layouts you can edit and share, with their opacity in steps of 10 %. The buttons also come for a game started from the Windows desktop. L2 and R2 also count on controllers that only send presses for them, a setting Retroid handhelds have. The Home button opens the menu
 - Gyro aiming with the phone, or with a controller that has its own (Android 12 and newer): always or while a button is held, with speed, smoothing and an automatic fit for each game
 - The app itself works with touch and with a controller, upright and sideways
 - Settings for all games, and for each game where it needs something else
@@ -97,7 +101,7 @@ Some phones give full speed only to games and test programs they know by name. T
 
 ## Speed
 
-AIO Graphics Test's cube at 1280x720 on an AYN Odin 3 Portal, frames a second, the same driver and DirectX parts in both versions. The way to the display is the same from 0.7 to 0.7.6:
+AIO Graphics Test's cube at 1280x720 on an AYN Odin 3 Portal, frames a second, the same driver and DirectX parts in both versions. The way to the display is the same from 0.7 to 0.7.7:
 
 | | 0.6 | 0.7 and later |
 |---|---|---|
@@ -129,7 +133,7 @@ What is only for Mali is not shown on other phones.
 
 | | State |
 |---|---|
-| Played on an AYN Odin 3 Portal (Snapdragon) | Cyberpunk 2077, Horizon Zero Dawn, Grand Theft Auto IV, DiRT Showdown, The Crew 2, Titanfall 2, DOOM + DOOM II, Saints Row: The Third Remastered, Noita, Brawlhalla, Balatro, Ninja Gaiden Sigma, Streets of Rage Remake, Trackmania (Ubisoft), STAR WARS Jedi: Survivor (EA, from Steam, with its save from EA's cloud); Sekiro, Mewgenics and Hades (Steam) started and ran, Left 4 Dead 2 started offline; Assassin's Creed Origins streamed from Xbox; the Android port of Streets of Rage Remake played with a controller |
+| Played on an AYN Odin 3 Portal (Snapdragon) | Cyberpunk 2077, Horizon Zero Dawn, Grand Theft Auto IV, Grand Theft Auto V (Story Mode, from Steam, with and without Steam), DiRT Showdown, The Crew 2, Titanfall 2, DOOM + DOOM II, Saints Row: The Third Remastered, Noita, Brawlhalla, Balatro, Ninja Gaiden Sigma, Streets of Rage Remake, Trackmania (Ubisoft), STAR WARS Jedi: Survivor (EA, from Steam, with its save from EA's cloud); Sekiro, Mewgenics and Hades (Steam) started and ran, Left 4 Dead 2 started offline; Assassin's Creed Origins streamed from Xbox; the Android port of Streets of Rage Remake played with a controller |
 | Seen running on a REDMAGIC 12 Pro (Snapdragon) | Brawlhalla, Left 4 Dead 2 and Counter-Strike: Source, all three online; Need for Speed Most Wanted (EA), Timespinner (.NET), Crypt of the NecroDancer; a game streamed from Xbox |
 | OnePlus 13 (Snapdragon), from a tester | Shadow of the Tomb Raider ran |
 | Retroid Pocket Duo (Snapdragon), from a tester | Brutal Legend ran; Castle Crashers started offline |
@@ -162,7 +166,7 @@ File paths, times, game numbers and error codes stay, because they are what a lo
 
 | Part | Size | How often |
 |---|---|---|
-| Download | 107 MB | once |
+| Download | 108 MB | once |
 | Installed app with everything it needs | about 810 MB, of which Wine is 460 MB | once |
 | x86-64 Wine, if you want it | about 360 MB | once |
 | .NET, for games that need it | 38 MB to download, about 234 MB unpacked | once, with the first such game |
@@ -170,6 +174,7 @@ File paths, times, game numbers and error codes stay, because they are what a lo
 | PhysX, for older games that need it | 27 MB to download, 54 MB unpacked | once, with the first such game |
 | GOG's own files for online games | about 100 MB | once, with the first GOG game |
 | Ubisoft's own files, for its games | 9 MB to download, 23 MB unpacked | once, with the first such game |
+| Rockstar's Social Club, for its games | about 170 MB to download if the game does not bring it, 400 MB unpacked | once, with the first such game |
 | A game's Windows folder | about 5 MB; 10 to 40 MB for store games | per game |
 | Shader and code caches | 10 to 400 MB, growing with play | per game |
 
@@ -185,7 +190,7 @@ Like Winlator, Bannerlator, GameNative and other apps of its kind, DirectGames b
 
 [Wine](https://www.winehq.org) and [Proton](https://github.com/ValveSoftware/Proton) · [FEX](https://github.com/FEX-Emu/FEX) · [Box64](https://github.com/ptitSeb/box64) · [cross86](https://github.com/asLody/cross86) · [DXVK](https://github.com/doitsujin/dxvk) · [VKD3D-Proton](https://github.com/HansKristian-Work/vkd3d-proton) · [Mesa](https://gitlab.freedesktop.org/mesa/mesa) · [Bannerlator](https://github.com/The412Banner/Bannerlator) · [WinNative](https://github.com/WinNative-Emu/WinNative) · [GameNative](https://github.com/utkarshdalal/GameNative) · [Winlator](https://github.com/brunodev85/winlator) · [MaliBridge](https://github.com/ASEbrahim/MaliBridge) · [comet](https://github.com/imLinguin/comet) · [DroidDeck](https://github.com/Droid-Deck/DroidDeck) · [Recompa](https://recompa.app) and [Decomp Buddy](https://decompbuddy.com) · [Wine Mono](https://github.com/wine-mono/wine-mono)
 
-Thanks to everyone who sends logs and tries test versions, for 0.7 to 0.7.6 above all IIIap, Babizi Games, Delta, chryss, Dante, FYZ, GosuC4tch3r, iamtooshaar, nash333, REF4IK and Rithy-T.
+Thanks to everyone who sends logs and tries test versions, for 0.7 to 0.7.7 above all IIIap, Babizi Games, Delta, chryss, Dan300087, Dante, FYZ, GosuC4tch3r, iamtooshaar, lgc2935, nash333, REF4IK and Rithy-T.
 
 The idea of giving frames straight to Android's display was first shown by Pipetto's [DisplayX](https://github.com/Pipetto-crypto/DisplayX); none of its code is used. The full list with licences is in [docs/CREDITS.md](docs/CREDITS.md).
 

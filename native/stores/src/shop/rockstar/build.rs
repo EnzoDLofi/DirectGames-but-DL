@@ -2,7 +2,7 @@
 
 use super::super::ea::xml::Node;
 use super::super::{http, says, Res, Task, Wrong};
-use super::account::{first, word, Account};
+use super::account::{word, Account};
 use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::Path;
@@ -105,6 +105,3 @@ pub fn link(from: &Path, to: &Path) -> Res<()> {
     }
     Ok(())
 }
-
-/// What went wrong at Rockstar, for the log alone.
-pub fn status(n: &Node) -> String { first(n, "Status").map_or("no status".into(), |s| format!("status {}", s.text.trim())) }

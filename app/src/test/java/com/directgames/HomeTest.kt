@@ -370,6 +370,24 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         for (t in listOf("SteamLite", "Goldberg", "Game .exe", "Remember")) rule.onNodeWithText(t).assertExists()
     }
 
+    @Test fun `a Rockstar game from Steam asks for Steam or Rockstar only`() {
+        val exe = File(Paths.files, "gta/PlayGTAV.exe").apply { parentFile!!.mkdirs(); writeText("x") }
+        File(exe.parentFile, "title.rgl").writeText("x")
+        // "exe" is no way for these: it asks as if nothing was chosen.
+        Library.change("g1") { it.copy(exe = exe.path, origin = Origin(StoreId.STEAM, "271590", options = mapOf("start" to "exe", "offline" to "on"))) }
+        Shelf.accounts[StoreId.ROCKSTAR] = "player"
+        try {
+            scene.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); scene.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); rule.waitForIdle()
+            Thread.sleep(300); rule.waitForIdle()
+            rule.onNodeWithText("Play").performClick(); rule.waitForIdle(); shot("start-rockstar")
+            for (t in listOf("Rockstar only", "Remember")) rule.onNodeWithText(t).assertExists()
+            for (t in listOf("SteamLite", "Goldberg", "Game .exe", "Start offline")) rule.onNodeWithText(t).assertDoesNotExist()
+            rule.onNodeWithText("Rockstar only").performClick(); rule.waitForIdle()
+            rule.onNodeWithText("Start").performClick(); rule.waitForIdle()
+            assertEquals("goldberg" to "off", Library.load().first { it.id == "g1" }.origin!!.options.let { it["start"] to it["offline"] })
+        } finally { Shelf.accounts.remove(StoreId.ROCKSTAR); exe.parentFile!!.deleteRecursively() }
+    }
+
     @Test fun `options of a store's game`() {
         rule.onNodeWithText("Options").performClick(); rule.waitForIdle(); shot("options")
         rule.onAllNodesWithText("Store").onFirst().performClick(); rule.waitForIdle(); shot("options-store")

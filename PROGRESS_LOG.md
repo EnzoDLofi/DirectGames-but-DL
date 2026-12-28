@@ -9,12 +9,35 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 - On the phone: driver "Banners-Turnip A850 fix (test)" added and chosen for Control; save restored.
 - Open: merge + release of the driver (user), then the new driver part in the app.
 
+## 2026-12-28 1:49 AM EST: Release 0.7.7
+- Owner, 1:47 AM: "release 0.7.7". On main since 1:45 AM: Rockstar support with the start question, SD card downloads, Steam sign-in protection, opacity, own and 4:3 sizes, desktop buttons, held D-pad.
+- App run 52242308718 (4e372cf2, version code 37). README: new pictures (Rockstar's question, stores), table, sizes.
+- RELEASED, latest: v0.7.7 = ced22471, release run 52242895747, 7 files; the plain one (sha256 051c6a83...) is on the Odin since 1:53 AM. The Red Magic keeps the Mac test version for now.
+- Owed: loading Rockstar's saves on another device, GTA Online (its anti-cheat), other Rockstar games.
+
+## 2026-12-28 1:40 AM EST - Rockstar games ask "Steam" or "Rockstar only" (feat/rockstar-start-choice, tried on the Odin)
+Why: the owner asked for the choice; the usual names (SteamLite, Goldberg "Offline", Game .exe) do not fit, and these games never asked at all.
+Built: 2384ceb6 (first start and Options; no Game .exe, no Start offline there; other games unchanged; all languages). Run 52240460403 green.
+Device test (Odin): the question looks right in portrait; "Rockstar only" with Remember off: signed in, main menu, no Steam running, choice not kept. NOT tried on the device: the line in Options, Remember on.
+Next: main = owner's word.
+
 ## 2026-12-28 12:59 AM EST — Control: people are black with our driver, right with the phone's own (Red Magic, PROVEN)
 
 - Owner's video (5:59, 12:36 to 12:42 AM): played 340 s, 34,016 frames, no errors in the log; 14 to 24 FPS on Ultra at 1920x1080, 64 to 76 on Low. Jesse is a black shape on every level but for short moments; hair and rooms are right.
 - Same spot in the hall, in play, three starts on the hidden screen, 720p Low, GPU held at 636 MHz: Banners-Turnip AIO 20261216-r2 (Adreno 850) black, 46 FPS; Qualcomm 512.891.9 lit, 45 FPS; Turnip with TU_DEBUG=flushall black, 30 to 40 FPS (also the people outside). So no missing wait between passes; something in how our driver draws or shades the animated people.
 - Control on the Red Magic is set to "Phone's own". The save and all other choices were put back.
 - Open: cause in Turnip A8xx (next: TU_DEBUG nolrz, noubwc, sysmem/gmem; the game's MSAA off; Odin's Adreno 830), and whether Mac games should take the phone's own driver by themselves = owner's word.
+
+## 2026-12-28 12:36 AM EST - Rockstar: GTA V runs signed in (feat/rockstar, on main)
+Why: GTA V takes our sign-in ("Applying ticket"), then looks for Profiles/<number>/profile.dat, which Rockstar's launcher leaves behind, and without it stays "NOT LOGGED IN".
+Built: `profile.rs` writes that file for the signed-in user at each start and takes it away at the end; the key comes from the user's own socialclub.dll. The sign-in is now made out for the game (ExchangeTitleAccessToken); a Steam game gets the launcher's options (-fromRGL -useSteam -steamAppId -rglLanguage); Steam's client starts our stand-in directly.
+Proof: engine tests 363 green, Rockstar's own reader (socialclub.dll 2.4.0.319 in an emulator) takes the file. NOT yet tried in the game.
+Also: Steam's sign-in is no longer thrown away after one refusal (it was gone at 12:21 AM after about 12 starts in 20 minutes; what Steam answered was not recorded, now it is). Tested with the made-up Steam.
+Build: run 52232808803 (e32f2c93, without that Steam fix).
+Device test 12:42-12:52 AM EST (Odin 3 Portal, e32f2c93, start without Steam): signed in ("Sign in complete ... online"), main menu with live news, Story Mode started, prologue is played at 63 fps (1280x720, DX11, vsync half). First run ended with code 0 at the menu, Quit was probably chosen by two people pressing at once. Second run 12:48-1:10 AM, user played 22 min: two saves (own + autosave), achievement "Welcome to Los Santos", normal end. Third run 1:13-1:16 AM, app d76cebd6, by the user: normal start through SteamLite WORKS, both saves there and Story Mode went on from them, "Welcome to Los Santos" shown again at the start, menu now has ONLINE. NOT tested: whether the achievement reached the Steam account, GTA Online, saves on another device, other Rockstar games. The achievement IS on the owner's Steam account (his picture, 1:14 AM).
+Test lines taken out (033b1765): they had put the Rockstar account number into rockstar.log. Run 52238481344 green; on the Odin at 1:25 AM: started through SteamLite, signed in, main menu.
+Owner, 1:22 AM: Rockstar support, the faster downloads to SD cards and the Steam sign-in protection go to main. Not a release.
+Done from: install on the Odin, start GTA V without Steam ("goldberg"); then take the TRY lines out.
 
 ## 2026-12-28 12:32 AM EST — Mac games: unpacking a .dmg like a download (feat/mac 1e607ee4, building)
 
@@ -56,7 +79,7 @@ Owner's go 11:04 PM: all steps on the Red Magic, on this branch (off 89bc5c81), 
 - Tests: Rust 366, MacTest 4. Texts in 33 languages.
 - Next: green build, test app, DEFCON (Steam) on the Odin.
 
-## 2026-12-27 10:17 PM EST — Steam games to an SD card load about twice as fast? (feat/rockstar, being tried)
+## 2026-12-27 10:12 PM EST — Steam games to an SD card load about twice as fast? (feat/rockstar, being tried)
 
 - GTA V to the Odin's card: 57 GB in two hours. The app had written 61.8 GB, the card 106.9 GB; at times nothing of the game came for a minute while the card wrote.
 - Cause: the pieces of a file were fetched in the order of Steam's list. exFAT fills a file with zeros up to a place that is written behind its end, so large files were written nearly twice. Now front to back (depot_writer.rs, with a test).
