@@ -2,7 +2,7 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
-## 2026-12-28 4:20 AM EST - Correction: GTA Online is kicked by BattlEye (feat/battleye, test app 0bf5c953 on the Odin)
+## 2026-12-28 4:15 AM EST - Correction: GTA Online is kicked by BattlEye (feat/battleye, test app 0bf5c953 on the Odin)
 Device test by the owner, 4:03-4:12 AM, app sets everything up itself: first join: "You were kicked from the session by BattlEye"; joined again from Story Mode, about 15 s in the session, then quit. The session of 3:38 AM lasted about a minute too: calling it working was too early.
 Players on Linux report the same: the runtime alone, then a kick after about a minute; Rockstar has not allowed BattlEye there. No way around it is built. A longer session to be sure is still open.
 Second start: stood at "Initializing": SocialClubHelper.exe waits for ever on an inner lock of Box64. Cause open.
