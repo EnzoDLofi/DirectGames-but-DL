@@ -381,11 +381,25 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
             Thread.sleep(300); rule.waitForIdle()
             rule.onNodeWithText("Play").performClick(); rule.waitForIdle(); shot("start-rockstar")
             for (t in listOf("Rockstar only", "Remember")) rule.onNodeWithText(t).assertExists()
-            for (t in listOf("SteamLite", "Goldberg", "Game .exe", "Start offline")) rule.onNodeWithText(t).assertDoesNotExist()
+            for (t in listOf("SteamLite", "Goldberg", "Game .exe", "Start offline", "BattlEye")) rule.onNodeWithText(t).assertDoesNotExist()
             rule.onNodeWithText("Rockstar only").performClick(); rule.waitForIdle()
             rule.onNodeWithText("Start").performClick(); rule.waitForIdle()
             assertEquals("goldberg" to "off", Library.load().first { it.id == "g1" }.origin!!.options.let { it["start"] to it["offline"] })
         } finally { Shelf.accounts.remove(StoreId.ROCKSTAR); exe.parentFile!!.deleteRecursively() }
+    }
+
+    @Test fun `a game with BattlEye asks for that, too`() {
+        val exe = File(Paths.files, "unt/Unturned_BE.exe").apply { parentFile!!.mkdirs(); writeText("x") }
+        File(exe.parentFile, "BattlEye").mkdirs(); File(exe.parentFile, "BattlEye/BEClient_x64.dll").writeText("x")
+        Library.change("g1") { it.copy(exe = exe.path, origin = Origin(StoreId.STEAM, "304930")) }
+        try {
+            scene.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); scene.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); rule.waitForIdle()
+            Thread.sleep(300); rule.waitForIdle()
+            rule.onNodeWithText("Play").performClick(); rule.waitForIdle(); shot("start-battleye")
+            rule.onNodeWithText("BattlEye").assertExists().performClick(); rule.waitForIdle()
+            rule.onNodeWithText("Start").performClick(); rule.waitForIdle()
+            assertEquals(false, Library.load().first { it.id == "g1" }.battleye)
+        } finally { exe.parentFile!!.deleteRecursively() }
     }
 
     @Test fun `options of a store's game`() {

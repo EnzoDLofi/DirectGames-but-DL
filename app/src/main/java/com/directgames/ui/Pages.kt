@@ -549,6 +549,7 @@ fun GameOptions(activity: MainActivity, start: GameEntry, onClose: () -> Unit, f
                     Line("Processor cores", coresSay(game.cores)) { open = "cores" }
                     Line("Open desktop") { onClose(); GameActivity.open(activity, game, desktop = true) }
                     Line("Environment variables", Runner.variables(game.variables).size.let { if (it == 0) "None" else "$it" }) { open = "variables" }
+                    if (com.directgames.core.BattlEye.there(game)) Line("BattlEye", onOff(com.directgames.core.BattlEye.on(game))) { keep { it.copy(battleye = !com.directgames.core.BattlEye.on(game)) } }
                     Line("Windows components", game.windowsParts?.let { if (it.isEmpty()) "Wine's own" else "${it.size} on" } ?: RECOMMENDED) { open = "windows" }
                 }
                 else -> ArtLines(game) { open = it }

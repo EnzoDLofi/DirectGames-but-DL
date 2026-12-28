@@ -98,6 +98,23 @@ class CoreTest {
         assertEquals(was.replaceFirst("dword:00000003", "dword:00000004").replace("dword:00000002", "dword:00000004"), Box64.quiet(was))
     }
 
+    @Test fun `BattlEye is found beside a game and is on where it was tried`() {
+        val d = temp.newFolder("be"); val steam = com.directgames.stores.StoreId.STEAM
+        fun game(path: String, number: String?, own: Boolean? = null) = GameEntry("g$path", "G", File(d, path).path, origin = number?.let { com.directgames.stores.Origin(steam, it) }, battleye = own)
+        File(d, "a/BattlEye").mkdirs(); File(d, "a/BattlEye/BEClient_x64.dll").writeText("x")
+        File(d, "b/Game/Binaries/Win64").mkdirs(); File(d, "b/BattlEye").mkdirs(); File(d, "b/BattlEye/BEClient_x64.dll").writeText("x")
+        val here = game("a/Unturned_BE.exe", "304930"); val deep = game("b/Game/Binaries/Win64/g.exe", "1"); val none = game("c/x/y/z/q/g.exe", "304930")
+        assertTrue(BattlEye.there(here) && BattlEye.there(deep)); assertFalse(BattlEye.there(none) || BattlEye.on(none))
+        assertTrue(BattlEye.on(here)); assertFalse(BattlEye.on(deep) || BattlEye.on(here.copy(battleye = false))); assertTrue(BattlEye.on(deep.copy(battleye = true)))
+        // Exact flags and plain returns, whatever the preset; Unity's Mono gets its own unless the user picked one.
+        val e = BattlEye.environment(here)
+        assertEquals(listOf("2", "0", "libdgglibc.so"), listOf("BOX64_DYNAREC_SAFEFLAGS", "BOX64_DYNAREC_CALLRET", "BOX64_LD_PRELOAD").map { e[it] })
+        assertFalse("BOX64_DYNAREC_STRONGMEM" in e)
+        File(d, "a/MonoBleedingEdge").mkdirs()
+        assertEquals("1" to "2", BattlEye.environment(here).let { it["BOX64_DYNAREC_STRONGMEM"] to it["BOX64_DYNAREC_SAFEFLAGS"] })
+        assertFalse("BOX64_DYNAREC_STRONGMEM" in BattlEye.environment(here.copy(presets = mapOf(Engine.BOX64 to "STABILITY"))))
+    }
+
     @Test fun `saves change over to another Windows folder`() {
         val game = temp.newFolder("g"); val a = File(game, "windows-arm"); val b = File(game, "windows")
         File(a, "drive_c/users/xuser/Documents/s").apply { parentFile!!.mkdirs(); writeText("newer") }
@@ -1297,7 +1314,7 @@ class CoreTest {
     /** What the pages show has to be in the list; a new text without translations is noticed here. */
     @Test fun `every text of the pages is in the list`() {
         val all = words("en").keys
-        val names = setOf("DirectGames", "Steam", "EA", "Ubisoft", "Xbox", "Android", "HDR", "HUD", "Mali", "FEXCore", "Box64", "SteamLite", "Steam Input", "Goldberg", "ColdClient", "Name", "SGSR 1.0", "SGSR HQ", "Lossless.dll (Steam)", "Lossless.dll")
+        val names = setOf("DirectGames", "Steam", "EA", "Ubisoft", "Xbox", "Android", "HDR", "HUD", "Mali", "FEXCore", "Box64", "SteamLite", "BattlEye", "Steam Input", "Goldberg", "ColdClient", "Name", "SGSR 1.0", "SGSR HQ", "Lossless.dll (Steam)", "Lossless.dll")
         val call = Regex("(?:Line|Sheet|PillButton|Text|Pick|PickSome|Fold|Option|TextSheet|FilePicker|Heading)(?:<[^>]*>)?\\(\"((?:[^\"\\\\$]|\\\\.)*)\"")
         val missing = File("src/main/java/com/directgames/ui").listFiles()!!.filter { it.extension == "kt" }.flatMap { f -> call.findAll(f.readText()).map { it.groupValues[1] }.filter { t -> Regex("[A-Za-z]{3}").containsMatchIn(t) && t !in all && t !in names }.map { "${f.name}: $it" } }
         assertEquals(emptyList<String>(), missing)

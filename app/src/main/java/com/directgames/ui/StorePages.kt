@@ -499,7 +499,10 @@ fun StartSheet(activity: MainActivity, game: GameEntry, onClose: () -> Unit, onS
     var keep by remember { mutableStateOf(true) }
     val rockstar = remember { Rockstar.on(game) }
     var offline by remember { mutableStateOf(!rockstar && game.origin?.options?.get("offline") == "on") }
+    val guarded = remember { com.directgames.core.BattlEye.there(game) }
+    var battleye by remember { mutableStateOf(com.directgames.core.BattlEye.on(game)) }
     fun start() {
+        if (guarded) com.directgames.core.Library.change(game.id) { it.copy(battleye = battleye) }
         if (keep) com.directgames.core.Library.change(game.id) { g -> g.copy(origin = g.origin?.copy(options = g.origin.options + ("start" to how) + ("offline" to if (offline) "on" else "off"))) }
         onStart(how, offline)
     }
@@ -507,6 +510,7 @@ fun StartSheet(activity: MainActivity, game: GameEntry, onClose: () -> Unit, onS
         if (rockstar) for ((id, name) in Rockstar.ways) Line(name, chosen = how == id) { how = id }
         else for ((id, name, note) in listOf(Triple("lite", "SteamLite", "Online"), Triple("goldberg", "Goldberg", "Offline"), Triple("exe", "Game .exe", "Without Steam"))) Line(name, if (id == "lite" && offline) "Offline" else note, chosen = how == id) { how = id }
         if (how == "lite" && !rockstar) OfflineLine(activity, game, offline) { offline = !offline }
+        if (guarded) Line("BattlEye", onOff(battleye)) { battleye = !battleye }
         Line("Remember", onOff(keep)) { keep = !keep }
     }
 }

@@ -223,8 +223,14 @@ class GameActivity : ComponentActivity() {
 
     private fun missing(r: Runner) = r.missing() != null
 
-    private fun play(entry: GameEntry, extra: Set<WindowsPart> = emptySet()) {
+    private fun play(chosen: GameEntry, extra: Set<WindowsPart> = emptySet()) {
+        var entry = chosen
         try {
+            if (com.directgames.core.BattlEye.on(chosen)) {
+                com.directgames.core.BattlEye.bring(Launch.online(this)) { t, f -> ui.post { step = t; progress = f } }
+                ui.post { step = ""; progress = 0f }
+                entry = com.directgames.core.BattlEye.with(chosen)
+            }
             fetch(Runner.windowsParts(entry) + extra)
             if (ending) { ui.post { finish() }; return }
             val began = System.currentTimeMillis()

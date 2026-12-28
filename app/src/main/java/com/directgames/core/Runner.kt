@@ -284,6 +284,8 @@ class Runner private constructor(private val process: Process, private val env: 
             if (own32) env["HODLL"] = "wowbox64.dll"
             // FEX's settings always: it helps out where Box64EC has nothing for 32-bit programs.
             for (e in if (pc) setOf(Engine.BOX64) else setOf(Engine.FEX, fex.engine) + if (own32) setOf(Engine.BOX64) else emptySet()) env += Presets.of(e, game).environment
+            val guarded = pc && program == null && !desktop && BattlEye.on(game)
+            if (guarded) env += BattlEye.environment(game)
             // What the game's own files tell. A preset the user picked counts more.
             val seen = if (desktop) emptyList() else if (program != null) FileFix.ofInstaller(program) else FileFix.of(store?.exe ?: exe, game, store?.arguments ?: startOptions(game.arguments).second)
             val shown = FileFix.environment(seen)
@@ -319,6 +321,7 @@ class Runner private constructor(private val process: Process, private val env: 
                 ?.let { t -> env["DXVK_CONFIG_FILE"] = WindowsFolder.path(File(caches, "dxvk.conf").apply { writeText(t) }) }
             DirectX.wrapper(game)?.let { env["WINEDLLOVERRIDES"] = "ddraw=n,b;" + env["WINEDLLOVERRIDES"]; env["CNC_DDRAW_CONFIG_FILE"] = "C:\\windows\\syswow64\\ddraw.ini" }
 
+            if (guarded) env["WINEDLLOVERRIDES"] = BattlEye.LIBRARIES + ";" + env["WINEDLLOVERRIDES"]
             // A mod loader or wrapper lies beside the game under the name of one of Windows' own files.
             val beside = besideGame((store?.exe ?: exe).parentFile)
             if (beside.isNotEmpty()) env["WINEDLLOVERRIDES"] = beside.joinToString(",") + "=n,b;" + env["WINEDLLOVERRIDES"]
