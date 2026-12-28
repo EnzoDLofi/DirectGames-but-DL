@@ -204,6 +204,14 @@ impl Session {
                 result.push(Message::control(0x30000, Payload::default().u32(context)));
                 Ok(result)
             }
+            // A message that has to arrive: eight bytes of a number, and the message as text. It comes
+            // again and again until the number is sent back; the game does the same with ours.
+            0x80002 => {
+                let id = message.payload.get(..8).ok_or_else(invalid)?;
+                Ok(vec![Message::control(0x80001, Payload(id.to_vec()))])
+            }
+            // The connection to the account is to be made anew.
+            0x40009 => Ok(self.login()),
             0x40005 | 0x40007 => Ok(vec![Message::control(
                 0x30004 + u32::from(self.api.get() >= 4),
                 Payload::default(),
