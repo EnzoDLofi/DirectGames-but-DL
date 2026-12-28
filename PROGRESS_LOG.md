@@ -3,11 +3,13 @@
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
 
-## 2026-12-28 12:55 AM EST - Rockstar: the user's profile for the Social Club (feat/rockstar, in work)
+## 2026-12-28 12:36 AM EST - Rockstar: the user's profile for the Social Club (feat/rockstar, in work)
 Why: GTA V takes our sign-in ("Applying ticket"), then looks for Profiles/<number>/profile.dat, which Rockstar's launcher leaves behind, and without it stays "NOT LOGGED IN".
 Built: `profile.rs` writes that file for the signed-in user at each start and takes it away at the end; the key comes from the user's own socialclub.dll. The sign-in is now made out for the game (ExchangeTitleAccessToken); a Steam game gets the launcher's options (-fromRGL -useSteam -steamAppId -rglLanguage); Steam's client starts our stand-in directly.
 Proof: engine tests 363 green, Rockstar's own reader (socialclub.dll 2.4.0.319 in an emulator) takes the file. NOT yet tried in the game.
-Next: build, install on the Odin, start GTA V without Steam ("goldberg"); then take the TRY lines out.
+Also: Steam's sign-in is no longer thrown away after one refusal (it was gone at 12:21 AM after about 12 starts in 20 minutes; what Steam answered was not recorded, now it is). Tested with the made-up Steam.
+Build: run 52232808803 (e32f2c93, without that Steam fix).
+Next: install on the Odin, start GTA V without Steam ("goldberg"); then take the TRY lines out.
 
 ## 2026-12-27 10:12 PM EST — Steam games to an SD card load about twice as fast? (feat/rockstar, being tried)
 
