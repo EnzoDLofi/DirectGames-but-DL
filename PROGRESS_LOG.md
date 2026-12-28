@@ -2,6 +2,12 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 4:41 PM EST: Easy Anti-Cheat with root: picture part works, Rocket League starts (feat/eac)
+- Owner: "let's build the root method for now". A real /proc in mounts of its own (ns.c), 0029 left out again.
+- Built: DroidDeck's FEX changes kept in native/fexlinux/droiddeck, Vulkan bridge on (run 52388438168); display part for the x86-64 Linux Wine (fexwine, run 52388685330); native/dgvk for Linux with names of its own (exports.rs); screen buffers made by the app (dglink MAKE/MADE).
+- Device (Odin 3 Portal, stand-in for the app, no screen): Vulkan and DirectX 11 cube about 510 frames a second, picture right; DirectX 12 starts. Rocket League: "301 successfully loaded", game starts, builds shaders, ends itself without Epic's start data.
+- Open: Epic start data (owner's account), app parts, sound, controller, game speed; compressed buffers not yet seen on a display; phones that enforce SELinux.
+
 ## 2026-12-28 3:52 PM EST: Easy Anti-Cheat without root: the exact point where it says no (feat/eac, not built further)
 - As an ordinary app (user, groups, call filter, SELinux domain of the app; Odin is PERMISSIVE, an enforcing phone is still owed) with internet: module downloads (200), then "Launch Error: 256". Same result 5 of 5.
 - One thing at a time: real /proc + no call filter = 301 (3 of 3). Phone's /proc (hidepid) + no filter = 256 (5 of 5), also with a fresh /proc mounted with hidepid. Real /proc + the app's limits = 256, too (1 run, cause not looked for).
