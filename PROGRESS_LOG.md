@@ -8,6 +8,7 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 ## 2026-12-28 1:49 AM EST: Release 0.7.7
 - Owner, 1:47 AM: "release 0.7.7". On main since 1:45 AM: Rockstar support with the start question, SD card downloads, Steam sign-in protection, opacity, own and 4:3 sizes, desktop buttons, held D-pad.
 - App run 52242308718 (4e372cf2, version code 37). README: new pictures (Rockstar's question, stores), table, sizes.
+- RELEASED, latest: v0.7.7 = ced22471, release run 52242895747, 7 files; the plain one (sha256 051c6a83...) is on the Odin since 1:53 AM. The Red Magic keeps the Mac test version for now.
 - Owed: loading Rockstar's saves on another device, GTA Online (its anti-cheat), other Rockstar games.
 
 ## 2026-12-28 1:40 AM EST - Rockstar games ask "Steam" or "Rockstar only" (feat/rockstar-start-choice, tried on the Odin)
