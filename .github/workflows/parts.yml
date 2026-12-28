@@ -8,6 +8,7 @@ on:
       x86: { description: 'Number of the winedirect run for x86_64', default: '' }
       opengl: { description: 'Number of the opengl run, if that is new too', default: '' }
       media: { description: 'Number of the media run, if that is new', default: '' }
+      box64: { description: 'Number of the box64 run, if that is new', default: '' }
       part: { description: 'Name in pack/parts.json of a part to take anew', default: '' }
 permissions:
   contents: write
@@ -49,6 +50,13 @@ jobs:
           git fetch -q --depth 1 origin "$sha"; git diff --exit-code --stat "$sha" HEAD -- wine/winegstreamer
           for k in arm64ec x86_64; do gh run download ${{ inputs.media }} -n "media-$k" -D "$RUNNER_TEMP/media-$k"; done
           python3 -I pack/swap.py "$RUNNER_TEMP/base" "$RUNNER_TEMP/media-arm64ec" "$RUNNER_TEMP/media-x86_64" "$RUNNER_TEMP/work-media"
+      - name: Put Box64 in
+        if: inputs.box64 != ''
+        run: |
+          read -r end sha < <(gh run view ${{ inputs.box64 }} --json conclusion,headSha -q '.conclusion+" "+.headSha'); test "$end" = success
+          git fetch -q --depth 1 origin "$sha"; git diff --exit-code --stat "$sha" HEAD -- native/box64 .github/workflows/box64.yml
+          gh run download ${{ inputs.box64 }} -n box64-android -D "$RUNNER_TEMP/box64"
+          python3 -I pack/box64.py "$RUNNER_TEMP/base" "$RUNNER_TEMP/box64" "$RUNNER_TEMP/work-box64"
       - name: Put the display part in
         if: inputs.arm != ''
         run: python3 -I pack/swap.py "$RUNNER_TEMP/base" "$RUNNER_TEMP/arm" "$RUNNER_TEMP/x86" "$RUNNER_TEMP/work" ${{ inputs.opengl && format('"{0}/opengl"', runner.temp) }}

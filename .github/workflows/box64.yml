@@ -25,6 +25,10 @@ jobs:
             -DANDROID=1 -DARM_DYNAREC=1 -DBAD_SIGNAL=1 -DTERMUX=0 -DHAVE_TRACE=0 -DNOGIT=1 -DCMAKE_EXE_LINKER_FLAGS="-Wl,-z,max-page-size=16384"
           ninja -C build box64 > build.log 2>&1 || { grep -E "error" -A5 build.log | head -60; exit 1; }
           mkdir out && $ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip -o out/box64 build/box64
-          cp src/LICENSE out/box64-LICENSE.txt; ls -l out; file out/box64
+          cp src/LICENSE out/box64-LICENSE.txt
+          # What programs for a usual Linux need inside Box64: GCC's own libraries as Box64 brings them, and our stand-in for glibc's rest.
+          cp src/x64lib/libgcc_s.so.1 src/x64lib/libstdc++.so.6 out/
+          N=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin; CLANG=$N/clang LLD=$N/ld.lld sh native/box64/glibc/build.sh "$PWD/out/libdgglibc.so"
+          ls -l out; file out/*
       - uses: actions/upload-artifact@v4
         with: { name: box64-android, path: out, retention-days: 90 }
