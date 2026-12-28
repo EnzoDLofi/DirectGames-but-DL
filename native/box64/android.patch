@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index f55905b..0c1fb3b 100644
+index f55905b0..0c1fb3bb 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -899,6 +899,8 @@ endif()
@@ -11,8 +11,135 @@ index f55905b..0c1fb3b 100644
      )
  endif()
  if(TERMUX)
+diff --git a/src/dynarec/arm64/dynarec_arm64_arch.c b/src/dynarec/arm64/dynarec_arm64_arch.c
+index fff48705..da6125c1 100644
+--- a/src/dynarec/arm64/dynarec_arm64_arch.c
++++ b/src/dynarec/arm64/dynarec_arm64_arch.c
+@@ -298,6 +298,11 @@ void adjust_arch(dynablock_t* db, x64emu_t* emu, arm_signal_context_t* p, uintpt
+ {
+     if(!db->arch_size || !db->arch)
+         return;
++#ifndef _WIN32
++    // everything was put away before the call, the registers of the processor are not to be trusted
++    if(arch_host_call(db, (void*)p->uc_mcontext.pc, x64pc))
++        return;
++#endif
+     int ninst = getX64AddressInst(db, x64pc);
+     dynarec_log(LOG_INFO, "adjust_arch(...), db=%p, x64pc=%p, nints=%d", db, (void*)x64pc, ninst);
+     if(ninst<0) {
+@@ -454,6 +459,25 @@ void adjust_arch(dynablock_t* db, x64emu_t* emu, arm_signal_context_t* p, uintpt
+     dynarec_log_prefix(0, LOG_INFO, "\n");
+ }
+ 
++int arch_host_call(dynablock_t* db, void* native_pc, uintptr_t x64pc)
++{
++    (void)x64pc;
++    if(!db || !db->block)
++        return 0;
++    uint32_t* start = (uint32_t*)db->block;
++    uint32_t* pc = (uint32_t*)native_pc;
++    if(pc<start || (uintptr_t)pc>=(uintptr_t)db->actual_block+db->size)
++        return 0;
++    // what is between the two marks is much shorter than this
++    if(pc-start>256)
++        start = pc-256;
++    while(--pc>=start) {
++        if(*pc==HOST_CALL_BEGIN) return 1;
++        if(*pc==HOST_CALL_END) return 0;
++    }
++    return 0;
++}
++
+ int arch_unaligned(dynablock_t* db, uintptr_t x64pc)
+ {
+     if(!db)
+diff --git a/src/dynarec/arm64/dynarec_arm64_arch.h b/src/dynarec/arm64/dynarec_arm64_arch.h
+index 24b04469..55bf2d7f 100644
+--- a/src/dynarec/arm64/dynarec_arm64_arch.h
++++ b/src/dynarec/arm64/dynarec_arm64_arch.h
+@@ -9,6 +9,11 @@
+ #include "box64cpu.h"
+ #include "dynarec_arm64_private.h"
+ 
++// Two hints no processor knows (so they do nothing), around a call to C out of a block: between them the
++// caller-saved registers hold leftovers of the C function, and x64 registers are to be found in emu.
++#define HOST_CALL_BEGIN                 0xD5032E1F
++#define HOST_CALL_END                   0xD5032E3F
++
+ // Get size of arch-specific info (can be 0)
+ size_t get_size_arch(dynarec_arm_t* dyn);
+ //populate the array
+@@ -24,6 +29,8 @@ void adjust_arch(dynablock_t* db, x64emu_t* emu, ucontext_t* p, uintptr_t x64pc)
+ #endif
+ // Check if instruction can be regenerated for unaligned access
+ int arch_unaligned(dynablock_t* db, uintptr_t x64pc);
++// Check if native_pc is in or just behind a call to C, where the x64 registers are in emu
++int arch_host_call(dynablock_t* db, void* native_pc, uintptr_t x64pc);
+ // Check if instruction uses LRCPC so it can be regenerated without it
+ int arch_lrcpc(dynablock_t* db, uintptr_t x64pc);
+ void add_lrcpc_address(uintptr_t addr);
+diff --git a/src/dynarec/arm64/dynarec_arm64_helper.c b/src/dynarec/arm64/dynarec_arm64_helper.c
+index 9813cec6..d7891db5 100644
+--- a/src/dynarec/arm64/dynarec_arm64_helper.c
++++ b/src/dynarec/arm64/dynarec_arm64_helper.c
+@@ -673,6 +673,7 @@ void call_c(dynarec_arm_t* dyn, int ninst, arm64_consts_t fnc, int reg, int ret,
+ #ifndef BOX64EC
+     if (ret != -2 && !dyn->x87round_active) restore_host_rounding(dyn, ninst);
+ #endif
++    if(ret!=-2) EMIT(HOST_CALL_BEGIN);
+     BLR(reg);
+     if(ret>=0) {
+         MOVx_REG(ret, xEmu);
+@@ -701,6 +702,7 @@ void call_c(dynarec_arm_t* dyn, int ninst, arm64_consts_t fnc, int reg, int ret,
+ #endif
+         #undef GO
+         fpu_popcache(dyn, ninst, savereg, 0);   // savereg will not be used
++        EMIT(HOST_CALL_END);
+     }
+     if(saveflags) {
+         LDRx_U12(xFlags, xEmu, offsetof(x64emu_t, eflags));
+@@ -750,6 +752,7 @@ void call_d(dynarec_arm_t* dyn, int ninst, arm64_consts_t fnc, int ret, int arg1
+ #ifndef BOX64EC
+     if (!dyn->x87round_active) restore_host_rounding(dyn, ninst);
+ #endif
++    EMIT(HOST_CALL_BEGIN);
+     BLR(x87pc);
+     if(ret!=-1)
+         FMOVD(ret, 0);  // will not work if ret is 0..7 and XMM are used
+@@ -772,6 +775,7 @@ void call_d(dynarec_arm_t* dyn, int ninst, arm64_consts_t fnc, int ret, int arg1
+     #undef GO
+     LDRx_U12(xFlags, xEmu, offsetof(x64emu_t, eflags));
+     fpu_popcache(dyn, ninst, x1, 0);   // savereg will not be used
++    EMIT(HOST_CALL_END);
+     //SET_NODF();
+ }
+ 
+@@ -790,6 +794,7 @@ void call_n(dynarec_arm_t* dyn, int ninst, void* fnc, int w, uintptr_t retaddr)
+     // RDI, RSI, RDX, RCX, R8, R9 are used for function call
+     STPx_S7_preindex(xEmu, xRBX, xSP, -16);   // ARM64 stack needs to be 16byte aligned
+     STPx_S7_offset(xRSP, xRBP, xEmu, offsetof(x64emu_t, regs[_SP]));
++    STRx_U12(xRBX, xEmu, offsetof(x64emu_t, regs[_BX]));    // for a signal; the call itself takes it from the stack
+     // publish RIP for signals in native code.
+     MOV64x(x3, retaddr);
+     STRx_U12(x3, xEmu, offsetof(x64emu_t, ip));
+@@ -819,6 +824,7 @@ void call_n(dynarec_arm_t* dyn, int ninst, void* fnc, int w, uintptr_t retaddr)
+ #ifndef BOX64EC
+     restore_host_rounding(dyn, ninst);
+ #endif
++    EMIT(HOST_CALL_BEGIN);
+     BLR(16);
+     // put return value in x64 regs
+     if(w>0) {
+@@ -836,6 +842,7 @@ void call_n(dynarec_arm_t* dyn, int ninst, void* fnc, int w, uintptr_t retaddr)
+ 
+     fpu_popcache(dyn, ninst, x3, 1);
+     LDRx_U12(xFlags, xEmu, offsetof(x64emu_t, eflags));
++    EMIT(HOST_CALL_END);
+     NATIVE_RESTORE_X87PC();
+     //SET_NODF();
+ }
 diff --git a/src/dynarec/dynarec.c b/src/dynarec/dynarec.c
-index 7c56747..d022d8b 100644
+index 7c56747f..d022d8ba 100644
 --- a/src/dynarec/dynarec.c
 +++ b/src/dynarec/dynarec.c
 @@ -242,7 +242,8 @@ void EmuRun(x64emu_t* emu, int use_dynarec, int no_alt)
@@ -25,8 +152,21 @@ index 7c56747..d022d8b 100644
              #else
              if ((skip = SigSetJmp(emu->jmpbuf, 1)))
              #endif
+diff --git a/src/dynarec/dynarec_arch.h b/src/dynarec/dynarec_arch.h
+index 5cdb9ba3..2284134e 100644
+--- a/src/dynarec/dynarec_arch.h
++++ b/src/dynarec/dynarec_arch.h
+@@ -35,7 +35,7 @@
+ #define ARCH_ADJUST(A, B, C, D) adjust_arch(A, B, C, D)
+ #define STOP_NATIVE_FLAGS(A, B)   A->insts[B].nat_flags_op = NAT_FLAG_OP_UNUSABLE
+ #define ARCH_UNALIGNED(A, B) arch_unaligned(A, B)
+-#define ARCH_HOST_CALL(A, B, C) 0
++#define ARCH_HOST_CALL(A, B, C) arch_host_call(A, B, C)
+ extern uint32_t arm64_crc(void* p, uint32_t len);
+ extern uint32_t arm64_x31_hash(void* p, uint32_t len);
+ #define ARCH_CRC(A, B)  if(cpuext.crc32) return arm64_crc(A, B); else return arm64_x31_hash(A, B)
 diff --git a/src/library_list.h b/src/library_list.h
-index d1a4dd4..1a73c85 100644
+index d1a4dd4a..1a73c858 100644
 --- a/src/library_list.h
 +++ b/src/library_list.h
 @@ -424,6 +424,8 @@ GO("liblapack.so.3", liblapack)
@@ -38,211 +178,8 @@ index d1a4dd4..1a73c85 100644
  #endif
  
  GO("libc.so.6", libc)
-diff --git a/src/wrapped/wrappedaaudio.c b/src/wrapped/wrappedaaudio.c
-new file mode 100644
-index 0000000..d481f93
---- /dev/null
-+++ b/src/wrapped/wrappedaaudio.c
-@@ -0,0 +1,81 @@
-+// SPDX-License-Identifier: MIT
-+// Android's sound (AAudio) for Android x86-64 programs. For DirectGames.
-+#include <stdio.h>
-+#include <stdlib.h>
-+#include <string.h>
-+#include <dlfcn.h>
-+
-+#include "wrappedlibs.h"
-+
-+#include "debug.h"
-+#include "wrapper.h"
-+#include "bridge.h"
-+#include "librarian/library_private.h"
-+#include "x64emu.h"
-+#include "emu/x64emu_private.h"
-+#include "callback.h"
-+#include "box64context.h"
-+
-+const char* aaudioName = "libaaudio.so";
-+#define LIBNAME aaudio
-+
-+
-+#include "generated/wrappedaaudiotypes.h"
-+#include "wrappercallback.h"
-+
-+#define SUPER() \
-+    GO(0) GO(1) GO(2) GO(3) GO(4) GO(5) GO(6) GO(7)
-+
-+// int32_t (*)(AAudioStream*, void* user, void* data, int32_t frames)
-+#define GO(A) \
-+static uintptr_t my_data_fct_##A = 0; \
-+static int my_data_##A(void* s, void* u, void* d, int n) { return (int)RunFunctionFmt(my_data_fct_##A, "pppi", s, u, d, n); }
-+SUPER()
-+#undef GO
-+static void* find_data_Fct(void* f)
-+{
-+    if(!f) return f;
-+    if(GetNativeFnc((uintptr_t)f)) return GetNativeFnc((uintptr_t)f);
-+    #define GO(A) if(my_data_fct_##A == (uintptr_t)f) return my_data_##A;
-+    SUPER()
-+    #undef GO
-+    #define GO(A) if(my_data_fct_##A == 0) { my_data_fct_##A = (uintptr_t)f; return my_data_##A; }
-+    SUPER()
-+    #undef GO
-+    printf_log(LOG_NONE, "Warning, no more slot for AAudio data callback\n");
-+    return NULL;
-+}
-+
-+// void (*)(AAudioStream*, void* user, aaudio_result_t)
-+#define GO(A) \
-+static uintptr_t my_error_fct_##A = 0; \
-+static void my_error_##A(void* s, void* u, int e) { RunFunctionFmt(my_error_fct_##A, "ppi", s, u, e); }
-+SUPER()
-+#undef GO
-+static void* find_error_Fct(void* f)
-+{
-+    if(!f) return f;
-+    if(GetNativeFnc((uintptr_t)f)) return GetNativeFnc((uintptr_t)f);
-+    #define GO(A) if(my_error_fct_##A == (uintptr_t)f) return my_error_##A;
-+    SUPER()
-+    #undef GO
-+    #define GO(A) if(my_error_fct_##A == 0) { my_error_fct_##A = (uintptr_t)f; return my_error_##A; }
-+    SUPER()
-+    #undef GO
-+    printf_log(LOG_NONE, "Warning, no more slot for AAudio error callback\n");
-+    return NULL;
-+}
-+#undef SUPER
-+
-+EXPORT void my_AAudioStreamBuilder_setDataCallback(x64emu_t* emu, void* b, void* f, void* u)
-+{
-+    (void)emu;
-+    my->AAudioStreamBuilder_setDataCallback(b, find_data_Fct(f), u);
-+}
-+EXPORT void my_AAudioStreamBuilder_setErrorCallback(x64emu_t* emu, void* b, void* f, void* u)
-+{
-+    (void)emu;
-+    my->AAudioStreamBuilder_setErrorCallback(b, find_error_Fct(f), u);
-+}
-+
-+#include "wrappedlib_init.h"
-diff --git a/src/wrapped/wrappedaaudio_private.h b/src/wrapped/wrappedaaudio_private.h
-new file mode 100644
-index 0000000..eda8e1d
---- /dev/null
-+++ b/src/wrapped/wrappedaaudio_private.h
-@@ -0,0 +1,56 @@
-+// SPDX-License-Identifier: MIT
-+#if !(defined(GO) && defined(GOM) && defined(GO2) && defined(DATA))
-+#error Meh...
-+#endif
-+
-+GO(AAudio_convertResultToText, pFi)
-+GO(AAudio_convertStreamStateToText, pFi)
-+GO(AAudio_createStreamBuilder, iFp)
-+GO(AAudioStreamBuilder_delete, iFp)
-+GO(AAudioStreamBuilder_openStream, iFpp)
-+GO(AAudioStreamBuilder_setBufferCapacityInFrames, vFpi)
-+GO(AAudioStreamBuilder_setChannelCount, vFpi)
-+GO(AAudioStreamBuilder_setChannelMask, vFpu)
-+GO(AAudioStreamBuilder_setContentType, vFpi)
-+GOM(AAudioStreamBuilder_setDataCallback, vFEppp)
-+GO(AAudioStreamBuilder_setDeviceId, vFpi)
-+GO(AAudioStreamBuilder_setDirection, vFpi)
-+GOM(AAudioStreamBuilder_setErrorCallback, vFEppp)
-+GO(AAudioStreamBuilder_setFormat, vFpi)
-+GO(AAudioStreamBuilder_setFramesPerDataCallback, vFpi)
-+GO(AAudioStreamBuilder_setInputPreset, vFpi)
-+GO(AAudioStreamBuilder_setPerformanceMode, vFpi)
-+GO(AAudioStreamBuilder_setSampleRate, vFpi)
-+GO(AAudioStreamBuilder_setSamplesPerFrame, vFpi)
-+GO(AAudioStreamBuilder_setSessionId, vFpi)
-+GO(AAudioStreamBuilder_setSharingMode, vFpi)
-+GO(AAudioStreamBuilder_setUsage, vFpi)
-+GO(AAudioStream_close, iFp)
-+GO(AAudioStream_getBufferCapacityInFrames, iFp)
-+GO(AAudioStream_getBufferSizeInFrames, iFp)
-+GO(AAudioStream_getChannelCount, iFp)
-+GO(AAudioStream_getDeviceId, iFp)
-+GO(AAudioStream_getDirection, iFp)
-+GO(AAudioStream_getFormat, iFp)
-+GO(AAudioStream_getFramesPerBurst, iFp)
-+GO(AAudioStream_getFramesPerDataCallback, iFp)
-+GO(AAudioStream_getFramesRead, IFp)
-+GO(AAudioStream_getFramesWritten, IFp)
-+GO(AAudioStream_getPerformanceMode, iFp)
-+GO(AAudioStream_getSampleRate, iFp)
-+GO(AAudioStream_getSamplesPerFrame, iFp)
-+GO(AAudioStream_getSessionId, iFp)
-+GO(AAudioStream_getSharingMode, iFp)
-+GO(AAudioStream_getState, iFp)
-+GO(AAudioStream_getTimestamp, iFpipp)
-+GO(AAudioStream_getUsage, iFp)
-+GO(AAudioStream_getXRunCount, iFp)
-+GO(AAudioStream_read, iFppiI)
-+GO(AAudioStream_release, iFp)
-+GO(AAudioStream_requestFlush, iFp)
-+GO(AAudioStream_requestPause, iFp)
-+GO(AAudioStream_requestStart, iFp)
-+GO(AAudioStream_requestStop, iFp)
-+GO(AAudioStream_setBufferSizeInFrames, iFpi)
-+GO(AAudioStream_waitForStateChange, iFpipI)
-+GO(AAudioStream_write, iFppiI)
-diff --git a/src/wrapped/wrappedandroidlog.c b/src/wrapped/wrappedandroidlog.c
-new file mode 100644
-index 0000000..ef20e97
---- /dev/null
-+++ b/src/wrapped/wrappedandroidlog.c
-@@ -0,0 +1,34 @@
-+// SPDX-License-Identifier: MIT
-+// Android's log for Android x86-64 programs. For DirectGames.
-+#include <stdio.h>
-+#include <stdlib.h>
-+#include <string.h>
-+#include <dlfcn.h>
-+
-+#include "wrappedlibs.h"
-+
-+#include "debug.h"
-+#include "wrapper.h"
-+#include "bridge.h"
-+#include "librarian/library_private.h"
-+#include "x64emu.h"
-+#include "emu/x64emu_private.h"
-+#include "myalign.h"
-+
-+const char* androidlogName = "liblog.so";
-+#define LIBNAME androidlog
-+
-+
-+EXPORT int my___android_log_print(x64emu_t* emu, int prio, void* tag, void* fmt, void* b)
-+{
-+    char text[2048];
-+    myStackAlign(emu, (const char*)fmt, b, emu->scratch, R_EAX, 3);
-+    PREPARE_VALIST;
-+    int n = vsnprintf(text, sizeof(text), fmt, VARARGS);
-+    static int (*write)(int, const char*, const char*) = NULL;
-+    if(!write) write = dlsym(dlopen("liblog.so", RTLD_NOW), "__android_log_write");
-+    if(write) write(prio, tag, text);
-+    return n;
-+}
-+
-+#include "wrappedlib_init.h"
-diff --git a/src/wrapped/wrappedandroidlog_private.h b/src/wrapped/wrappedandroidlog_private.h
-new file mode 100644
-index 0000000..de790e6
---- /dev/null
-+++ b/src/wrapped/wrappedandroidlog_private.h
-@@ -0,0 +1,8 @@
-+// SPDX-License-Identifier: MIT
-+#if !(defined(GO) && defined(GOM) && defined(GO2) && defined(DATA))
-+#error Meh...
-+#endif
-+
-+GO(__android_log_is_loggable, iFipi)
-+GOM(__android_log_print, iFEippV)
-+GO(__android_log_write, iFipp)
 diff --git a/src/wrapped/wrappedlibc.c b/src/wrapped/wrappedlibc.c
-index af0729b..5ba1864 100644
+index af0729b8..5ba18641 100644
 --- a/src/wrapped/wrappedlibc.c
 +++ b/src/wrapped/wrappedlibc.c
 @@ -2433,9 +2433,10 @@ typedef int (*__compar_d_fn_t)(const void*, const void*, void*);
@@ -259,7 +196,7 @@ index af0729b..5ba1864 100644
          void* base_i = ((char*)base) + i * size;
          void* base_j = ((char*)base) + j * size;
 diff --git a/src/wrapped/wrappedlibc_private.h b/src/wrapped/wrappedlibc_private.h
-index 4ae8ab6..7cbb9cb 100644
+index 4ae8ab64..7cbb9cb0 100644
 --- a/src/wrapped/wrappedlibc_private.h
 +++ b/src/wrapped/wrappedlibc_private.h
 @@ -206,8 +206,10 @@ GO(ctermid, pFp)
