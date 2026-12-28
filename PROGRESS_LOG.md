@@ -2,6 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 4:49 AM EST - GTA Online held for about 18 minutes (feat/battleye, test app 0bf5c953, device-proven on the Odin)
+Owner's test, 4:18-4:40 AM: fresh start, Online from the menu, public session with more than 20 players, no kick; left through the game's menu (1310 s, exit code 0). About 29 fps, the processor is the limit (100 degrees, graphics chip at about 24 %).
+The entry below (kicked because Rockstar does not allow it) was the wrong conclusion. The kick of 4:06 AM has no known cause yet.
+Open: that kick, the lock-up at "Initializing", story saves on the way back.
+
 ## 2026-12-28 4:15 AM EST - Correction: GTA Online is kicked by BattlEye (feat/battleye, test app 0bf5c953 on the Odin)
 Device test by the owner, 4:03-4:12 AM, app sets everything up itself: first join: "You were kicked from the session by BattlEye"; joined again from Story Mode, about 15 s in the session, then quit. The session of 3:38 AM lasted about a minute too: calling it working was too early.
 Players on Linux report the same: the runtime alone, then a kick after about a minute; Rockstar has not allowed BattlEye there. No way around it is built. A longer session to be sure is still open.
