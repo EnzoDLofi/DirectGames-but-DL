@@ -71,7 +71,7 @@ object GameNames {
 
     private val inner = setOf("retail", "shipping", "release", "system")
     /** "Win64", "bin_x64", "Win64Steam", "WinGDK": what the programs are for, and the store, but never the game's name. */
-    private val built = Regex("(bin|binaries|win32|win64|wingdk|x86|x64|amd64)([ _.-]?(x86|x64|86|32|64|amd64|dx1?[0-9]|vulkan|steam|epic|egs|eos|gog|store|retail|shipping|release|final))*")
+    private val built = Regex("(bin|binaries|win[ _.-]?(32|64|x86|x64|gdk)|x86|x64|amd64)([ _.-]?(x86|x64|86|32|64|amd64|dx1?[0-9]|vulkan|steam|epic|egs|eos|gog|store|retail|shipping|release|final))*")
     private fun inside(name: String) = name.lowercase().let { it in inner || built.matches(it) }
     private val shelves = setOf("games", "game", "download", "downloads", "desktop", "documents", "common", "steamapps", "program files", "program files (x86)", "0", "emulated", "storage", "")
 
