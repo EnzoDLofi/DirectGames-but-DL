@@ -1,4 +1,6 @@
 // libdgroom.so, loaded into FEX: /tmp, /var/tmp and /dev/shm lie in the folder DG_ROOM names, as an app has none of them.
+// Where Android allows no sockets with a file name (the debugging access, "adb shell", is one such place), such a
+// socket gets a name without a file; at the file's place lies a small one that says so, and is shown as a socket.
 // FEX hands every path on through the C library (DroidDeck's patches 0013 and 0016), mostly through syscall().
 #define _GNU_SOURCE
 #include <dirent.h>
@@ -53,6 +55,66 @@ static const struct sockaddr *address(const struct sockaddr *a, socklen_t *len, 
     return (const struct sockaddr *)s;
 }
 
+static const char SIGN[] = "This is a socket of dgroom, without a file.\n";
+static int signed_file(int d, const char *p)
+{
+    char b[sizeof SIGN]; long f = raw(SYS_openat, d, (long)p, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK, 0, 0, 0), n;
+    if (f < 0) return 0;
+    n = raw(SYS_read, f, (long)b, sizeof b, 0, 0, 0); raw(SYS_close, f, 0, 0, 0, 0, 0);
+    return n == sizeof SIGN - 1 && !memcmp(b, SIGN, n);
+}
+#define OURS(mode, size) (S_ISREG(mode) && (size) == sizeof SIGN - 1)
+
+/* The name without a file that belongs to what lies at [p]; its length, or 0 when nothing of ours is there. */
+static socklen_t nameless(const char *p, struct sockaddr_un *s)
+{
+    struct stat st;
+    if (raw(SYS_newfstatat, AT_FDCWD, (long)p, (long)&st, 0, 0, 0) || !OURS(st.st_mode, st.st_size) || !signed_file(AT_FDCWD, p)) return 0;
+    memset(s, 0, sizeof *s); s->sun_family = AF_UNIX;
+    return offsetof(struct sockaddr_un, sun_path) + 1 + snprintf(s->sun_path + 1, sizeof s->sun_path - 1, "dgroom-%lx-%lx", (long)st.st_dev, (long)st.st_ino);
+}
+
+static int sign(const char *p)
+{
+    long f = raw(SYS_openat, AT_FDCWD, (long)p, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600, 0, 0), n;
+    if (f < 0) return -1;
+    n = raw(SYS_write, f, (long)SIGN, sizeof SIGN - 1, 0, 0, 0); raw(SYS_close, f, 0, 0, 0, 0, 0);
+    return n == sizeof SIGN - 1 ? 0 : -1;
+}
+
+static long socket_with_name(long n, int fd, const struct sockaddr *a, socklen_t len)
+{
+    long r = raw(n, fd, (long)a, len, 0, 0, 0);
+    const struct sockaddr_un *u = (const void *)a; struct sockaddr_un s; char p[sizeof u->sun_path + 1]; size_t m;
+    if (r >= 0 || !a || len <= offsetof(struct sockaddr_un, sun_path) || a->sa_family != AF_UNIX || !u->sun_path[0]) return r;
+    m = len - offsetof(struct sockaddr_un, sun_path); if (m > sizeof u->sun_path) m = sizeof u->sun_path;
+    memcpy(p, u->sun_path, m); p[m] = 0;
+    if (n == SYS_bind) { if (r != -EACCES && r != -EPERM) return r; if (sign(p)) return r; }
+    else if (r != -ECONNREFUSED && r != -EACCES && r != -EPERM) return r;
+    return (len = nameless(p, &s)) ? raw(n, fd, (long)&s, len, 0, 0, 0) : r;
+}
+
+/* Android's rules forbid opening a file in memory by its name in /proc, even to the program that made it. A library
+ * that is loaded from memory is opened in just this way, for reading: such an open gets a copy of what is in it. */
+static long from_memory(const char *p, long flags)
+{
+    char link[300], b[65536]; const char *q = 0, *name; char *end; long n, f, fd; off_t at = 0;
+    if ((flags & O_ACCMODE) != O_RDONLY || (flags & (O_CREAT | O_TRUNC | O_PATH))) return -EACCES;
+    if (!strncmp(p, "/proc/self/fd/", 14)) q = p + 14;
+    else if (!strncmp(p, "/proc/thread-self/fd/", 21)) q = p + 21;
+    else if (!strncmp(p, "/dev/fd/", 8)) q = p + 8;
+    else if (!strncmp(p, "/proc/", 6) && strtol(p + 6, &end, 10) == raw(SYS_getpid, 0, 0, 0, 0, 0, 0) && !strncmp(end, "/fd/", 4)) q = end + 4;
+    if (!q || *q < '0' || *q > '9') return -EACCES;
+    fd = strtol(q, &end, 10); if (*end) return -EACCES;
+    n = raw(SYS_readlinkat, AT_FDCWD, (long)p, (long)link, sizeof link - 1, 0, 0);
+    if (n < 8 || strncmp(link, "/memfd:", 7)) return -EACCES;
+    link[n] = 0; name = link + 7; if (n > 10 && !strcmp(link + n - 10, " (deleted)")) link[n - 10] = 0;
+    if ((f = raw(SYS_memfd_create, (long)name, flags & O_CLOEXEC ? 1 : 0, 0, 0, 0, 0)) < 0) return f;
+    while ((n = raw(SYS_pread64, fd, (long)b, sizeof b, at, 0, 0)) > 0) { if (raw(SYS_pwrite64, f, (long)b, n, at, 0, 0) != n) { n = -EIO; break; } at += n; }
+    if (n < 0) { raw(SYS_close, f, 0, 0, 0, 0, 0); return n; }
+    return f;
+}
+
 long syscall(long n, ...)
 {
     va_list v; va_start(v, n); long a[6]; for (int i = 0; i < 6; i++) a[i] = va_arg(v, long); va_end(v);
@@ -65,9 +127,14 @@ long syscall(long n, ...)
     case SYS_renameat: case SYS_renameat2: case SYS_linkat: P(1, b1); P(3, b2); break;
     case SYS_symlinkat: P(2, b1); break;
     case SYS_setxattr: case SYS_lsetxattr: case SYS_getxattr: case SYS_lgetxattr: case SYS_listxattr: case SYS_llistxattr: case SYS_removexattr: case SYS_lremovexattr: P(0, b1); break;
-    case SYS_connect: case SYS_bind: { struct sockaddr_un s; socklen_t l = a[2]; a[1] = (long)address((const void *)a[1], &l, &s); return back(raw(n, a[0], a[1], l, 0, 0, 0)); }
+    case SYS_connect: case SYS_bind: { struct sockaddr_un s; socklen_t l = a[2]; a[1] = (long)address((const void *)a[1], &l, &s); return back(socket_with_name(n, a[0], (const void *)a[1], l)); }
     }
-    return back(raw(n, a[0], a[1], a[2], a[3], a[4], a[5]));
+    long r = raw(n, a[0], a[1], a[2], a[3], a[4], a[5]);
+    if (r == -EACCES && n == SYS_openat) r = from_memory((const char *)a[1], a[2]);
+    if (r == -EACCES && n == SYS_openat2) r = from_memory((const char *)a[1], *(const long *)a[2]);
+    if (!r && n == SYS_newfstatat) { struct stat *t = (void *)a[2]; if (OURS(t->st_mode, t->st_size) && signed_file(a[0], (const char *)a[1])) { t->st_mode = (t->st_mode & 07777) | S_IFSOCK; t->st_size = 0; } }
+    if (!r && n == SYS_statx) { struct statx *t = (void *)a[4]; if (OURS(t->stx_mode, t->stx_size) && signed_file(a[0], (const char *)a[1])) { t->stx_mode = (t->stx_mode & 07777) | S_IFSOCK; t->stx_size = 0; } }
+    return back(r);
 }
 
 #define MODE(f, m) mode_t m = 0; if ((f) & (O_CREAT | __O_TMPFILE)) { va_list v; va_start(v, f); m = va_arg(v, mode_t); va_end(v); }
