@@ -162,7 +162,31 @@ private fun PartLines(type: PartType, current: String?, none: String, onRemove: 
     }
 }
 
-private val sizes = GameEntry.SIZES.map { Option<String?>(it, it) }
+
+/** How large the game is drawn: the usual sizes, or one of the user's own ([onCustom]). */
+@Composable
+internal fun SizePick(now: String?, usual: String, onCustom: () -> Unit, set: (String?) -> Unit) = Pick(
+    "Picture size", listOf(recommended(usual)) + (listOfNotNull(now?.takeIf { it !in GameEntry.SIZES }) + GameEntry.SIZES).map { Option<String?>(it, it) }, now,
+    buttons = listOf("Custom" to onCustom), onPick = set,
+)
+
+@Composable
+internal fun SizeSheet(start: String, onClose: () -> Unit, onDone: (String) -> Unit) {
+    var width by remember { mutableStateOf(start.substringBefore('x')) }
+    var height by remember { mutableStateOf(start.substringAfter('x')) }
+    val size = GameEntry.size(width, height)
+    Sheet("Picture size", onClose, bottom = { PillButton("Done", main = true, enabled = size != null) { size?.let(onDone) } }) {
+        @Composable fun number(title: @Composable () -> Unit, now: String, range: IntRange, last: Boolean, modifier: Modifier, set: (String) -> Unit) = OutlinedTextField(
+            now, { t -> set(t.filter { it in '0'..'9' }.take(4)) }, modifier, singleLine = true, isError = now.toIntOrNull() !in range, label = title, supportingText = { Text("${range.first}–${range.last}") },
+            keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number, imeAction = if (last) ImeAction.Done else ImeAction.Next), keyboardActions = KeyboardActions(onDone = { size?.let(onDone) }),
+        )
+        Row(Modifier.fillMaxWidth().padding(6.dp), Arrangement.spacedBy(12.dp)) {
+            number({ Text("Width") }, width, GameEntry.WIDTHS, false, Modifier.weight(1f)) { width = it }
+            number({ Text("Height") }, height, GameEntry.HEIGHTS, true, Modifier.weight(1f)) { height = it }
+        }
+    }
+}
+
 private val syncs = Sync.entries.map { Option<String?>(it.title, it.id) }
 private val arts = listOf(Option("3D", "3d"), Option("Flat", "flat"), Option("Off", "off"))
 private fun recommended(what: String? = null) = Option<String?>(RECOMMENDED, null, what)
@@ -331,7 +355,7 @@ fun SettingsPage(activity: MainActivity, files: (() -> Unit) -> Unit) {
                     0 -> {
                         Pick("Orientation", listOf(Option("Auto", "auto"), Option("Landscape", "landscape"), Option("Portrait", "portrait")), Settings.orientation) { Settings.orientation = it; activity.turn(); version++ }
                         Line("Layout", remember(version) { val (a, b) = Settings.gameLayout(true) to Settings.gameLayout(false); if (a == b) Words.of(a.title) else Words.of(a.title) + "  ·  " + Words.of(b.title) }) { open = "layout" }
-                        Pick("Picture size", listOf(recommended(GameEntry.DEFAULT_SIZE)) + sizes, Settings.size) { Settings.size = it; version++ }
+                        SizePick(Settings.size, GameEntry.DEFAULT_SIZE, { open = "size" }) { Settings.size = it; version++ }
                         LimitPick(Settings.limit, null, Look(), 0, remember { rates(activity) }) { Settings.limit = it ?: 0; version++ }
                         if (remember { Hdr.possible(activity) }) Line("HDR", onOff(Settings.hdr)) { Settings.hdr = !Settings.hdr; version++ }
                         Pick("HUD", Hud.sizes.map { Option(Hud.name(it), it) }, Settings.hud) { Settings.hud = it; version++ }
@@ -382,6 +406,7 @@ fun SettingsPage(activity: MainActivity, files: (() -> Unit) -> Unit) {
     }
     when (open) {
         "update" -> UpdateSheet(activity, { open = "" }) { open = "" }
+        "size" -> SizeSheet(Settings.size ?: GameEntry.DEFAULT_SIZE, { open = "" }) { Settings.size = it; version++; open = "" }
         "variables" -> VariablesSheet(Settings.variables, { open = "" }) { Settings.variables = it; version++ }
         "cores" -> version.let { CoresSheet(Settings.cores, Settings.coresSeen, remember { com.directgames.core.CpuCores.read().map { it.index } }, { open = "" }, { Settings.coresSeen = it; version++ }) { Settings.cores = it; version++ } }
         "language" -> LanguageSheet { open = ""; version++ }
@@ -444,6 +469,7 @@ fun GameOptions(activity: MainActivity, start: GameEntry, onClose: () -> Unit, f
         open == "installer" -> FilePicker("Run installer", { open = "" }, folder = false, accept = com.directgames.core.Runner::runs, start = File(game.exe).parentFile) { f -> open = ""; onClose(); GameActivity.open(activity, game, f) }
         open == "saves" -> SavesSheet(activity, game, { open = "" }) { g -> keep { it.copy(saveFolder = g.saveFolder) } }
         open == "name" -> TextSheet("Name", game.name, { open = "" }) { n -> if (n.isNotBlank()) save { it.copy(name = n.trim()) } else open = "" }
+        open == "size" -> SizeSheet(game.size ?: Settings.size ?: GameEntry.DEFAULT_SIZE, { open = "" }) { v -> save { it.copy(size = v) } }
         open == "arguments" -> TextSheet("Start options", game.arguments, { open = "" }) { n -> save { it.copy(arguments = n.trim()) } }
         open == "directx" -> DirectXSheet(game, { open = "" }, { add(PartType.DXVK) }, keep = { how -> keep(how) })
         open == "card" -> CardSheet(game.card, true, { open = "" }) { v -> keep { it.copy(card = v) } }
@@ -504,7 +530,7 @@ fun GameOptions(activity: MainActivity, start: GameEntry, onClose: () -> Unit, f
                     VsyncPick(game.vsync) { v -> keep { it.copy(vsync = v) } }
                 }
                 "Picture" -> {
-                    Pick("Picture size", listOf(recommended(Settings.size ?: GameEntry.DEFAULT_SIZE)) + sizes, game.size) { v -> keep { it.copy(size = v) } }
+                    SizePick(game.size, Settings.size ?: GameEntry.DEFAULT_SIZE, { open = "size" }) { v -> keep { it.copy(size = v) } }
                     PictureLines(game.shape, game.look, { v -> keep { it.copy(shape = v) } }) { l -> keep { it.copy(look = l) } }
                 }
                 "System" -> {

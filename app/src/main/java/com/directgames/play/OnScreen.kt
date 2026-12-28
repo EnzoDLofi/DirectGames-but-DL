@@ -29,6 +29,11 @@ import kotlin.math.hypot
  */
 @SuppressLint("ViewConstructor")
 class OnScreen(context: Context, private val send: (PadState) -> Unit, private val free: Touch, private val touchpad: () -> Boolean, private val type: () -> Unit = {}, private val menu: () -> Unit) : FrameLayout(context) {
+    companion object {
+        /** On the bare desktop the buttons would lie over its icons; a game started there needs them like any other. */
+        fun fits(desktop: Boolean, drawing: Boolean) = !desktop || drawing
+    }
+
     private val dp = resources.displayMetrics.density
     private val fingers = Fingers(emptyList(), { keys(it); send(it); show() }, { performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY) }, menu, ::aim)
     private val faces = LinkedHashMap<String, Face>()

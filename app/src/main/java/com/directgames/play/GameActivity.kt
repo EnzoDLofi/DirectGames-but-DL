@@ -353,6 +353,7 @@ class GameActivity : ComponentActivity() {
             hud?.read(s)
             if (s.fps > 0 && !paused) reach.add(System.currentTimeMillis(), s.fps, allowed)
             openGl = s.openGl
+            drawing = s.games > 0
             engine = if (s.games > 0) Screen.Stats.name(s.api) + (if (s.hdr) " HDR" else "") else null
             exchange(s)
             if (loading && !ending && !leaving) bar?.let { l ->
@@ -579,8 +580,11 @@ class GameActivity : ComponentActivity() {
     /** The on-screen buttons are shown at the moment. */
     var touching by mutableStateOf(false); private set
 
+    /** Something draws; on the desktop that is a game started there. */
+    private var drawing = false
+
     private fun showButtons() {
-        val want = !loading && !paused && problem == null && tuner == null && (arranging || !menu) && !(desktop && !arranging) && when (Handling.now.touchButtons) {
+        val want = !loading && !paused && problem == null && tuner == null && (arranging || !menu && OnScreen.fits(desktop, drawing)) && when (Handling.now.touchButtons) {
             "on" -> true
             "off" -> false
             else -> InputDevice.getDeviceIds().none { Pads.isPad(InputDevice.getDevice(it)) } && !(hasMouse() && hasKeys())

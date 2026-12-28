@@ -1284,6 +1284,16 @@ class CoreTest {
         assertEquals(GameLayout.SHELF, GameLayout.of("what a later version has"))
     }
 
+    @Test fun `a typed picture size is one a game can be drawn at`() {
+        assertEquals(listOf("1600x720", "320x200", "3840x2160", "1366x768"), listOf(GameEntry.size("1600", "720"), GameEntry.size(" 320", "0200"), GameEntry.size("3840", "2160"), GameEntry.size("1366", "768")))
+        for ((w, h) in listOf("" to "720", "1280" to "", "319" to "720", "3841" to "720", "1280" to "199", "1280" to "2161", "a" to "b", "-1280" to "720")) assertNull("$w $h", GameEntry.size(w, h))
+    }
+
+    @Test fun `the buttons are there for a game started from the desktop`() {
+        val fits = com.directgames.play.OnScreen.Companion::fits
+        assertEquals(listOf(true, true, false, true), listOf(fits(false, false), fits(false, true), fits(true, false), fits(true, true)))
+    }
+
     /** What the pages show has to be in the list; a new text without translations is noticed here. */
     @Test fun `every text of the pages is in the list`() {
         val all = words("en").keys

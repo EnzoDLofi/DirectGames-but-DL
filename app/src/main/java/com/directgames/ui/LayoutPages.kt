@@ -63,10 +63,10 @@ fun ControlLines(how: Handling, layout: String?, game: Boolean, version: Int, ch
 private fun ShownPick(how: Handling, changed: () -> Unit) = Pick("On-screen buttons", listOf(Option("Without a controller", "auto"), Option("Always", "on"), Option("Off", "off")), how.touchButtons) { how.touchButtons = it; changed() }
 
 @Composable
-private fun LooksPicks(how: Handling, changed: () -> Unit, redraw: () -> Unit) {
+internal fun LooksPicks(how: Handling, changed: () -> Unit, redraw: () -> Unit) {
     if (how.touchButtons == "off") return
     Pick("Button size", percents(70, 80, 90, 100, 110, 120), how.touchSize) { how.touchSize = it; redraw(); changed() }
-    Pick("Button opacity", percents(20, 40, 60, 80, 100), how.touchOpacity) { how.touchOpacity = it; redraw(); changed() }
+    Pick("Button opacity", percents(10, 20, 30, 40, 50, 60, 70, 80, 90, 100), how.touchOpacity) { how.touchOpacity = it; redraw(); changed() }
 }
 
 @Composable

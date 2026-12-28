@@ -89,6 +89,14 @@ data class GameEntry(
         /** Picture sizes offered in the options. */
         val SIZES = listOf("854x480", "960x540", "1280x720", "1600x900", "1920x1080")
         const val DEFAULT_SIZE = "1280x720"
+        val WIDTHS = 320..3840
+        val HEIGHTS = 200..2160
+        /** A size somebody has typed; null when it is none a game could be drawn at. */
+        fun size(width: String, height: String): String? {
+            val w = width.trim().toIntOrNull()?.takeIf { it in WIDTHS } ?: return null
+            val h = height.trim().toIntOrNull()?.takeIf { it in HEIGHTS } ?: return null
+            return "${w}x$h"
+        }
         val VSYNC = listOf("Game's choice", "On", "Off")
         val SHAPES = listOf("Whole", "Stretched", "Fill screen")
     }

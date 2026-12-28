@@ -2,6 +2,16 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-27 7:21 PM EST — Button opacity, own picture size, buttons on the desktop (fix/opacity-resolution-rockstar, in test)
+
+Why: Babizi (0.7.5/0.7.6): opacity "goes back to 60", asks for a resolution of one's own, no on-screen buttons in Battlefield Bad Company 2.
+
+- Opacity: in 0.7.5 the choice was kept but the menu went on showing the old value; 4b2c104 (in 0.7.6) mended that. New: steps of 10 % (there was no 70), and a test for the app and for one game.
+- Picture size: "Custom" below the list, for all games and for one: 320-3840 by 200-2160.
+- Bad Company 2: started from "Open desktop" (wfm.exe in wine.log), where the buttons were always hidden, "Always" or not. Now they come as soon as a game draws there. The log now says when the desktop was opened.
+- GTA V "Social Club error": the copy has its own socialclub.dll in the game's folder and ExeIntegrityBypassAgainstRGL.asi; nothing to mend here.
+- Rockstar: DirectGames has nothing for it. DroidDeck does (sign-in, library, downloads, helper for the launcher's pipes, GPL-3.0). Plan first, the user decides.
+
 ## 2026-12-27 12:53 AM EST: Release 0.7.6
 - Owner, 12:42 AM: release what is on main; Recomps stays experimental, tried with several of his own games, not thoroughly beyond that.
 - App from run 52065011699 (20398c0a), five jobs green. Contents: gyro, graphics card menu, EA's cloud saves and achievements, Mali usage, menus at once, less delay with frame generation, Recomps.
