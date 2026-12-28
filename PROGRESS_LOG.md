@@ -2,6 +2,12 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 2:22 PM EST: Release 0.7.9
+- Owner, 2:08 PM: Mac logs, main and release, then Easy Anti-Cheat. Main took fix/game-folder (backup main-before-0.7.9).
+- App run 52365529244 (fff183a3, version code 39), five jobs green. RELEASED, latest: v0.7.9 = 4690b280, release run 52367209204, 7 files; the plain one sha256 cd291c9a..., the same bytes as the test app.
+- Device test (REDMAGIC 12 Pro, hidden screen): folders and own sizes with test programs; Control for Mac: driver, size, speed line (21 a second while loading) and a forced crash are in the logs. With the phone asleep the game loads very slowly, that is the phone.
+- Open: Civilization VI and American Truck Simulator themselves (testers), Mac games at 1280x720 (tester F), Speedhack mod of Bill.
+
 ## 2026-12-28 2:10 PM EST: 0.7.9 being put together (owner, 2:08 PM: Mac logs, main + release, then Easy Anti-Cheat)
 - The folder rule of f23f9b77 also took "windows" and "windows_steam": narrowed (ed25f616). Old and new rule compared on 378 programs of our devices and the testers' logs: only Civilization VI and American Truck Simulator change. Device test with the test program repeated: both find their files.
 - Logs of Mac games (688fede): driver and size under "== Start", screen.log with the speed every ten seconds, the crash and its place first in faults.txt, crash.txt also for the ":mac" process.
