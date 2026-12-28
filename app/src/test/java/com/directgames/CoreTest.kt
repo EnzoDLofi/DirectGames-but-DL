@@ -569,6 +569,14 @@ class CoreTest {
         assertEquals(GameNames.Known(null, listOf("Insane 2")), GameNames.known(other, "Insane2"))
     }
 
+    @Test fun `a crash of a Mac game stands first among the faults`() {
+        val f = temp.newFile("engine.log").apply { writeText("[2026-12-28 09:11:45.603] [W/MLR_OBJC] nothing\n[2026-12-28 09:11:46.000] [E/MLR_MTL] no pipeline\n\n[CRASH SIGNAL 11 code 1] thread 7 'RenderThread 0' addr=0x0\n  PC: 0x10110bcb4 (OH3 + 0x110bcb4)\n  #00 0x101d16c84 (OH3 + 0x1d16c84)\n  #01 0x1 (OH3 + 0x1)\n") }
+        val t = Report.faults(f).lines()
+        assertEquals(listOf("[CRASH SIGNAL 11 code 1] thread 7 'RenderThread 0' addr=0x0", "PC: 0x10110bcb4 (OH3 + 0x110bcb4)", "#00 0x101d16c84 (OH3 + 0x1d16c84)"), t.take(3))
+        assertEquals(4, t.size); assertTrue("no pipeline" in t[3])
+        assertEquals("none", Report.faults(temp.newFile("quiet.log")))
+    }
+
     @Test fun `the game's folder is the whole game`() {
         fun file(path: String) = File(temp.root, path).also { it.parentFile!!.mkdirs(); it.writeText("x") }
         fun top(path: String) = GameNames.folder(file(path))!!.relativeTo(temp.root.absoluteFile).path

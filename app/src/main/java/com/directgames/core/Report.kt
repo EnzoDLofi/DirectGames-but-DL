@@ -78,11 +78,15 @@ object Report {
         "== After the game\nPlayed: ${(System.currentTimeMillis() - began) / 1000} s\nFrames: $frames\nEnd: $why\n" + heat(c) + ActivityManager.MemoryInfo().also { c.getSystemService(ActivityManager::class.java).getMemoryInfo(it) }.let { "Memory free: ${gb(it.availMem)}\n" } +
             (if (Phone.current.family == Phone.Family.MALI) "Graphics usage for the HUD: ${com.winlator.star.widget.MaliGpuCounters.said()}\n" else "")
 
-    /** The faults in Wine's log, each once, the most frequent first. */
+    /** The faults in Wine's or the Mac engine's log, each once, the most frequent first; a crash of a Mac game and its place come before them. */
     fun faults(log: File): String {
+        val crash = runCatching { log.useLines { l -> l.map { it.trim() }.filter { it.startsWith("[CRASH SIGNAL") || it.startsWith("PC: ") || it.startsWith("LR: ") || it.startsWith("#00 ") }.take(12).toList() } }.getOrDefault(emptyList())
+        return (crash + others(log).takeUnless { it == "none" && crash.isNotEmpty() }).filterNotNull().joinToString("\n")
+    }
+    private fun others(log: File): String {
         val count = LinkedHashMap<String, Int>()
         val plain = Regex("^[0-9.]*:?(?:[0-9a-f]{4}:)*")
-        runCatching { log.useLines { l -> for (x in l) if (":err:" in x || "err: " in x || "Unhandled" in x || "FORTIFY" in x || "import_dll" in x) count.merge(x.replace(plain, "").replace(Regex("0x[0-9a-fA-F]{5,}"), "0x..").take(300), 1, Int::plus) } }
+        runCatching { log.useLines { l -> for (x in l) if (":err:" in x || "] [E/" in x || "err: " in x || "Unhandled" in x || "FORTIFY" in x || "import_dll" in x) count.merge(x.replace(plain, "").replace(Regex("0x[0-9a-fA-F]{5,}"), "0x..").take(300), 1, Int::plus) } }
         return count.entries.sortedByDescending { it.value }.take(80).joinToString("\n") { "${it.value} x ${it.key}" }.ifEmpty { "none" }
     }
 }

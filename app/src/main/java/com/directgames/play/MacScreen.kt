@@ -379,6 +379,19 @@ class MacScreen : ComponentActivity() {
         }
     }
 
+    private var pacedAt = 0L
+    private var paced = 0L
+    /** How fast the game drew, every ten seconds, beside the engine's log. */
+    private fun noteSpeed() {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (pacedAt == 0L) { pacedAt = now; paced = frames }
+        if (now - pacedAt < 10_000) return
+        val line = java.lang.String.format(java.util.Locale.US, "screen: last %d s: game %.1f a second at %dx%d, %d pictures so far%s\n", (now - pacedAt) / 1000, (frames - paced) * 1000f / (now - pacedAt), points.first, points.second, frames, if (inGame && front) "" else " (menu open or not in front)")
+        pacedAt = now; paced = frames
+        val dir = intent.getStringExtra("log")?.let { File(it).parentFile } ?: return
+        if (com.directgames.core.Settings.logs) thread(name = "pace") { runCatching { File(dir, "screen.log").appendText(line) } }
+    }
+
     private fun look() {
         val e = MachlatorJni
         e.nativeGetPerfStats(counts)
@@ -394,6 +407,7 @@ class MacScreen : ComponentActivity() {
         }
         if (round++ % 10 == 0) pad.plain = when (Handling.now.padAsKeys) { "on" -> false; "off" -> true; else -> frames < 300 || e.nativeGameReadsControllers() }
         val made = if (working) Screen.stats().takeIf { it.frames > 0 } else null
+        noteSpeed()
         hud.read(made ?: Screen.Stats(FloatArray(21).also { it[1] = 1f; it[2] = fps; it[3] = if (fps > 0) 1000 / fps else 0f; it[4] = frames.toFloat(); it[5] = points.first.toFloat(); it[6] = points.second.toFloat(); it[12] = fps }))
         val l = "Metal" + if (made?.made == true) " + ${Look.MADE[game?.look?.made ?: 0]}" else ""
         if (l != label) { label = l; hud.engine(l) }

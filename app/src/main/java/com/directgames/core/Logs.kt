@@ -127,8 +127,8 @@ object Logs {
     private fun crash(context: Context, dir: File) = runCatching {
         val began = File(dir, INFO).lastModified()
         val ends = context.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(null, 0, 16)
-            .filter { it.timestamp >= began && it.processName == context.packageName && it.reason !in setOf(ApplicationExitInfo.REASON_EXIT_SELF, ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_PACKAGE_UPDATED) }
-        if (ends.isNotEmpty()) File(dir, "crash.txt").writeText(ends.joinToString("\n\n") { e -> "${stamp(e.timestamp)} reason ${e.reason} status ${e.status} importance ${e.importance}\n${e.description ?: ""}\n" + runCatching { e.traceInputStream?.use { it.readBytes().filter { b -> b in 9..126 }.toByteArray().toString(Charsets.US_ASCII).take(400_000) } }.getOrNull().orEmpty() })
+            .filter { it.timestamp >= began && it.processName.substringBefore(':') == context.packageName && it.reason !in setOf(ApplicationExitInfo.REASON_EXIT_SELF, ApplicationExitInfo.REASON_USER_REQUESTED, ApplicationExitInfo.REASON_PACKAGE_UPDATED) }
+        if (ends.isNotEmpty()) File(dir, "crash.txt").writeText(ends.joinToString("\n\n") { e -> "${stamp(e.timestamp)} ${e.processName.substringAfter(':', "")} reason ${e.reason} status ${e.status} importance ${e.importance}\n${e.description ?: ""}\n" + runCatching { e.traceInputStream?.use { it.readBytes().filter { b -> b in 9..126 }.toByteArray().toString(Charsets.US_ASCII).take(400_000) } }.getOrNull().orEmpty() })
     }
 
     /** Games there are logs of, the last played first. */
