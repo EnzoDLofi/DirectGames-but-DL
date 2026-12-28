@@ -162,10 +162,18 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
             identity_names.join(", ")
         }
     ));
-    let mut command = std::process::Command::new(exe);
-    command.current_dir(workdir).args(args?);
+    let args = args?;
+    // BattlEye's own program starts the game, when the app has brought what BattlEye needs here.
+    let guard = std::env::var_os("PROTON_BATTLEYE_RUNTIME")
+        .filter(|_| !args.iter().any(|arg| arg.eq_ignore_ascii_case("-nobattleye")))
+        .and_then(|_| Some(exe.with_file_name(format!("{}_BE.exe", exe.file_stem()?.to_str()?))))
+        .filter(|path| path.is_file());
+    log(&format!("BattlEye: {}", if guard.is_some() { "starts the game" } else { "off" }));
+    let mut command = std::process::Command::new(guard.as_ref().unwrap_or(&exe));
+    command.current_dir(workdir).args(args);
     let mut child = command.spawn()?;
     let pid = child.id();
+    let from: Option<std::path::PathBuf> = guard.map(|_| exe);
     log("game process started");
     let (found, sdk_listener) = std::sync::mpsc::channel();
     if session.is_some() {
@@ -175,10 +183,11 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
         }
     }
     for listener in identity_listeners {
+        let from = from.clone();
         std::thread::spawn(move || {
             let serve = || -> std::io::Result<()> {
                 let mut pipe = listener.accept()?.with_deadline(Duration::from_secs(90));
-                if pipe.client_pid()? != pid {
+                if !pipe.is_from(pid, from.as_deref())? {
                     return Err(std::io::Error::new(
                         std::io::ErrorKind::PermissionDenied,
                         "unexpected launcher identity client",
@@ -204,7 +213,7 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
             if let Some((listener, material, terminated)) = legacy {
                 let mut pipe = listener.accept()?;
                 log("legacy launcher pipe connected");
-                if pipe.client_pid()? != pid {
+                if !pipe.is_from(pid, from.as_deref())? {
                     return Err(std::io::Error::new(
                         std::io::ErrorKind::PermissionDenied,
                         "unexpected Rockstar pipe client",
@@ -240,7 +249,7 @@ fn run() -> Result<i32, Box<dyn std::error::Error>> {
                     return Ok(());
                 };
                 let mut pipe = pipe.with_deadline(Duration::from_secs(90));
-                if pipe.client_pid()? != pid {
+                if !pipe.is_from(pid, from.as_deref())? {
                     return Err(std::io::Error::new(
                         std::io::ErrorKind::PermissionDenied,
                         "unexpected Rockstar SDK client",

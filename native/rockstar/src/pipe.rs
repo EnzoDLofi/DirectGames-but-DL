@@ -195,6 +195,11 @@ impl Pipe {
         }
         Ok(pid)
     }
+    /// The client is `pid`, or runs `exe` (a game that its anti-cheat's own program has started).
+    pub fn is_from(&self, pid: u32, exe: Option<&std::path::Path>) -> io::Result<bool> {
+        let client = self.client_pid()?;
+        Ok(client == pid || exe.and_then(|e| e.file_name()).is_some_and(|e| program(client).is_some_and(|p| p.file_name().is_some_and(|n| n.eq_ignore_ascii_case(e)))))
+    }
     pub fn connect(name: &str, timeout: Duration) -> io::Result<Self> {
         if name.is_empty() || name.contains(['\\', '/', '\0']) {
             return Err(io::Error::new(
@@ -447,4 +452,26 @@ mod tests {
         done.send(()).unwrap();
         worker.join().unwrap();
     }
+}
+
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn OpenProcess(access: u32, inherit: i32, pid: u32) -> Handle;
+    fn QueryFullProcessImageNameW(process: Handle, flags: u32, name: *mut u16, size: *mut u32) -> i32;
+}
+
+/// What a process runs.
+fn program(pid: u32) -> Option<std::path::PathBuf> {
+    use std::os::windows::ffi::OsStringExt;
+    const QUERY_LIMITED: u32 = 0x1000;
+    let mut name = [0u16; 1024];
+    let mut size = name.len() as u32;
+    let done = unsafe {
+        let process = OpenProcess(QUERY_LIMITED, 0, pid);
+        if process.is_null() { return None; }
+        let done = QueryFullProcessImageNameW(process, 0, name.as_mut_ptr(), &mut size);
+        CloseHandle(process);
+        done
+    };
+    (done != 0).then(|| std::ffi::OsString::from_wide(&name[..size as usize]).into())
 }
