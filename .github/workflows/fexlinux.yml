@@ -4,27 +4,23 @@ on:
   push: { paths: ['native/fexlinux/**', '.github/workflows/fexlinux.yml'] }
   workflow_dispatch:
 concurrency: { group: 'fexlinux-${{ github.ref }}', cancel-in-progress: true }
-env:
-  DROIDDECK: 2cfd188b397c7d15eb7f8bd9cde086fcc2325aba
 jobs:
   fex:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
-        with: { repository: Droid-Deck/DroidDeck, ref: '${{ env.DROIDDECK }}', sparse-checkout: tools/fex }
       - uses: actions/checkout@v4
         with: { path: own, sparse-checkout: native/fexlinux }
       - name: Build
         run: |
-          grep -c '^bash tools/fex/patches/apply.sh' tools/fex/build-in-arch.sh
-          sed -i '/^bash tools\/fex\/patches\/apply.sh/a for p in own/native/fexlinux/patches/*.patch; do patch -d fex-src -Np1 < "$p"; done' tools/fex/build-in-arch.sh
+          B=own/native/fexlinux/droiddeck/build-in-arch.sh; grep -c '^bash own/native/fexlinux/droiddeck/patches/apply.sh' $B
+          sed -i '/^bash own.*patches\/apply.sh/a for p in own/native/fexlinux/patches/*.patch; do patch -d fex-src -Np1 < "$p"; done' $B
           cat > pack.sh <<'P'
-          bash tools/fex/build-in-arch.sh
+          bash own/native/fexlinux/droiddeck/build-in-arch.sh
           clang -shared -fPIC -O2 -Wno-nonnull -o out/libdgroom.so own/native/fexlinux/room/room.c
-          mkdir -p out/lib && cp -L out/libdgroom.so out/usr/local/lib/libxxhash.so.0 /usr/lib/ld-linux-aarch64.so.1 /usr/lib/libc.so.6 /usr/lib/libm.so.6 /usr/lib/libstdc++.so.6 /usr/lib/libgcc_s.so.1 /usr/lib/libdl.so.2 /usr/lib/libpthread.so.0 out/lib/
+          mkdir -p out/lib && cp -r out/usr/local/lib/fex-emu out/lib/ && cp -L out/libdgroom.so out/usr/local/lib/libxxhash.so.0 /usr/lib/ld-linux-aarch64.so.1 /usr/lib/libc.so.6 /usr/lib/libm.so.6 /usr/lib/libstdc++.so.6 /usr/lib/libgcc_s.so.1 /usr/lib/libdl.so.2 /usr/lib/libpthread.so.0 out/lib/
           P
-          docker run --rm -e FEX_VERSION="$(cat tools/fex/patches/release)" -e FEX_THUNKS=0 -v "$PWD:/work" -w /work menci/archlinuxarm:base-devel bash pack.sh
+          docker run --rm -e FEX_VERSION="$(cat own/native/fexlinux/droiddeck/patches/release)" -e FEX_THUNKS=1 -v "$PWD:/work" -w /work menci/archlinuxarm:base-devel bash pack.sh
           sudo python3 own/native/fexlinux/fixlibc.py out/lib/ld-linux-aarch64.so.1 out/lib/libc.so.6
           mkdir keep && sudo cp -r out/lib out/usr/local/bin out/usr/local/share keep/ && sudo chown -R "$USER" keep && ls -lR keep | head -60
           tar -C keep -c . | zstd -12 -T0 -o fexlinux.tzst
