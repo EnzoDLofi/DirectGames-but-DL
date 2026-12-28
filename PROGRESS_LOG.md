@@ -5,6 +5,12 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 
 
 
+## 2026-12-28 3:33 AM EST: New graphics driver in the app (fix/driver-20261228, on main, tried on two chips)
+- Banners-Turnip AIO 20261228-r2 in place of 20261216-r2: people and clothes were black with MSAA on the Adreno 850 (seen in Control for Mac), solved there; 12 days of newer Mesa for every chip.
+- `pack/part.py` takes a part that has another name, and zip files; new parts: parts-bf26aa3c.
+- Tried (in the Mac test app 11706a96, same parts): Red Magic 12 Pro (Adreno 850): Control, Horizon Zero Dawn; Odin 3 Portal (Adreno 830): DiRT Showdown (DX11), Horizon Zero Dawn (DX12) to their menus, no crash. Tests green (run 52255391565). Not tried: Adreno 6xx / 7xx.
+- The app brings its driver with a release and does not look for a newer one by itself.
+
 ## 2026-12-28 1:49 AM EST: Release 0.7.7
 - Owner, 1:47 AM: "release 0.7.7". On main since 1:45 AM: Rockstar support with the start question, SD card downloads, Steam sign-in protection, opacity, own and 4:3 sizes, desktop buttons, held D-pad.
 - App run 52242308718 (4e372cf2, version code 37). README: new pictures (Rockstar's question, stores), table, sizes.
