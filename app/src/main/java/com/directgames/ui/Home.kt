@@ -167,13 +167,14 @@ fun Home(activity: MainActivity) {
     fun stream(g: GameEntry) { Shelf.find(g)?.cloud?.let { com.directgames.play.StreamActivity.open(activity, g, it) } }
 
     fun asks(g: GameEntry) = if (Ea.on(g)) StoreId.EA else if (Ubisoft.on(g)) StoreId.UBISOFT else if (Rockstar.on(g)) StoreId.ROCKSTAR else null
+    fun signed(g: GameEntry, s: StoreId) { if (s == StoreId.ROCKSTAR && Rockstar.way(g.origin!!).isEmpty()) starting = g else GameActivity.open(activity, g) }
     fun play(g: GameEntry) {
         when {
             g.main == "Stream" -> stream(g)
             g.app != null && PortSaves.of(g.app) != null -> PortPlay.start(g.name, g.app)
             g.app != null -> if (!AndroidGames.open(activity, g)) Toast.makeText(activity, "${g.name} is no longer installed", Toast.LENGTH_LONG).show()
             g.exe.isEmpty() -> install(g)
-            asks(g) != null -> asks(g)!!.let { s -> if (s in Shelf.accounts && Shelf.problems[s] == null) GameActivity.open(activity, g) else waiting = g }
+            asks(g) != null -> asks(g)!!.let { s -> if (s in Shelf.accounts && Shelf.problems[s] == null) signed(g, s) else waiting = g }
             g.origin?.store == StoreId.STEAM && g.origin.options["start"].isNullOrEmpty() -> starting = g
             else -> GameActivity.open(activity, g)
         }
@@ -241,7 +242,7 @@ fun Home(activity: MainActivity) {
     if (updating) UpdateSheet(activity, { updating = false }) { updating = false; loading = true }
     if (friends) FriendsSheet { friends = false }
     if (connection) ConnectionSheet { connection = false }
-    waiting?.let { g -> val s = asks(g)!!; SignInSheet(activity, s, { waiting = null }) { waiting = null; signer.launch(Dispatchers.IO) { Shelf.signedIn(s) }; GameActivity.open(activity, g) } }
+    waiting?.let { g -> val s = asks(g)!!; SignInSheet(activity, s, { waiting = null }) { waiting = null; signer.launch(Dispatchers.IO) { Shelf.signedIn(s) }; signed(g, s) } }
     if (searching && page == RECOMPS) TextSheet("Search", if (portView.only == null) ports else "", { searching = false }) { ports = it; portView.only = null; searching = false }
     else if (searching) TextSheet("Search", search, { searching = false }) { search = it; shown = null; searching = false }
     starting?.let { g -> StartSheet(activity, g, { starting = null }) { how, offline -> starting = null; reload(); GameActivity.open(activity, g, how = how, offline = offline) } }

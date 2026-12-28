@@ -441,8 +441,11 @@ fun StoreLines(activity: MainActivity, game: GameEntry, onClose: () -> Unit, set
     steam?.let { p -> Sheet(game.name, { steam = null }) { SteamLines(o.app, p) } }
     when (o.store) {
         StoreId.STEAM -> {
-            Pick("Start with", listOf(Option("Ask", ""), Option("SteamLite", "lite"), Option("Goldberg", "goldberg"), Option("Game .exe", "exe")), o.options["start"] ?: "") { set(o.options + ("start" to it)) }
-            if (o.options["start"].isNullOrEmpty() || o.options["start"] == "lite") OfflineLine(activity, game, on("offline", false)) { flip("offline", false) }
+            val rockstar = Rockstar.on(game)
+            if (rockstar) Pick("Start with", listOf(Option("Ask", "")) + Rockstar.ways.map { Option(it.second, it.first) }, Rockstar.way(o)) { set(o.options - "offline" + ("start" to it)) }
+            else Pick("Start with", listOf(Option("Ask", ""), Option("SteamLite", "lite"), Option("Goldberg", "goldberg"), Option("Game .exe", "exe")), o.options["start"] ?: "") { set(o.options + ("start" to it)) }
+            // Rockstar's sign-in needs a connection at every start.
+            if (!rockstar && (o.options["start"].isNullOrEmpty() || o.options["start"] == "lite")) OfflineLine(activity, game, on("offline", false)) { flip("offline", false) }
             Pick("Steam Input", listOf(Option("Automatic", ""), Option("On", "on"), Option("Off", "off")), o.options["input"] ?: "") { set(o.options + ("input" to it)) }
             Pick("Goldberg", listOf(Option("Regular", "regular"), Option("Experimental", "experimental"), Option("ColdClient", "coldclient")), o.options["goldberg"] ?: "regular") { set(o.options + ("goldberg" to it)) }
             Line("Achievements") { steam = SteamPlace("achievements") }
@@ -494,14 +497,16 @@ private fun OfflineLine(activity: MainActivity, game: GameEntry, on: Boolean, fl
 fun StartSheet(activity: MainActivity, game: GameEntry, onClose: () -> Unit, onStart: (String, Boolean) -> Unit) {
     var how by remember { mutableStateOf("lite") }
     var keep by remember { mutableStateOf(true) }
-    var offline by remember { mutableStateOf(game.origin?.options?.get("offline") == "on") }
+    val rockstar = remember { Rockstar.on(game) }
+    var offline by remember { mutableStateOf(!rockstar && game.origin?.options?.get("offline") == "on") }
     fun start() {
         if (keep) com.directgames.core.Library.change(game.id) { g -> g.copy(origin = g.origin?.copy(options = g.origin.options + ("start" to how) + ("offline" to if (offline) "on" else "off"))) }
         onStart(how, offline)
     }
     Sheet(game.name, onClose, bottom = { PillButton("Start", main = true) { start() } }) {
-        for ((id, name, note) in listOf(Triple("lite", "SteamLite", "Online"), Triple("goldberg", "Goldberg", "Offline"), Triple("exe", "Game .exe", "Without Steam"))) Line(name, if (id == "lite" && offline) "Offline" else note, chosen = how == id) { how = id }
-        if (how == "lite") OfflineLine(activity, game, offline) { offline = !offline }
+        if (rockstar) for ((id, name) in Rockstar.ways) Line(name, chosen = how == id) { how = id }
+        else for ((id, name, note) in listOf(Triple("lite", "SteamLite", "Online"), Triple("goldberg", "Goldberg", "Offline"), Triple("exe", "Game .exe", "Without Steam"))) Line(name, if (id == "lite" && offline) "Offline" else note, chosen = how == id) { how = id }
+        if (how == "lite" && !rockstar) OfflineLine(activity, game, offline) { offline = !offline }
         Line("Remember", onOff(keep)) { keep = !keep }
     }
 }

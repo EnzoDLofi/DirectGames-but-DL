@@ -21,6 +21,10 @@ object Rockstar {
     /** Told by what the game itself says to the launcher. For 64-bit games from Steam so far. */
     fun on(game: GameEntry): Boolean = game.app == null && game.exe.isNotEmpty() && game.origin?.store == StoreId.STEAM && known.getOrPut(game.exe) { File(game.exe).parentFile?.list().orEmpty().any { it.equals("title.rgl", true) } }
 
+    /** With Steam ("lite") or with Rockstar alone ("goldberg"); empty: not chosen yet. The game's own program without either is not one of them. */
+    fun way(o: Origin): String = o.options["start"].orEmpty().takeIf { it == "lite" || it == "goldberg" } ?: ""
+    val ways = listOf("lite" to "Steam", "goldberg" to "Rockstar only")
+
     private val store get() = Shelf.store(StoreId.ROCKSTAR)
     private fun prefix(game: GameEntry) = File(game.folder, "windows")
 
