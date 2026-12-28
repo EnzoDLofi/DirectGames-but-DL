@@ -24,6 +24,7 @@ jobs:
           mkdir -p out/lib && cp -L out/usr/local/lib/libxxhash.so.0 /usr/lib/ld-linux-aarch64.so.1 /usr/lib/libc.so.6 /usr/lib/libm.so.6 /usr/lib/libstdc++.so.6 /usr/lib/libgcc_s.so.1 /usr/lib/libdl.so.2 /usr/lib/libpthread.so.0 out/lib/
           P
           docker run --rm -e FEX_VERSION="$(cat tools/fex/patches/release)" -e FEX_THUNKS=0 -v "$PWD:/work" -w /work menci/archlinuxarm:base-devel bash pack.sh
+          sudo python3 own/native/fexlinux/fixlibc.py out/lib/ld-linux-aarch64.so.1 out/lib/libc.so.6
           mkdir keep && sudo cp -r out/lib out/usr/local/bin out/usr/local/share keep/ && sudo chown -R "$USER" keep && ls -lR keep | head -60
           tar -C keep -c . | zstd -12 -T0 -o fexlinux.tzst
       - uses: actions/upload-artifact@v4
