@@ -579,6 +579,11 @@ class CoreTest {
         file("Games/Old one/engine.dll")
         assertEquals("Games/Old one", top("Games/Old one/Program/old.exe"))
         assertEquals("Games/Old one", top("Games/Old one/Binaries/Win64/old.exe"))
+        // Civilization VI, American Truck Simulator, games for Epic and Game Pass: named for the store or with a line between.
+        for (p in listOf("Base/Binaries/Win64Steam", "Base/Binaries/Win64EOS")) assertEquals("Games/Civ/Base", top("Games/Civ/$p/CivilizationVI.exe"))
+        for (p in listOf("bin/win_x64", "bin/win_x86", "Binaries/WinGDK", "bin_x64", "Bin64_dx11", "Bin64_Steam", "x86_64", "BIN")) assertEquals("Games/Truck", top("Games/Truck/$p/amtrucks.exe"))
+        // Names of games that only begin like that.
+        for (n in listOf("Winter", "Binding of Isaac", "Windows 98", "X4", "Bindi", "Windbound")) assertEquals("Games/$n", top("Games/$n/game.exe"))
         file("Games/loose.dll")
         assertEquals("Games/Insane 2", top("Games/Insane 2/Insane2.exe"))
         assertEquals("Games/Two/Super 64", top("Games/Two/Super 64/Super.exe"))
@@ -1521,6 +1526,7 @@ class CoreTest {
         assertEquals("The screen did not answer", Runner.why(up + up + deaf, ea)); assertEquals("The screen did not answer", Runner.why(deaf, null))
         assertEquals("This game uses EA's anti-cheat, which does not work here", Runner.why(up + deaf + up, ea))
         assertTrue(Runner.why("import_dll Library foo.dll (which is needed by x)", ea).startsWith("The game needs foo.dll"))
+        assertEquals("The game needs steam_api.dll\nThe game's files are missing", Runner.why("import_dll Library steam_api.dll (which is needed by x)", null))
     }
 
     @Test fun `presets go to other apps and come from them`() {

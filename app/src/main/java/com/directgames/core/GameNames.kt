@@ -69,7 +69,10 @@ object GameNames {
 
     // ---- files
 
-    private val inner = setOf("bin", "bin32", "bin64", "binaries", "win32", "win64", "x86", "x64", "x86_64", "amd64", "retail", "shipping", "release", "system")
+    private val inner = setOf("retail", "shipping", "release", "system")
+    /** "Win64", "bin_x64", "Win64Steam", "WinGDK": what the programs are for, and the store, but never the game's name. */
+    private val built = Regex("(bin|binary|binaries|win|windows|x86|x64|amd64)([ _.-]?(x86|x64|86|32|64|amd64|gdk|dx1?[0-9]|vulkan|steam|epic|egs|eos|gog|store|retail|shipping|release|final))*")
+    private fun inside(name: String) = name.lowercase().let { it in inner || built.matches(it) }
     private val shelves = setOf("games", "game", "download", "downloads", "desktop", "documents", "common", "steamapps", "program files", "program files (x86)", "0", "emulated", "storage", "")
 
     /**
@@ -83,7 +86,7 @@ object GameNames {
         above.firstOrNull { d -> d.list().orEmpty().any { it.startsWith("goggame-") && it.endsWith(".info") } }?.let { return it }
         above.firstOrNull { it.parentFile?.name.equals("common", true) }?.let { return it }
         var d = own
-        repeat(3) { if (d != null && d!!.name.lowercase() in inner) d = d!!.parentFile }
+        repeat(3) { if (d != null && inside(d!!.name)) d = d!!.parentFile }
         if (exe.name.contains("-Shipping", true) && File(d?.parentFile, "Engine").isDirectory) d = d?.parentFile
         // Parts of a program right above: this is only one of the game's folders.
         val up = d?.parentFile
