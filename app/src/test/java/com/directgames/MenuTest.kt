@@ -218,7 +218,7 @@ class MenuTest {
         val game = library.add(File(app.filesDir, "opacity.exe"), "Opacity")
         var how by mutableStateOf(com.directgames.core.Handling.app)
         open { var version by remember { mutableIntStateOf(0) }; ControlLines(how, null, true, version, { version++ }, {}, {}, {}) {} }
-        fun choose(v: String) { rule.onNodeWithText("Button opacity").performScrollTo().performClick(); rule.waitForIdle(); rule.onNodeWithText(v).performScrollTo().performClick(); rule.waitForIdle() }
+        fun choose(v: String) { rule.onNodeWithText("Button opacity").performScrollTo().performClick(); rule.waitForIdle(); rule.onNode(hasTextExactly(v)).performScrollTo().performClick(); rule.waitForIdle() }
         fun line(v: String) = rule.onNode(hasText("Button opacity") and hasText(v)).assertExists("not $v")
         choose("70 %"); line("70 %"); assertEquals(70, org.json.JSONObject(com.directgames.core.Paths.settings.readText()).getInt("touchOpacity"))
         how = com.directgames.core.Handling.of(game); rule.waitForIdle(); line("70 %")
@@ -235,7 +235,7 @@ class MenuTest {
             if (typing) SizeSheet(size ?: "1280x720", { typing = false }) { size = it; typing = false }
             else Column(Modifier.width(390.dp).background(Color(0xF2121828)).padding(10.dp)) { SizePick(size, "1280x720", { typing = true }) { size = it } }
         } } }
-        fun tap(t: String) { rule.onNodeWithText(t).performScrollTo().performClick(); rule.waitForIdle() }
+        fun tap(t: String) { rule.onNodeWithText(t).performClick(); rule.waitForIdle() }
         tap("Picture size"); tap("Custom")
         rule.onNodeWithText("Width").performTextReplacement("1600"); rule.onNodeWithText("Height").performTextReplacement("72"); rule.waitForIdle()
         rule.onNodeWithText("Done").performClick(); rule.waitForIdle(); assertEquals("too low to be drawn", null, size)
@@ -245,7 +245,7 @@ class MenuTest {
         assertEquals("1600x720", size)
         rule.onNode(hasText("Picture size") and hasText("1600x720")).assertExists()
         if (picks.open == null) tap("Picture size")
-        tap("1920x1080"); assertEquals("1920x1080", size)
+        rule.onNodeWithText("1920x1080").performScrollTo().performClick(); rule.waitForIdle(); assertEquals("1920x1080", size)
     }
 
     @Test fun `the button below a list stays in sight and is reached by the controller`() {
