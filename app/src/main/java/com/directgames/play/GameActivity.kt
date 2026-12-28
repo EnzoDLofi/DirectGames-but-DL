@@ -53,7 +53,7 @@ class GameActivity : ComponentActivity() {
 
         /** Starts [game], or [program] in the game's Windows folder, or only its [desktop]. */
         fun open(context: Context, game: GameEntry, program: java.io.File? = null, desktop: Boolean = false, /** How a Steam game starts this time. */ how: String? = null, offline: Boolean = false) =
-            context.startActivity(Intent(context, GameActivity::class.java).putExtra("how", how).putExtra("offline", offline).putExtra("game", game.id).putExtra("program", program?.path).putExtra("desktop", desktop))
+            if (game.mac) MacActivity.open(context, game) else context.startActivity(Intent(context, GameActivity::class.java).putExtra("how", how).putExtra("offline", offline).putExtra("game", game.id).putExtra("program", program?.path).putExtra("desktop", desktop))
     }
 
     var game by mutableStateOf<GameEntry?>(null); private set

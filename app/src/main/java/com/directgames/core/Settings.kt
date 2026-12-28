@@ -9,12 +9,28 @@ import org.json.JSONObject
 object Settings {
     /** Counts the changes. Who shows a setting has read this, too, and is drawn again after one. */
     var changes by mutableIntStateOf(0); internal set
-    private val stored: JSONObject by lazy { runCatching { JSONObject(Paths.settings.readText()) }.getOrDefault(JSONObject()) }
+    @Volatile private var kept: JSONObject? = null
+    private var readAt = 0L
+    private val stored: JSONObject get() = kept ?: fresh()
     private val data: JSONObject get() { changes; return stored }
 
-    private fun set(key: String, value: Any?) {
-        if (value == null) stored.remove(key) else stored.put(key, value)
-        Paths.settings.writeText(stored.toString())
+    /** A Mac game has a process of its own, and in its menu settings are changed as well: what counts is the file. */
+    @Synchronized private fun fresh(): JSONObject {
+        val now = Paths.settings.lastModified()
+        kept?.takeIf { now == readAt }?.let { return it }
+        val o = runCatching { JSONObject(Paths.settings.readText()) }.getOrNull() ?: kept ?: JSONObject()
+        kept = o; readAt = now
+        return o
+    }
+
+    /** When the app comes back to the front. */
+    fun reload() { val was = kept; if (was != null && fresh() !== was) changes++ }
+
+    @Synchronized private fun set(key: String, value: Any?) {
+        val o = fresh()
+        if (value == null) o.remove(key) else o.put(key, value)
+        Paths.settings.writeText(o.toString())
+        readAt = Paths.settings.lastModified()
         changes++
     }
 
@@ -84,6 +100,9 @@ object Settings {
         set(v) = set("hudHidden", v.joinToString(" ").ifEmpty { null })
 
     /** Strength of vibration in percent. */
+    var padAsKeys: String
+        get() = data.optString("padAsKeys").ifEmpty { "auto" }
+        set(v) = set("padAsKeys", v)
     var vibration: Int
         get() = data.optInt("vibration", 100)
         set(v) = set("vibration", v)

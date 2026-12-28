@@ -173,6 +173,7 @@ fun Home(activity: MainActivity) {
             g.app != null && PortSaves.of(g.app) != null -> PortPlay.start(g.name, g.app)
             g.app != null -> if (!AndroidGames.open(activity, g)) Toast.makeText(activity, "${g.name} is no longer installed", Toast.LENGTH_LONG).show()
             g.exe.isEmpty() -> install(g)
+            g.mac -> GameActivity.open(activity, g)
             asks(g) != null -> asks(g)!!.let { s -> if (s in Shelf.accounts && Shelf.problems[s] == null) GameActivity.open(activity, g) else waiting = g }
             g.origin?.store == StoreId.STEAM && g.origin.options["start"].isNullOrEmpty() -> starting = g
             else -> GameActivity.open(activity, g)

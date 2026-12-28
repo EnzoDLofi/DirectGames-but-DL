@@ -157,7 +157,7 @@ object Artwork {
     private fun icon(game: GameEntry, exe: File) {
         if (game.icon.isFile) return
         Paths.covers.mkdirs()
-        val data = ExeInfo.read(exe)?.icon ?: return
+        val data = (if (game.mac) Mac.icon(exe) else ExeInfo.read(exe)?.icon) ?: return
         BitmapFactory.decodeByteArray(data, 0, data.size)?.let { b -> game.icon.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
     }
 

@@ -66,6 +66,8 @@ data class GameEntry(
     /** The cores it uses (core/Cores.kt), and whether Windows sees no others; null = the general choice. */
     val cores: String? = null,
     val coresSeen: Boolean? = null,
+    /** Made for a Mac: [exe] is the program inside its .app (core/Mac.kt). */
+    val mac: Boolean = false,
 ) {
     val folder get() = File(Paths.games, id)
     val cover get() = File(Paths.covers, "$id.jpg")
@@ -114,7 +116,7 @@ object Library {
         val parts = o.optJSONObject("parts") ?: JSONObject()
         val exe = File(o.getString("exe"))
         // Versions before 0.4 could read a name wrongly.
-        val name = o.getString("name").let { n -> if (o.has("app")) n else if (n.any { it < ' ' } || n.endsWith("ProductVersion") || GameNames.isEngine(n)) GameNames.folder(exe)?.name?.let(GameNames::tidy) ?: exe.nameWithoutExtension else n }
+        val name = o.getString("name").let { n -> if (o.has("app") || o.optBoolean("mac")) n else if (n.any { it < ' ' } || n.endsWith("ProductVersion") || GameNames.isEngine(n)) GameNames.folder(exe)?.name?.let(GameNames::tidy) ?: exe.nameWithoutExtension else n }
         return GameEntry(
             o.getString("id"), name, o.getString("exe"), o.optString("arguments"), o.optLong("played"),
             o.optString("size").ifEmpty { null }, if (o.has("limit")) o.getInt("limit") else null,
@@ -136,6 +138,7 @@ object Library {
             directX = o.optJSONObject("directX")?.let { p -> DirectX.entries.mapNotNull { d -> p.optString(d.name).ifEmpty { null }?.let { d to it } }.toMap() } ?: emptyMap(),
             cores = o.optString("cores").ifEmpty { null }, coresSeen = if (o.has("coresSeen")) o.getBoolean("coresSeen") else null,
             mali = o.optJSONObject("mali")?.let { p -> Mali.entries.filter { p.has(it.name) }.associateWith { p.optString(it.name) } } ?: emptyMap(),
+            mac = o.optBoolean("mac"),
             card = listOfNotNull(o.takeIf { it.has("card") }?.optString("card"), o.optJSONObject("mali")?.takeIf { it.has("CARD") }?.optString("CARD")).firstOrNull(),
         )
     }
@@ -150,7 +153,7 @@ object Library {
                 .apply { if (g.vsync != 0) put("vsync", g.vsync); if (g.shape != 0) put("shape", g.shape); if (g.graph) put("graph", true); g.layout?.let { put("layout", it) }; g.hudPlace?.let { (x, y) -> put("hudX", x.toDouble()); put("hudY", y.toDouble()) } }
                 .apply { if (g.look != Look()) put("look", g.look.toJson()); g.lookDriver?.let { put("lookDriver", it) }; if (g.hz != 0) put("hz", g.hz); g.plainLimit?.let { put("plainLimit", it) }; g.app?.let { put("app", it) }; g.origin?.let { put("origin", it.toJson()) } }
                 .apply { if (g.presets.isNotEmpty()) put("presets", JSONObject().apply { g.presets.forEach { (e, id) -> put(e.name, id) } }); g.boxed?.let { put("boxed", it) }; if (g.controls.isNotEmpty()) put("controls", JSONObject(g.controls)); if (g.directX.isNotEmpty()) put("directX", JSONObject().apply { g.directX.forEach { (d, v) -> put(d.name, v) } }); if (g.mali.isNotEmpty()) put("mali", JSONObject().apply { g.mali.forEach { (m, v) -> put(m.name, v) } }) }
-                .apply { g.cores?.let { put("cores", it) }; g.coresSeen?.let { put("coresSeen", it) }; g.card?.let { put("card", it) } }
+                .apply { g.cores?.let { put("cores", it) }; g.coresSeen?.let { put("coresSeen", it) }; g.card?.let { put("card", it) }; if (g.mac) put("mac", true) }
                 .put("artDate", g.artDate).put("ownArt", g.ownArt.joinToString(" ") { it.name })
                 .put("parts", JSONObject().apply { g.parts.forEach { (t, n) -> put(t.name, n) } })
         )
@@ -165,9 +168,9 @@ object Library {
     /** Changes one entry as it is now on disk, so that two changes at once do not undo each other. */
     @Synchronized fun change(id: String, how: (GameEntry) -> GameEntry): GameEntry? = load().firstOrNull { it.id == id }?.let(how)?.also { put(it) }
 
-    @Synchronized fun add(exe: File, name: String): GameEntry {
+    @Synchronized fun add(exe: File, name: String, mac: Boolean = false): GameEntry {
         load().firstOrNull { it.exe == exe.path }?.let { return it }
-        val g = GameEntry("g" + System.currentTimeMillis().toString(36) + (exe.path.hashCode() and 0xffff).toString(36), name, exe.path)
+        val g = GameEntry("g" + System.currentTimeMillis().toString(36) + (exe.path.hashCode() and 0xffff).toString(36), name, exe.path, mac = mac)
         put(g)
         return g
     }
@@ -218,18 +221,21 @@ object Library {
 
 /** Finds the games in a folder the user picks. */
 object GameFinder {
-    data class Found(val name: String, val exe: File)
+    data class Found(val name: String, val exe: File, val mac: Boolean = false)
 
     private val helpers = Regex("""(unins|setup|install|redist|vcredist|vc_redist|dxsetup|directx|dotnet|crash|report|update|patch|config|settings|server|editor|tool|helper|benchmark_|cef|webview|easyanticheat|battleye|be?service|activation|register|unitycrash|uploader|physx|oalinst|7z|python|ffmpeg)""", RegexOption.IGNORE_CASE)
 
     fun isHelper(name: String) = helpers.containsMatchIn(name)
 
     /** One game per folder directly inside [root]; [root] itself counts when it holds a game. */
-    fun find(root: File): List<Found> {
+    fun find(root: File): List<Found> = (windows(root) + if (Mac.supported) Mac.find(root).filter { Mac.problem(it) == null }.map { Found(it.name, it.executable!!, true) } else emptyList()).distinctBy { it.exe.path }
+
+    private fun windows(root: File): List<Found> {
+        if (Mac.isApp(root)) return emptyList()
         val here = root.listFiles().orEmpty()
         val direct = here.filter { it.isFile && it.extension.equals("exe", true) && !isHelper(it.name) }
         if (direct.isNotEmpty()) return listOfNotNull(best(root, direct)?.let { Found(title(root, it), it) })
-        return here.filter { it.isDirectory && !it.name.startsWith(".") }.sortedBy { it.name.lowercase() }
+        return here.filter { it.isDirectory && !it.name.startsWith(".") && !Mac.isApp(it) }.sortedBy { it.name.lowercase() }
             .mapNotNull { dir -> best(dir, programs(dir, 4))?.let { Found(title(dir, it), it) } }
     }
 
@@ -247,7 +253,7 @@ object GameFinder {
         val out = ArrayList<File>()
         fun walk(d: File, left: Int) {
             for (f in d.listFiles().orEmpty()) {
-                if (f.isDirectory) { if (left > 0 && !isHelper(f.name) && f.name != "Engine") walk(f, left - 1) }
+                if (f.isDirectory) { if (left > 0 && !isHelper(f.name) && f.name != "Engine" && !Mac.isApp(f)) walk(f, left - 1) }
                 else if (f.extension.equals("exe", true) && !isHelper(f.name)) out += f
                 if (out.size > 200) return
             }

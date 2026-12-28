@@ -36,7 +36,7 @@ object Keys {
     fun send(e: KeyEvent): Boolean {
         val s = scan(e.keyCode)
         if (s == 0) return false
-        Screen.key(s and 0xff, (if (s and 0x100 != 0) Screen.KEY_EXTENDED else 0) or (if (e.action == KeyEvent.ACTION_UP) Screen.KEY_UP else 0))
+        Inputs.key(s and 0xff, (if (s and 0x100 != 0) Screen.KEY_EXTENDED else 0) or (if (e.action == KeyEvent.ACTION_UP) Screen.KEY_UP else 0))
         return true
     }
 }

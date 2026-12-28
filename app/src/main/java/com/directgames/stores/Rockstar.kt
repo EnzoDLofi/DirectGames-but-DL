@@ -19,7 +19,7 @@ object Rockstar {
     private val known = ConcurrentHashMap<String, Boolean>()
 
     /** Told by what the game itself says to the launcher. For 64-bit games from Steam so far. */
-    fun on(game: GameEntry): Boolean = game.app == null && game.exe.isNotEmpty() && game.origin?.store == StoreId.STEAM && known.getOrPut(game.exe) { File(game.exe).parentFile?.list().orEmpty().any { it.equals("title.rgl", true) } }
+    fun on(game: GameEntry): Boolean = game.app == null && !game.mac && game.exe.isNotEmpty() && game.origin?.store == StoreId.STEAM && known.getOrPut(game.exe) { File(game.exe).parentFile?.list().orEmpty().any { it.equals("title.rgl", true) } }
 
     private val store get() = Shelf.store(StoreId.ROCKSTAR)
     private fun prefix(game: GameEntry) = File(game.folder, "windows")

@@ -14,3 +14,9 @@
 # WebRTC's part in C looks them up by name.
 -keep class org.webrtc.** { *; }
 -dontwarn org.webrtc.**
+# Machlator's library finds them by name.
+-keep class com.K1rAQu.Machlator.MachlatorJni { *; }
+-keep class com.K1rAQu.Machlator.HostNet { *; }
+-keep class com.K1rAQu.Machlator.HostNet$* { *; }
+-keep class com.K1rAQu.Machlator.HostTls { *; }
+-keep class com.K1rAQu.Machlator.HostTls$* { *; }

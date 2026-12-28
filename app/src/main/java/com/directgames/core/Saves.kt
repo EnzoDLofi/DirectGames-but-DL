@@ -56,6 +56,15 @@ object Saves {
         return out
     }
 
+    /** Everything of [game]: its Windows or its Mac, and the user's folder. */
+    private fun files(game: GameEntry): Map<String, File> = if (!game.mac) files(windows(game), extra(game)) else mac(Mac.home(game)) + files(File(game.folder, "none"), extra(game))
+    private fun mac(home: File): Map<String, File> {
+        val out = sortedMapOf<String, File>()
+        fun walk(d: File) { for (f in d.listFiles().orEmpty()) { val name = f.relativeTo(home).path; if (Files.isSymbolicLink(f.toPath()) || !Mac.saved(name)) continue; if (f.isDirectory) walk(f) else out["mac/$name"] = f } }
+        walk(home)
+        return out
+    }
+
     private fun windows(game: GameEntry) = File(game.folder, "windows/drive_c")
     private fun extra(game: GameEntry) = game.saveFolder?.let { File(it) }
 
@@ -63,7 +72,7 @@ object Saves {
 
     /** Makes a backup. Returns null when there is nothing to keep or nothing changed since the last one. */
     fun backUp(game: GameEntry, automatic: Boolean): Backup? {
-        val files = files(windows(game), extra(game))
+        val files = files(game)
         val mark = signature(files)
         val last = list(game)
         if (files.isEmpty()) return null
@@ -105,7 +114,7 @@ object Saves {
 
     /** Before [game]'s Windows goes: its saves stay as a backup, and [giveBack] knows which. Throws when they cannot be kept. */
     @Synchronized fun keep(game: GameEntry) {
-        val files = files(windows(game), extra(game))
+        val files = files(game)
         if (files.isEmpty()) return
         backUp(game, automatic = true)
         val mark = signature(files)
@@ -122,7 +131,7 @@ object Saves {
         val o = keptOnes().firstOrNull { same(it, game) } ?: return
         val zip = File(o.optString("file"))
         val own = o.optString("saveFolder").ifEmpty { null }?.let { File(it) }?.takeIf { it.parentFile?.isDirectory == true }
-        runCatching { if (zip.isFile) { restore(zip, windows(game), extra(game) ?: own, clear = false); if (own != null && game.saveFolder == null) Library.change(game.id) { it.copy(saveFolder = own.path) } } }.onFailure { android.util.Log.w("DirectGames", "saves", it) }
+        runCatching { if (zip.isFile) { restore(zip, windows(game), extra(game) ?: own, clear = false, home = Mac.home(game).takeIf { game.mac }); if (own != null && game.saveFolder == null) Library.change(game.id) { it.copy(saveFolder = own.path) } } }.onFailure { android.util.Log.w("DirectGames", "saves", it) }
         forget(game)
     }
 
@@ -175,22 +184,22 @@ object Saves {
     /** Puts a backup back. What is there now is backed up first, so this can be undone. */
     fun restore(game: GameEntry, backup: File) {
         // A game that has never been started gets its Windows now.
-        if (!File(game.folder, "windows/system.reg").isFile) Runner.makeWindows(game)
+        if (!game.mac && !File(game.folder, "windows/system.reg").isFile) Runner.makeWindows(game)
         backUp(game, automatic = false)
-        restore(backup, windows(game), extra(game))
+        restore(backup, windows(game), extra(game), home = Mac.home(game).takeIf { game.mac })
     }
 
     /** Without [clear] it is laid over what is there. */
-    fun restore(backup: File, windows: File, extra: File?, clear: Boolean = true) {
+    fun restore(backup: File, windows: File, extra: File?, clear: Boolean = true, home: File? = null) {
         ZipFile(backup).use { z ->
             // Everything is checked before anything is touched.
             val plan = z.entries().asSequence().filter { !it.isDirectory }.map { e ->
-                val base = when { e.name.startsWith("windows/users/") || e.name.startsWith("windows/ProgramData/") -> windows; e.name.startsWith("game/") -> extra; else -> throw Archive.Bad("Not a DirectGames backup") }
+                val base = when { e.name.startsWith("windows/users/") || e.name.startsWith("windows/ProgramData/") -> windows; e.name.startsWith("mac/") -> home; e.name.startsWith("game/") -> extra; else -> throw Archive.Bad("Not a DirectGames backup") }
                 e to base?.let { Archive.place(it, e.name.substringAfter('/')) }
             }.toList()
             if (plan.isEmpty()) throw Archive.Bad("The backup is empty")
             // Only inside the game's own Windows. In a folder of the user nothing is ever deleted.
-            if (clear && z.comment != FOREIGN) files(windows, null).values.forEach { it.delete() }
+            if (clear && z.comment != FOREIGN) (if (home != null) mac(home) else files(windows, null)).values.forEach { it.delete() }
             for ((e, f) in plan) {
                 if (f == null) continue
                 f.parentFile?.mkdirs()
@@ -205,7 +214,7 @@ object Saves {
         val to = File(folder(game).apply { mkdirs() }, from.nameWithoutExtension.removeSuffix(AUTO) + ".zip")
         ZipFile(from).use { z ->
             val all = z.entries().asSequence().filter { !it.isDirectory }.toList()
-            if (all.none { it.name.startsWith("windows/") || it.name.startsWith("game/") }) {
+            if (all.none { it.name.startsWith("windows/") || it.name.startsWith("mac/") || it.name.startsWith("game/") }) {
                 val user = user(windows(game))
                 val plan = all.mapNotNull { e -> place(e.name, user)?.let { it to e } }.distinctBy { it.first }
                 if (plan.isEmpty()) throw Archive.Bad("No saves were found in this file")

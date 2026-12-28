@@ -438,6 +438,7 @@ private fun Facts(g: Games, middle: Boolean) {
     FlowRow(horizontalArrangement = if (middle) Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally) else Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp), maxLines = 2) {
         x.origin?.store?.let { fact(it.short, it.picture) }
         if (x.app != null) fact("Android", plain = true)
+        if (x.mac) fact("Mac", plain = true)
         if (x.id in g.clouds) fact("Cloud", R.drawable.cloud)
         if (!x.here) when (remember(x.id) { Shelf.find(x)?.access }) { "owned" -> fact("Owned"); "gamepass" -> fact("Game Pass") }
         if (x.exe.isNotEmpty()) fact(if (x.onCard) "SD card" else "Internal storage")

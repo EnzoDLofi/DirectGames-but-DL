@@ -28,10 +28,10 @@ class GameView(context: Context) : SurfaceView(context) {
     }
 
     private fun press(scan: Int, shift: Boolean) {
-        if (shift) Screen.key(0x2a, 0)
-        Screen.key(scan, 0)
+        if (shift) Inputs.key(0x2a, 0)
+        Inputs.key(scan, 0)
         // Games look at the keyboard once per frame: too short a press would be missed.
-        postDelayed({ Screen.key(scan, Screen.KEY_UP); if (shift) Screen.key(0x2a, Screen.KEY_UP) }, 30)
+        postDelayed({ Inputs.key(scan, Screen.KEY_UP); if (shift) Inputs.key(0x2a, Screen.KEY_UP) }, 30)
     }
 
     private fun type(c: Char) {
@@ -46,6 +46,6 @@ class GameView(context: Context) : SurfaceView(context) {
             ',' -> KeyEvent.KEYCODE_COMMA
             else -> 0
         }
-        if (key != 0) press(Keys.scan(key), c != lower) else Screen.text(c.code)
+        if (key != 0) press(Keys.scan(key), c != lower) else Inputs.text(c.code)
     }
 }

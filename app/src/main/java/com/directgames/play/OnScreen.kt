@@ -57,14 +57,14 @@ class OnScreen(context: Context, private val send: (PadState) -> Unit, private v
     }
 
     private fun tell(k: Int, on: Boolean) {
-        fun mouse(down: Int, up: Int) = Screen.pointer(if (on) down else up, 0f, 0f, 0)
+        fun mouse(down: Int, up: Int) = Inputs.pointer(if (on) down else up, 0f, 0f, 0)
         when (k) {
             Act.LEFT -> mouse(Screen.LEFT_DOWN, Screen.LEFT_UP)
             Act.RIGHT -> mouse(Screen.RIGHT_DOWN, Screen.RIGHT_UP)
             Act.MIDDLE -> mouse(Screen.MIDDLE_DOWN, Screen.MIDDLE_UP)
-            Act.WHEEL_UP, Act.WHEEL_DOWN -> if (on) Screen.pointer(Screen.WHEEL, 0f, 0f, if (k == Act.WHEEL_UP) 120 else -120)
+            Act.WHEEL_UP, Act.WHEEL_DOWN -> if (on) Inputs.pointer(Screen.WHEEL, 0f, 0f, if (k == Act.WHEEL_UP) 120 else -120)
             Act.TYPE -> if (on) type()
-            else -> Screen.key(k and 0xff, (if (k and 0x100 != 0) Screen.KEY_EXTENDED else 0) or if (on) 0 else Screen.KEY_UP)
+            else -> Inputs.key(k and 0xff, (if (k and 0x100 != 0) Screen.KEY_EXTENDED else 0) or if (on) 0 else Screen.KEY_UP)
         }
     }
 
@@ -84,7 +84,7 @@ class OnScreen(context: Context, private val send: (PadState) -> Unit, private v
         restX += dx * dp * Handling.now.pointerSpeed / 100f; restY += dy * dp * Handling.now.pointerSpeed / 100f
         val x = restX.toInt(); val y = restY.toInt()
         restX -= x; restY -= y
-        if (x != 0 || y != 0) Screen.pointer(Screen.MOVE, x.toFloat(), y.toFloat(), 0)
+        if (x != 0 || y != 0) Inputs.pointer(Screen.MOVE, x.toFloat(), y.toFloat(), 0)
     }
 
     // ---- changing them
