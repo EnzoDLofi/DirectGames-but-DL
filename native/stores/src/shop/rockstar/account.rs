@@ -60,7 +60,7 @@ pub struct Account { vault: Arc<dyn Vault>, services: String, gateway: String, f
 #[derive(Debug, Clone, PartialEq)]
 pub struct Ticket { pub ticket: String, pub user: String, pub name: String, pub mail: String, pub game: String }
 
-fn millis() -> u64 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64) }
+pub fn millis() -> u64 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64) }
 
 fn part(url: &str, name: &str) -> Option<String> {
     let q = url.split_once('?')?.1.split('#').next()?;
@@ -73,8 +73,8 @@ fn part(url: &str, name: &str) -> Option<String> {
 }
 
 /// Below `n`, the first of that name, however deep.
-fn first<'a>(n: &'a Node, name: &str) -> Option<&'a Node> { let mut all = vec![]; n.all(name, &mut all); all.first().copied() }
-fn word(n: &Node, name: &str) -> String { first(n, name).map_or(String::new(), |n| n.text.trim().into()) }
+pub fn first<'a>(n: &'a Node, name: &str) -> Option<&'a Node> { let mut all = vec![]; n.all(name, &mut all); all.first().copied() }
+pub fn word(n: &Node, name: &str) -> String { first(n, name).map_or(String::new(), |n| n.text.trim().into()) }
 
 fn write(n: &Node, out: &mut String) {
     let secret = |name: &str| ["scauthtoken", "accesstoken", "refreshtoken", "rememberedmachinetoken", "loginguid", "password"].contains(&name.to_ascii_lowercase().as_str());

@@ -2,7 +2,15 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
-## 2026-12-27 7:50 PM EST — Rockstar, step 1: signing in (feat/rockstar, in work)
+## 2026-12-27 8:15 PM EST — Rockstar, step 2: starting a game (feat/rockstar, not tried yet)
+
+- 8:04 PM: the owner signed in on the Odin, works. GTA V Legacy (Steam, 120 GB) is loading to the SD card.
+- native/rockstar: DroidDeck's stand-in for the launcher, taken over with two changes (where it logs, ten minutes instead of two for the hand-over). It starts the game and answers on the pipes.
+- Engine: title.rgl is read (the real one, too), the Social Club comes out of the launcher's newest build (GTA V from Steam brings none), one copy for all games, linked into each Windows; hand-over in launch.json (0600, deleted when read and after the game); registry; rockstar.log without anything of the user.
+- With SteamLite Steam's client starts the stand-in in PlayGTAV.exe's place: that one checks signatures.
+- Open: whether a copy from Steam takes this. If the account does not have the game at Rockstar, Steam has to be linked first (GameNative does it in the sign-in page with a Steam ticket).
+
+## 2026-12-27 7:45 PM EST — Rockstar, step 1: signing in (feat/rockstar, in work)
 
 Owner's go 7:35 PM: sign-in and one game he owns first (GTA V, from Steam), the rest only when that runs.
 

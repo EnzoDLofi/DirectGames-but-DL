@@ -93,3 +93,75 @@ fn the_game_gets_nothing_that_opens_the_account() {
     let n = super::super::ea::xml::read(&g).unwrap();
     assert_eq!((n.of("Ticket"), n.of("SessionKey"), n.child("RockstarAccount").unwrap().of("RockstarId"), n.child("Services").unwrap().of("S")), ("T1", "k", "4242", "x & y"));
 }
+
+fn title(name: &str) -> (std::path::PathBuf, std::path::PathBuf) {
+    let d = folder(name);
+    let g = d.join("Grand Theft Auto V");
+    std::fs::create_dir_all(g.join("Redistributables")).unwrap();
+    for f in ["GTA5.exe", "PlayGTAV.exe"] { std::fs::write(g.join(f), "MZ").unwrap(); }
+    std::fs::write(g.join("title.rgl"), game::seal(&json!({ "titleId": "gta5", "rosTitleId": 11, "principalFileName": "gta5.exe", "installFolderRegKey": "Rockstar Games\\Grand Theft Auto V" }))).unwrap();
+    (d, g)
+}
+
+#[test]
+fn a_game_says_who_it_is() {
+    let (d, g) = title("rs-title");
+    let t = game::look(&g, &g.join("PlayGTAV.exe")).unwrap();
+    assert_eq!((t.id.as_str(), t.number, t.exe.clone()), ("gta5", 11, g.join("GTA5.exe")));
+    assert_eq!(game::look(&d, &d.join("other.exe")), None);
+    std::fs::write(g.join("title.rgl"), b"RGLMxxxx").unwrap();
+    assert_eq!(game::look(&g, &g.join("GTA5.exe")), None);
+}
+
+/// The one of GTA V from Steam: RGL=file cargo test --lib rockstar -- --ignored
+#[test] #[ignore]
+fn the_real_one() {
+    let (_, g) = title("rs-real");
+    std::fs::copy(std::env::var("RGL").unwrap(), g.join("title.rgl")).unwrap();
+    println!("{:?}", game::look(&g, &g.join("PlayGTAV.exe")).unwrap());
+}
+
+#[test]
+fn the_social_clubs_installer_is_found_and_fetched() {
+    use sha2::{Digest, Sha256};
+    let sum = |b: &[u8]| Sha256::digest(b).iter().map(|b| format!("{b:02x}")).collect::<String>();
+    let n = |t: &str| super::super::ea::xml::read(t).unwrap();
+    let apps = n("<R><Apps><App Id=\"1\" Name=\"launcher\"><Branches><Branch BuildId=\"0\" IsDefault=\"true\"><AccessToken>no</AccessToken></Branch><Branch BuildId=\"5\"><AccessToken>door</AccessToken></Branch></Branches></App><App Name=\"gta5\"/></Apps></R>");
+    assert_eq!((build::branch(&apps, "launcher").as_deref(), build::branch(&apps, "gta5"), build::branch(&apps, "x")), (Some("door"), None, None));
+    let file = |path: &str, at: u64| format!("<FileDetails FileEntryId=\"9\" FileSize=\"6\"><RelativePath>{path}</RelativePath><SHA256Hash>AB</SHA256Hash><FileChunks><Chunk FileChunkId=\"b\" SHA256Hash=\"{}\" StartByteOffset=\"{at}\" Size=\"3\"/><Chunk FileChunkId=\"a\" SHA256Hash=\"{}\" StartByteOffset=\"0\" Size=\"3\"/></FileChunks></FileDetails>", sum(b"def"), sum(b"abc"));
+    let s = build::setup(&n(&format!("<R><Result>{}{}</Result></R>", file("Launcher.exe", 3), file("Redistributables\\SocialClub\\Social-Club-Setup.exe", 3)))).unwrap();
+    assert_eq!((s.entry.as_str(), s.bytes, s.pieces[0].id.as_str(), s.pieces[1].at, s.sum.as_str()), ("9", 6, "a", 3, "ab"));
+    // A hole, and a build without it.
+    assert_eq!(build::setup(&n(&format!("<R>{}</R>", file("Social-Club-Setup.exe", 4)))), None);
+    assert_eq!(build::setup(&n(&format!("<R>{}</R>", file("Launcher.exe", 3)))), None);
+}
+
+#[test]
+fn a_start_is_handed_over() {
+    let (s, _, _) = shop("rs-start", json!({ "token": "sc", "machine": "m" }));
+    let (d, g) = title("rs-begin");
+    let social = d.join("parts/rockstar/social");
+    std::fs::create_dir_all(social.join("locales")).unwrap();
+    for f in build::NEEDED.iter().copied().chain(["locales/en.pak"]) { std::fs::write(social.join(f), "x").unwrap(); }
+    let (prefix, spec, log) = (d.join("prefix"), d.join("271590.spec"), d.join("rockstar.log"));
+    std::fs::create_dir_all(&prefix).unwrap();
+    std::fs::write(&spec, "C:\\Program Files (x86)\\Steam\\steamapps\\common\\GTAV\\PlayGTAV.exe\n271590\n").unwrap();
+    let a = json!({ "root": g, "exe": g.join("PlayGTAV.exe"), "prefix": prefix, "parts": d.join("parts"), "spec": spec, "log": log, "arguments": ["-nobattleye"] });
+    let r = s.more("begin", &a, &Quiet::default()).unwrap();
+    let program = "C:\\Program Files\\Rockstar Games\\Launcher\\Launcher.exe";
+    assert_eq!(r["program"], program);
+    assert_eq!(std::fs::read_to_string(&spec).unwrap(), format!("{program}\n271590\n"));
+    let at = prefix.join("drive_c/Program Files/Rockstar Games");
+    assert_eq!(std::fs::read_link(at.join("Social Club/locales/en.pak")).unwrap(), social.join("locales/en.pak"));
+    let h: Value = serde_json::from_str(&std::fs::read_to_string(at.join("Launcher/launch.json")).unwrap()).unwrap();
+    assert_eq!((h["session"]["accountId"].as_str(), h["session"]["titleId"].as_str(), h["args"][0].as_str()), (Some("4242"), Some("gta5"), Some("-nobattleye")));
+    assert!(h["exe"].as_str().unwrap().starts_with("Z:\\") && h["exe"].as_str().unwrap().ends_with("\\Grand Theft Auto V\\GTA5.exe"));
+    assert_eq!(std::os::unix::fs::PermissionsExt::mode(&std::fs::metadata(at.join("Launcher/launch.json")).unwrap().permissions()) & 0o777, 0o600);
+    let list = r["registry"].as_array().unwrap();
+    assert!(list.contains(&json!(["system", "Software\\Wow6432Node\\Rockstar Games\\Launcher", "InstallFolder", "\"C:\\\\Program Files\\\\Rockstar Games\\\\Launcher\""])) && list.len() == 8);
+    // The log is passed on to others when something goes wrong.
+    let t = std::fs::read_to_string(&log).unwrap();
+    assert!(t.contains("the account has: gta5") && !t.contains("a@b.c") && !t.contains("ann_1") && !t.contains("4242") && !t.contains("T2"), "{t}");
+    s.more("ended", &json!({ "prefix": prefix }), &Quiet::default()).unwrap();
+    assert!(!at.join("Launcher/launch.json").exists());
+}

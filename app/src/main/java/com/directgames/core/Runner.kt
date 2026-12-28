@@ -359,7 +359,9 @@ class Runner private constructor(private val process: Process, private val env: 
                 env["DXVK_LOG_PATH"] = WindowsFolder.path(d)
             }
             val ubisoft = com.directgames.stores.Ubisoft.on(game) && program == null && !desktop
+            val rockstar = if (com.directgames.stores.Rockstar.on(game) && program == null && !desktop) com.directgames.stores.Rockstar.start(context, game, store?.exe ?: exe, store?.instead != null, arguments, record.dir?.let { File(it, "rockstar.log") }, say) else null
             val what = when {
+                rockstar != null -> rockstar
                 ubisoft -> com.directgames.stores.Ubisoft.start(context, game, store?.exe ?: exe, store?.dir ?: exe.parentFile!!, arguments, prefix, record.dir?.let { File(it, "ubisoft.log") }, say)
                 store?.instead != null -> store.instead
                 exe.extension.lowercase() in setOf("msi", "bat", "cmd") -> command(exe, Drives.path(exe, drives))

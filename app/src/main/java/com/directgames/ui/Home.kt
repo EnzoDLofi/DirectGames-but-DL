@@ -38,6 +38,7 @@ import com.directgames.play.GameActivity
 import com.directgames.stores.Downloads
 import com.directgames.stores.Ea
 import com.directgames.stores.Owned
+import com.directgames.stores.Rockstar
 import com.directgames.stores.Shelf
 import com.directgames.stores.StoreId
 import com.directgames.stores.Ubisoft
@@ -165,7 +166,7 @@ fun Home(activity: MainActivity) {
     fun install(g: GameEntry) = if (Downloads.items.any { it.id == g.id }) loading = true else files { installing = Shelf.find(g) }
     fun stream(g: GameEntry) { Shelf.find(g)?.cloud?.let { com.directgames.play.StreamActivity.open(activity, g, it) } }
 
-    fun asks(g: GameEntry) = if (Ea.on(g)) StoreId.EA else if (Ubisoft.on(g)) StoreId.UBISOFT else null
+    fun asks(g: GameEntry) = if (Ea.on(g)) StoreId.EA else if (Ubisoft.on(g)) StoreId.UBISOFT else if (Rockstar.on(g)) StoreId.ROCKSTAR else null
     fun play(g: GameEntry) {
         when {
             g.main == "Stream" -> stream(g)

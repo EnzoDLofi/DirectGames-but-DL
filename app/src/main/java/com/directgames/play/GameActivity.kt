@@ -34,6 +34,7 @@ import com.directgames.stores.Launch
 import com.directgames.stores.Shelf
 import com.directgames.stores.Start
 import com.directgames.stores.Ea
+import com.directgames.stores.Rockstar
 import com.directgames.stores.StoreId
 import com.directgames.stores.Ubisoft
 import com.directgames.ui.GameOverlay
@@ -269,6 +270,7 @@ class GameActivity : ComponentActivity() {
             if (entry.origin?.store == StoreId.GOG) runCatching { Shelf.store(StoreId.GOG).ask("ended") }
             if (Ea.on(entry)) Ea.ended()
             if (Ubisoft.on(entry)) Ubisoft.ended()
+            if (Rockstar.on(entry)) Rockstar.ended(entry)
             trace?.end(android.os.SystemClock.elapsedRealtime())
             writer.shutdown()
             runCatching { writer.awaitTermination(2, java.util.concurrent.TimeUnit.SECONDS) }
@@ -292,6 +294,7 @@ class GameActivity : ComponentActivity() {
             android.util.Log.e("DirectGames", "start", e)
             if (Ea.on(entry)) Ea.ended()
             if (Ubisoft.on(entry)) Ubisoft.ended()
+            if (Rockstar.on(entry)) Rockstar.ended(entry)
             if (entry.origin != null && entry.origin.store in setOf(StoreId.STEAM, StoreId.XBOX, StoreId.GOG)) runCatching { Shelf.store(entry.origin.store).ask("ended", Launch.args(entry)) }
             if (runner == null && !ending) Logs.failed(this, entry, e)
             // What Android says about files ("symlink failed: ENOENT") helps nobody; it stands in the log.
