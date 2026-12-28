@@ -547,9 +547,11 @@ fun StartSheet(activity: MainActivity, game: GameEntry, onClose: () -> Unit, onS
         onStart(how, offline, battleye.takeIf { guarded })
     }
     Sheet(game.name, onClose, bottom = { PillButton("Start", main = true) { start() } }) {
-        if (splits) for ((on, name) in com.directgames.core.BattlEye.modes) Line(name, chosen = battleye == on) { battleye = on }
-        if (splits && battleye) Unit
-        else if (rockstar) for ((id, name) in Rockstar.ways) Line(name, chosen = how == id) { how = id }
+        if (splits) {
+            val (story, online) = com.directgames.core.BattlEye.modes.map { it.second }
+            for ((id, name) in Rockstar.ways) Line(story, name, chosen = !battleye && how == id) { battleye = false; how = id }
+            Line(online, "Steam", chosen = battleye) { battleye = true }
+        } else if (rockstar) for ((id, name) in Rockstar.ways) Line(name, chosen = how == id) { how = id }
         else for ((id, name, note) in listOf(Triple("lite", "SteamLite", "Online"), Triple("goldberg", "Goldberg", "Offline"), Triple("exe", "Game .exe", "Without Steam"))) Line(name, if (id == "lite" && offline) "Offline" else note, chosen = how == id) { how = id }
         if (how == "lite" && !rockstar) OfflineLine(activity, game, offline) { offline = !offline }
         if (guarded && !splits) Line("BattlEye", onOff(battleye)) { battleye = !battleye }

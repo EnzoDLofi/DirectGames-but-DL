@@ -398,10 +398,9 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
             scene.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); scene.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); rule.waitForIdle()
             Thread.sleep(300); rule.waitForIdle()
             rule.onNodeWithText("Play").performClick(); rule.waitForIdle(); shot("start-gta-story")
-            for (t in listOf("Story Mode", "GTA Online", "Rockstar only")) rule.onNodeWithText(t).assertExists()
+            for (t in listOf("GTA Online", "Rockstar only")) rule.onNodeWithText(t).assertExists(); rule.onAllNodesWithText("Story Mode").assertCountEquals(2)
             rule.onNodeWithText("BattlEye").assertDoesNotExist()
             rule.onNodeWithText("GTA Online").performClick(); rule.waitForIdle(); shot("start-gta-online")
-            rule.onNodeWithText("Rockstar only").assertDoesNotExist()
             rule.onNodeWithText("Start").performClick(); rule.waitForIdle()
             // Asked again the next time, unless it is to be remembered.
             assertEquals(null, Library.load().first { it.id == "g1" }.battleye)
