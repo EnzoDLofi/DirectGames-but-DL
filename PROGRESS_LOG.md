@@ -2,9 +2,14 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
-
-
-
+## 2026-12-28 3:57 AM EST - BattlEye in the app; GTA V asks what is played (feat/battleye, NOT device-tested as an app yet)
+Why: the owner, 3:40 and 3:48 AM: build it into the app; at the start of GTA V ask for Story Mode or GTA Online.
+Built: core/BattlEye.kt (finds BattlEye beside a game, loads Valve's runtime from Steam and x86-64 Wine, sets what Box64 needs), a switch per game (on by itself for Unturned), one list for GTA V: Story Mode with Steam, Story Mode with Rockstar only, GTA Online (always Steam). Asked at every start unless it is to be remembered. Story Mode stays on ARM Wine with FEX.
+main (new graphics driver) is in; parts with both: parts-1140c170.
+Joined with Mac games for testing only: test/battleye-mac. feat/mac itself is not touched.
+Saves: story saves (SGTA5*) are the same files in both Windows folders after going from story to online (compared on the Odin); the way back is still to be tested.
+Earlier today by hand, 3:38 AM: GTA Online in a public session with 8 others, "Clean Player", 41-63 fps; the game ended with a fault after 292 s, cause open.
+Next: test app on the Odin without the values set by hand (copy of the library: Download/.library-before-battleye-test.json).
 
 ## 2026-12-28 3:24 AM EST - BattlEye, the official way (feat/battleye, WORKS by hand on the Odin, not in the app yet)
 Why: the owner, 2:10 AM: build a way to use BattlEye here with our own method (GTA Online asks for it).
