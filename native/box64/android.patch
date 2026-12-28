@@ -11,6 +11,48 @@ index f55905b0..0c1fb3bb 100644
      )
  endif()
  if(TERMUX)
+diff --git a/src/dynarec/arm64/arm64_next.S b/src/dynarec/arm64/arm64_next.S
+index 45d15ff8..3f313138 100644
+--- a/src/dynarec/arm64/arm64_next.S
++++ b/src/dynarec/arm64/arm64_next.S
+@@ -17,8 +17,16 @@
+ arm64_next:
+     // emu is r0
+     // IP address is r1
+-    str     x14, [x0, #(8 * 4)]   // RSP
+-    str     x27, [x0, #(8 * 17)]  // RIP
++    // all of them: a signal that comes in C takes the registers of the program from here
++    stp     x10, x11, [x0, (8 *  0)]
++    stp     x12, x13, [x0, (8 *  2)]
++    stp     x14, x15, [x0, (8 *  4)]
++    stp     x16, x17, [x0, (8 *  6)]
++    stp     ARM64_GUEST_R8, x19, [x0, (8 *  8)]
++    stp     x20, x21, [x0, (8 * 10)]
++    stp     x22, x23, [x0, (8 * 12)]
++    stp     x24, x25, [x0, (8 * 14)]
++    stp     x26, x27, [x0, (8 * 16)]
+     sub     sp,  sp,  (8 * 12)
+     stp     x0,  x1,  [sp, (8 *  0)]
+     stp     x10, x11, [sp, (8 *  2)]
+@@ -56,8 +64,16 @@ arm64_next:
+ arm64_next_invalid:
+     // emu is r0
+     // IP address is r1
+-    str     x14, [x0, #(8 * 4)]   // RSP
+-    str     x27, [x0, #(8 * 17)]  // RIP
++    // all of them: a signal that comes in C takes the registers of the program from here
++    stp     x10, x11, [x0, (8 *  0)]
++    stp     x12, x13, [x0, (8 *  2)]
++    stp     x14, x15, [x0, (8 *  4)]
++    stp     x16, x17, [x0, (8 *  6)]
++    stp     ARM64_GUEST_R8, x19, [x0, (8 *  8)]
++    stp     x20, x21, [x0, (8 * 10)]
++    stp     x22, x23, [x0, (8 * 12)]
++    stp     x24, x25, [x0, (8 * 14)]
++    stp     x26, x27, [x0, (8 * 16)]
+     sub     sp,  sp,  (8 * 12)
+     stp     x0,  x1,  [sp, (8 *  0)]
+     stp     x10, x11, [sp, (8 *  2)]
 diff --git a/src/dynarec/arm64/dynarec_arm64_arch.c b/src/dynarec/arm64/dynarec_arm64_arch.c
 index fff48705..da6125c1 100644
 --- a/src/dynarec/arm64/dynarec_arm64_arch.c
@@ -79,10 +121,24 @@ index 24b04469..55bf2d7f 100644
  int arch_lrcpc(dynablock_t* db, uintptr_t x64pc);
  void add_lrcpc_address(uintptr_t addr);
 diff --git a/src/dynarec/arm64/dynarec_arm64_helper.c b/src/dynarec/arm64/dynarec_arm64_helper.c
-index 9813cec6..d7891db5 100644
+index 9813cec6..0d20f01c 100644
 --- a/src/dynarec/arm64/dynarec_arm64_helper.c
 +++ b/src/dynarec/arm64/dynarec_arm64_helper.c
-@@ -673,6 +673,7 @@ void call_c(dynarec_arm_t* dyn, int ninst, arm64_consts_t fnc, int reg, int ret,
+@@ -658,9 +658,11 @@ void call_c(dynarec_arm_t* dyn, int ninst, arm64_consts_t fnc, int reg, int ret,
+         STPx_S7_offset(xRSP, xRBP, xEmu, offsetof(x64emu_t, regs[_SP]));
+         STPx_S7_offset(xRSI, xRDI, xEmu, offsetof(x64emu_t, regs[_SI]));
+         STPx_S7_offset(xR8,  xR9,  xEmu, offsetof(x64emu_t, regs[_R8]));
+-#ifdef BOX64EC
+-        // R10 and R11 are not preserved by the C call in the EC map
++        // the C call keeps these (R10 and R11 not in the EC map), but a signal that comes in it wants to know them
+         STPx_S7_offset(xR10, xR11, xEmu, offsetof(x64emu_t, regs[_R10]));
++#ifndef BOX64EC
++        STPx_S7_offset(xR12, xR13, xEmu, offsetof(x64emu_t, regs[_R12]));
++        STPx_S7_offset(xR14, xR15, xEmu, offsetof(x64emu_t, regs[_R14]));
+ #endif
+         fpu_pushcache(dyn, ninst, savereg, 0);
+         for(int i=0; i<dyn->n.fpu_scratch; ++i)
+@@ -673,6 +675,7 @@ void call_c(dynarec_arm_t* dyn, int ninst, arm64_consts_t fnc, int reg, int ret,
  #ifndef BOX64EC
      if (ret != -2 && !dyn->x87round_active) restore_host_rounding(dyn, ninst);
  #endif
@@ -90,7 +146,7 @@ index 9813cec6..d7891db5 100644
      BLR(reg);
      if(ret>=0) {
          MOVx_REG(ret, xEmu);
-@@ -701,6 +702,7 @@ void call_c(dynarec_arm_t* dyn, int ninst, arm64_consts_t fnc, int reg, int ret,
+@@ -701,6 +704,7 @@ void call_c(dynarec_arm_t* dyn, int ninst, arm64_consts_t fnc, int reg, int ret,
  #endif
          #undef GO
          fpu_popcache(dyn, ninst, savereg, 0);   // savereg will not be used
@@ -98,7 +154,20 @@ index 9813cec6..d7891db5 100644
      }
      if(saveflags) {
          LDRx_U12(xFlags, xEmu, offsetof(x64emu_t, eflags));
-@@ -750,6 +752,7 @@ void call_d(dynarec_arm_t* dyn, int ninst, arm64_consts_t fnc, int ret, int arg1
+@@ -733,8 +737,10 @@ void call_d(dynarec_arm_t* dyn, int ninst, arm64_consts_t fnc, int ret, int arg1
+     STPx_S7_offset(xRSP, xRBP, xEmu, offsetof(x64emu_t, regs[_SP]));
+     STPx_S7_offset(xRSI, xRDI, xEmu, offsetof(x64emu_t, regs[_SI]));
+     STPx_S7_offset(xR8,  xR9,  xEmu, offsetof(x64emu_t, regs[_R8]));
+-#ifdef BOX64EC
+-    STPx_S7_offset(xR10, xR11, xEmu, offsetof(x64emu_t, regs[_R10]));   // not preserved by the C call, as in call_c
++    STPx_S7_offset(xR10, xR11, xEmu, offsetof(x64emu_t, regs[_R10]));   // as in call_c
++#ifndef BOX64EC
++    STPx_S7_offset(xR12, xR13, xEmu, offsetof(x64emu_t, regs[_R12]));
++    STPx_S7_offset(xR14, xR15, xEmu, offsetof(x64emu_t, regs[_R14]));
+ #endif
+     STRx_U12(xFlags, xEmu, offsetof(x64emu_t, eflags));
+     fpu_pushcache(dyn, ninst, x87pc, 0);
+@@ -750,6 +756,7 @@ void call_d(dynarec_arm_t* dyn, int ninst, arm64_consts_t fnc, int ret, int arg1
  #ifndef BOX64EC
      if (!dyn->x87round_active) restore_host_rounding(dyn, ninst);
  #endif
@@ -106,7 +175,7 @@ index 9813cec6..d7891db5 100644
      BLR(x87pc);
      if(ret!=-1)
          FMOVD(ret, 0);  // will not work if ret is 0..7 and XMM are used
-@@ -772,6 +775,7 @@ void call_d(dynarec_arm_t* dyn, int ninst, arm64_consts_t fnc, int ret, int arg1
+@@ -772,6 +779,7 @@ void call_d(dynarec_arm_t* dyn, int ninst, arm64_consts_t fnc, int ret, int arg1
      #undef GO
      LDRx_U12(xFlags, xEmu, offsetof(x64emu_t, eflags));
      fpu_popcache(dyn, ninst, x1, 0);   // savereg will not be used
@@ -114,7 +183,7 @@ index 9813cec6..d7891db5 100644
      //SET_NODF();
  }
  
-@@ -790,6 +794,7 @@ void call_n(dynarec_arm_t* dyn, int ninst, void* fnc, int w, uintptr_t retaddr)
+@@ -790,6 +798,7 @@ void call_n(dynarec_arm_t* dyn, int ninst, void* fnc, int w, uintptr_t retaddr)
      // RDI, RSI, RDX, RCX, R8, R9 are used for function call
      STPx_S7_preindex(xEmu, xRBX, xSP, -16);   // ARM64 stack needs to be 16byte aligned
      STPx_S7_offset(xRSP, xRBP, xEmu, offsetof(x64emu_t, regs[_SP]));
@@ -122,7 +191,7 @@ index 9813cec6..d7891db5 100644
      // publish RIP for signals in native code.
      MOV64x(x3, retaddr);
      STRx_U12(x3, xEmu, offsetof(x64emu_t, ip));
-@@ -819,6 +824,7 @@ void call_n(dynarec_arm_t* dyn, int ninst, void* fnc, int w, uintptr_t retaddr)
+@@ -819,6 +828,7 @@ void call_n(dynarec_arm_t* dyn, int ninst, void* fnc, int w, uintptr_t retaddr)
  #ifndef BOX64EC
      restore_host_rounding(dyn, ninst);
  #endif
@@ -130,7 +199,7 @@ index 9813cec6..d7891db5 100644
      BLR(16);
      // put return value in x64 regs
      if(w>0) {
-@@ -836,6 +842,7 @@ void call_n(dynarec_arm_t* dyn, int ninst, void* fnc, int w, uintptr_t retaddr)
+@@ -836,6 +846,7 @@ void call_n(dynarec_arm_t* dyn, int ninst, void* fnc, int w, uintptr_t retaddr)
  
      fpu_popcache(dyn, ninst, x3, 1);
      LDRx_U12(xFlags, xEmu, offsetof(x64emu_t, eflags));
@@ -178,6 +247,27 @@ index d1a4dd4a..1a73c858 100644
  #endif
  
  GO("libc.so.6", libc)
+diff --git a/src/main.c b/src/main.c
+index a91825c4..a0208a0c 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -1,8 +1,16 @@
+ // SPDX-License-Identifier: MIT
+ #include "core.h"
++#ifdef ANDROID
++#include <android/fdsan.h>
++#endif
+ 
+ int main(int argc, const char **argv, char **env) {
+ 
++    #ifdef ANDROID
++    // Android ends a program that closes a file somebody else has open. Programs made for a usual Linux do not
++    // know that rule (Steam's client does it at times), so it is only told.
++    if (android_fdsan_set_error_level) android_fdsan_set_error_level(ANDROID_FDSAN_ERROR_LEVEL_WARN_ONCE);
++    #endif
+     x64emu_t* emu = NULL;
+     elfheader_t* elf_header = NULL;
+     if (initialize(argc, argv, env, &emu, &elf_header, 1)) {
 diff --git a/src/wrapped/wrappedaaudio.c b/src/wrapped/wrappedaaudio.c
 new file mode 100644
 index 00000000..d481f930
