@@ -180,6 +180,19 @@ impl Account {
         self.fresh(&v)
     }
 
+    /// The answer to a sign-in that is made out for one game.
+    pub fn for_title(&self, number: u32) -> Res<String> {
+        let a = self.ask("app.asmx/GetTitleAccessToken2", &[("titleId", &number.to_string()), ("platformId", "8")])?;
+        let pass = word(&a, "Result");
+        if pass.is_empty() { return Err(says("The store gave an answer we do not understand")); }
+        let n = self.ask("auth.asmx/ExchangeTitleAccessToken", &[("titleAccessToken", &pass), ("payload", "")])?;
+        if word(&n, "Ticket").is_empty() { return Err(says("The store gave an answer we do not understand")); }
+        Ok(for_game(&n))
+    }
+
+    /// The user's lasting sign-in and what says that they have been on this computer before.
+    pub fn tokens(&self) -> (String, String) { let v = self.vault.read(); (text(&v, "token"), text(&v, "machine")) }
+
     /// Asks as the user. A ticket that has gone bad before its time is replaced once.
     pub fn ask(&self, method: &str, fields: &[(&str, &str)]) -> Res<Node> {
         let go = |t: &Ticket| self.post(method, &[&[("ticket", t.ticket.as_str())], fields].concat(), false);

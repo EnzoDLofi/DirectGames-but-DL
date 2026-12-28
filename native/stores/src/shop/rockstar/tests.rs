@@ -25,6 +25,8 @@ fn rockstar(r: Asked, seen: &Mutex<Vec<String>>) -> Answer {
         if body.contains("ticket=old") { return Answer::ok("<Response><Status>0</Status><Error Code=\"AuthenticationFailed\" CodeEx=\"Ticket\"/></Response>"); }
         return Answer::ok("<Response><Status>1</Status><Packages><PackageJson>{\"title\":\"gta5\",\"isFeatured\":false}</PackageJson><PackageJson>{\"title\":\"rdr2\",\"isFeatured\":true}</PackageJson><PackageJson>{&quot;title&quot;:&quot;gta5&quot;}</PackageJson></Packages></Response>");
     }
+    if path.ends_with("GetTitleAccessToken2") { assert!(body.contains("titleId=11")); return Answer::ok("<Response><Status>1</Status><Result>door</Result></Response>"); }
+    if path.ends_with("ExchangeTitleAccessToken") { assert!(body.contains("titleAccessToken=door") && body.contains("payload=")); return Answer::ok(TICKET.replace("T#", "forthegame")); }
     Answer::code(404)
 }
 
@@ -146,7 +148,7 @@ fn a_start_is_handed_over() {
     let (prefix, spec, log) = (d.join("prefix"), d.join("271590.spec"), d.join("rockstar.log"));
     std::fs::create_dir_all(&prefix).unwrap();
     std::fs::write(&spec, "C:\\Program Files (x86)\\Steam\\steamapps\\common\\GTAV\\PlayGTAV.exe\n271590\n").unwrap();
-    let a = json!({ "root": g, "exe": g.join("PlayGTAV.exe"), "prefix": prefix, "parts": d.join("parts"), "spec": spec, "log": log, "arguments": ["-nobattleye"] });
+    let a = json!({ "root": g, "exe": g.join("PlayGTAV.exe"), "prefix": prefix, "parts": d.join("parts"), "spec": spec, "log": log, "arguments": ["-nobattleye", "-rglLanguage=de-DE"], "steam": "271590" });
     let r = s.more("begin", &a, &Quiet::default()).unwrap();
     let program = "C:\\Program Files\\Rockstar Games\\Launcher\\Launcher.exe";
     assert_eq!(r["program"], program);
@@ -154,7 +156,9 @@ fn a_start_is_handed_over() {
     let at = prefix.join("drive_c/Program Files/Rockstar Games");
     assert_eq!(std::fs::read_link(at.join("Social Club/locales/en.pak")).unwrap(), social.join("locales/en.pak"));
     let h: Value = serde_json::from_str(&std::fs::read_to_string(at.join("Launcher/launch.json")).unwrap()).unwrap();
-    assert_eq!((h["session"]["accountId"].as_str(), h["session"]["titleId"].as_str(), h["args"][0].as_str()), (Some("4242"), Some("gta5"), Some("-nobattleye")));
+    assert_eq!((h["session"]["accountId"].as_str(), h["session"]["titleId"].as_str(), h["args"].clone()), (Some("4242"), Some("gta5"), json!(["-fromRGL", "-useSteam", "-steamAppId=271590", "-nobattleye", "-rglLanguage=de-DE"])));
+    let pass = h["session"]["ticket"].as_str().unwrap();
+    assert!(pass.contains("<Ticket>forthegame</Ticket>") && !pass.contains("secret"), "{pass}");
     assert!(h["exe"].as_str().unwrap().starts_with("Z:\\") && h["exe"].as_str().unwrap().ends_with("\\Grand Theft Auto V\\GTA5.exe"));
     assert_eq!(std::os::unix::fs::PermissionsExt::mode(&std::fs::metadata(at.join("Launcher/launch.json")).unwrap().permissions()) & 0o777, 0o600);
     let list = r["registry"].as_array().unwrap();
@@ -165,3 +169,42 @@ fn a_start_is_handed_over() {
     s.more("ended", &json!({ "prefix": prefix }), &Quiet::default()).unwrap();
     assert!(!at.join("Launcher/launch.json").exists());
 }
+
+/// The numbers are those of the Social Club 2.4.0.319 itself; its own reader took this file.
+#[test]
+fn the_user_is_kept_as_the_social_club_does_it() {
+    use sha2::{Digest, Sha256};
+    assert_eq!(profile::folder(123456789), "7038C584");
+    let u = profile::User { number: 123456789, name: "Nick", mail: "a@b.c", token: &"TOKEN".repeat(50), machine: "machine", steam: 76561197960265728 };
+    let own: [u8; 32] = std::array::from_fn(|i| i as u8);
+    let f = profile::file(&u, &own, [1, 2], 1_798_000_000);
+    if let Ok(to) = std::env::var("PROFILE") { std::fs::write(to, &f).unwrap(); }
+    assert_eq!((f.len(), Sha256::digest(&f).iter().map(|b| format!("{b:02x}")).collect::<String>().as_str()), (2508, "599f4b5d49c022bc7811545887d2702ec46b37cc07aab1f2f11e2e882f4420b6"));
+
+    // The key is where the library's own code takes it from.
+    let mut dll = vec![0u8; 0x800];
+    dll[0x3c] = 0x40;
+    dll[0x40..0x48].copy_from_slice(b"PE\0\0\x64\x86\x02\x00");
+    let at = 0x40 + 24;
+    for (i, (place, raw)) in [(0x1000u32, 0x200u32), (0x2000, 0x400)].into_iter().enumerate() {
+        for (n, v) in [(12, place), (16, 0x200), (20, raw)] { dll[at + i * 40 + n..][..4].copy_from_slice(&u32::to_le_bytes(v)); }
+    }
+    dll[0x210..0x222].copy_from_slice(&[0x48, 0x8b, 0x4f, 0x38, 0x48, 0x8d, 0x15, 0x05, 0x10, 0, 0, 0x48, 0x89, 0x57, 0x60, 0x4c, 0x8d, 0x05]);
+    dll[0x420..0x440].copy_from_slice(&own);
+    assert_eq!(profile::own(&dll), Some(own));
+    assert_eq!(profile::own(b"MZ"), None);
+
+    let (d, _) = title("rs-profile");
+    std::fs::create_dir_all(d.join("drive_c/users/xuser")).unwrap();
+    std::fs::create_dir_all(d.join("drive_c/users/Public")).unwrap();
+    std::fs::write(d.join("socialclub.dll"), &dll).unwrap();
+    assert!(profile::keep(&d, &d.join("socialclub.dll"), &u).unwrap());
+    let file = d.join("drive_c/users/xuser/Documents/Rockstar Games/Social Club/Profiles/7038C584/profile.dat");
+    assert_eq!(std::fs::metadata(&file).unwrap().len(), 2508);
+    profile::forget(&d);
+    assert!(!file.exists());
+}
+
+/// The key in a real library: DLL=file cargo test --lib rockstar -- --ignored
+#[test] #[ignore]
+fn the_real_library() { println!("{:?}", profile::own(&std::fs::read(std::env::var("DLL").unwrap()).unwrap()).map(|k| k.len())); }

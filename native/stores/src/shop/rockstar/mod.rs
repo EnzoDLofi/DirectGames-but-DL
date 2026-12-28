@@ -5,6 +5,7 @@
 mod account;
 mod build;
 mod game;
+mod profile;
 #[cfg(test)]
 mod tests;
 
@@ -71,15 +72,28 @@ impl Rockstar {
         // Only names of games, nothing of the user.
         log(format!("the account has: {}", have.join(", ")));
         let owns = have.contains(&g.id);
-        let pass = self.me.ask("app.asmx/GetTitleAccessToken2", &[("titleId", &g.number.to_string()), ("platformId", "8")]);
-        log(format!("pass for the game: {}", match &pass { Ok(n) => build::status(n), Err(e) => e.to_string() }));
+        // The sign-in is the launcher's own; the game wants one that is made out for it.
+        let pass = self.me.for_title(g.number);
+        log(format!("pass for the game: {}", match &pass { Ok(_) => "made out".into(), Err(e) => e.to_string() }));
 
         let t = self.me.ticket()?;
-        let mut session = json!({ "accountId": t.user, "identity": if t.mail.is_empty() { &t.name } else { &t.mail }, "ticket": t.game });
+        let steam = text(a, "steam");
+        let mut args = strings(&a["arguments"]);
+        if !steam.is_empty() {
+            // What the launcher tells a game from Steam. The user's own come after it and win.
+            let own = ["-fromRGL".to_string(), "-useSteam".into(), format!("-steamAppId={steam}"), "-rglLanguage=en-US".into()];
+            args.splice(0..0, own.into_iter().filter(|o| !strings(&a["arguments"]).iter().any(|u| u.split('=').next() == o.split('=').next())));
+        }
+        let (token, machine) = self.me.tokens();
+        let user = profile::User { number: t.user.parse().unwrap_or(0), name: &t.name, mail: &t.mail, token: &token, machine: &machine, steam: 0 };
+        let kept = profile::keep(&prefix, &social.join("socialclub.dll"), &user);
+        log(format!("the user is known to the Social Club: {}", match kept { Ok(true) => "yes".into(), Ok(false) => "no, this Social Club is not known".into(), Err(e) => e.to_string() }));
+
+        let mut session = json!({ "accountId": t.user, "identity": if t.mail.is_empty() { &t.name } else { &t.mail }, "ticket": pass.unwrap_or(t.game) });
         if owns { session["titleId"] = json!(g.id); }
         let hand = json!({
             "expiresAt": account::millis() + MINUTES * 60_000, "session": session, "folder": windows(&g.folder), "exe": windows(&g.exe), "workdir": windows(g.exe.parent().unwrap_or(&g.folder)),
-            "args": strings(&a["arguments"]), "log": if to.as_os_str().is_empty() { String::new() } else { windows(&to) },
+            "args": args, "log": if to.as_os_str().is_empty() { String::new() } else { windows(&to) },
         });
         let file = Self::handed(&prefix);
         std::fs::create_dir_all(file.parent().unwrap_or(&prefix))?;
@@ -110,7 +124,7 @@ impl Shop for Rockstar {
     fn more(&self, what: &str, args: &Value, task: &dyn Task) -> Res<Value> {
         Ok(match what {
             "begin" => self.begin(args, task)?,
-            "ended" => { let _ = std::fs::remove_file(Self::handed(Path::new(&text(args, "prefix")))); Value::Null }
+            "ended" => { let prefix = PathBuf::from(text(args, "prefix")); let _ = std::fs::remove_file(Self::handed(&prefix)); profile::forget(&prefix); Value::Null }
             "titles" => json!(titles(&self.me.ask("app.asmx/GetAppsAndPackages", &[])?)),
             _ => return Err(says("This store does not have that")),
         })

@@ -35,7 +35,7 @@ object Rockstar {
         // In place before anything is handed over.
         File(Paths.libraries, "libdgrockstar.so").copyTo(File(prefix, "drive_c/Program Files/Rockstar Games/Launcher/Launcher.exe"), overwrite = true)
         val args = JSONObject().put("exe", exe.path).put("root", Launch.place(game).path).put("prefix", prefix.path).put("parts", File(Paths.files, "stores/parts").apply { mkdirs() }.path)
-            .put("arguments", JSONArray(arguments)).put("log", log?.path ?: "").put("spec", if (lite) File(prefix, "drive_c/${game.origin!!.app}.spec").path else "")
+            .put("arguments", JSONArray(arguments)).put("log", log?.path ?: "").put("steam", game.origin?.app ?: "").put("spec", if (lite) File(prefix, "drive_c/${game.origin!!.app}.spec").path else "")
         Engine.watch("rockstar", object : Engine.Watcher { override fun at(done: Long, total: Long) {}; override fun says(what: String?) { say(what ?: "") } })
         val r = try { store.ask("begin", args, "rockstar") as JSONObject } catch (e: SignedOut) { Shelf.problems[StoreId.ROCKSTAR] = e.message ?: ""; throw e } finally { Engine.watch("rockstar", null) }
         val values = r.getJSONArray("registry").let { a -> (0 until a.length()).map { a.getJSONArray(it) } }
