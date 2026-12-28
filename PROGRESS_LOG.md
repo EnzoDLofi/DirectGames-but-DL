@@ -2,7 +2,7 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
-## 2026-12-28 6:04 PM EST: Rocket League played (a match against bots); sound, controller and loading screen built in (feat/eac 8502c7ad)
+## 2026-12-28 6:01 PM EST: Rocket League played (a match against bots); sound, controller and loading screen built in (feat/eac 8502c7ad)
 - Owner, 5:44 PM: first full match (the game's intro match against bots, on the phone), controller by hand-made setting, 60 then 120 frames a second, Easy Anti-Cheat on, no violation in the log, 256 s.
 - Cause of the dead controller: Microsoft's own xinput1_3.dll beside the game finds nothing in Wine. Such an original now gives way to Wine's; Wine sees the pads through native/dgpads built for x86-64 Linux.
 - Sound: The412Banner/directaudio's relay. Test tone: no dropouts, 12 ms.
