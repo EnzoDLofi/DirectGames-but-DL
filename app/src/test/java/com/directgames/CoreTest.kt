@@ -130,6 +130,17 @@ class CoreTest {
         assertFalse(BattlEye.splits(e.copy(origin = com.directgames.stores.Origin(steam, "304930"))))
     }
 
+    @Test fun `a picture size of one's own is named for Wine's desktop`() {
+        val r = temp.newFile("user.reg").apply { writeText("WINE REGISTRY Version 2\n\n[Control Panel\\\\Mouse] 1\n#time=1\n\"DoubleClickSpeed\"=\"300\"\n") }
+        for (size in listOf("1280x680", "320x200", "320x200", "1280x720")) {
+            WindowsFolder.desktop(r, size)
+            val t = r.readText()
+            assertTrue("[Software\\\\Wine\\\\Explorer\\\\Desktops] 1\n\"Default\"=\"$size\"\n" in t)
+            assertEquals(2, t.split("\"Default\"").size)
+        }
+        assertTrue("\"DoubleClickSpeed\"=\"300\"" in r.readText())
+    }
+
     @Test fun `saves change over to another Windows folder`() {
         val game = temp.newFolder("g"); val a = File(game, "windows-arm"); val b = File(game, "windows")
         File(a, "drive_c/users/xuser/Documents/s").apply { parentFile!!.mkdirs(); writeText("newer") }

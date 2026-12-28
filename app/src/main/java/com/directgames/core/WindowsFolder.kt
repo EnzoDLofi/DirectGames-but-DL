@@ -148,6 +148,7 @@ object WindowsFolder {
         if ("EmulateModeset" !in registry.readText()) registry.appendText("\n[Software\\\\Wine\\\\X11 Driver]\n\"EmulateModelist\"=\"Y\"\n\"EmulateModeset\"=\"N\"\n")
         // Windows takes two taps within half a second for a double click; with a finger that opens things by accident.
         if ("\"DoubleClickSpeed\"=\"$DOUBLE_CLICK\"" !in registry.readText()) Registry(registry).set("Control Panel\\Mouse", "DoubleClickSpeed", DOUBLE_CLICK).save()
+        desktop(registry, Runner.size(game))
         videos(game, dir, wine)
         if (WindowsPart.DOTNET in windowsParts) dotNet(dir, wine)
         if (WindowsPart.PHYSX in windowsParts) physX(File(dir, "system.reg"))
@@ -175,6 +176,16 @@ object WindowsFolder {
     }
     /** The Windows a game has just been taken out of. */
     private var come: File? = null
+
+    /**
+     * Names the desktop's [size] where Wine looks for it. Wine offers games a fixed list of sizes and this one.
+     * Without it a size not in the list (1280x680) was refused, and the desktop stayed at the largest, 1280x768.
+     */
+    internal fun desktop(registry: File, size: String) {
+        val has = registry.readText(Charsets.ISO_8859_1).substringAfter("[Software\\\\Wine\\\\Explorer\\\\Desktops]", "").substringBefore("\n[")
+        if ("\n\"Default\"=\"$size\"\n" in has + "\n") return
+        Registry(registry).set("Software\\Wine\\Explorer\\Desktops", "Default", size).save()
+    }
 
     private const val DOUBLE_CLICK = "300"
 

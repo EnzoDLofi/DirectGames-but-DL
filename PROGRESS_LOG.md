@@ -2,6 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 5:17 AM EST: Own picture sizes below 1024x768 did not count (fix/own-size, NOT device-tested)
+- Babizi's logs (0.7.7, Mali-G57, Tomb Raider GOTY, own size 1280x680): "Changing (null) display settings returned -2", then "desktop is now 1280x768". Every start with 1280x680 shows it; with 1280x720 not.
+- Cause: Wine's virtual desktop offers a fixed list of sizes, its largest, and the one named in Software\Wine\Explorer\Desktops. We never wrote that name. A size that is not in the list was refused, and the desktop stayed at the largest, at least 1024x768. 1200x900, tried before 0.7.7, is its own largest and so worked.
+- Fix: the size is written there before each start (WindowsFolder.desktop), with a test.
+
 ## 2026-12-28 5:04 AM EST: Release 0.7.8
 - Owner, 4:52 and 4:53 AM: everything on main, then release 0.7.8. Main took the joined, tested BattlEye and Mac games branches (backup main-before-battleye-mac).
 - App run 52270520446 (cfe3fb52, version code 38), all five jobs green. RELEASED, latest: v0.7.8 = a9a6b462, release run 52271706128, 7 files; the plain one sha256 0689affd...
