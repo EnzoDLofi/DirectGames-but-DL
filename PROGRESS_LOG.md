@@ -2,6 +2,12 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 12:17 AM EST — Mac games: test app f3f2cc54 (feat/mac, on the Red Magic, waiting on the Odin)
+
+- Starting Steam's client twice (1558ee1a) did NOT help the very first start: it says "ready" about 7 s before it knows what the account has. Now the app waits for its list (f3f2cc54). NOT tried again yet: the same account was in use on the Odin (GTA V), and Steam allows one place at a time.
+- .dmg through "Add game" works (OpenTTD). Automatic backups hold DEFCON's saves.
+- Run 52229618069 green; test app DirectGames-mac-f3f2cc54.apk (sha 2e3fa96d...) installed on the Red Magic, lies in the Odin's Download, not installed there.
+
 ## 2026-12-28 12:01 AM EST — Mac games run (feat/mac, PROVEN on the Red Magic on a screen of its own, Odin next)
 
 - LÖVE 11.5 (free, OpenGL): 60 FPS on the first try; HUD, on-screen buttons, our menu, SGSR and WFG x2 switched on while it ran, quit "ended by itself after 1.1 s", log and choices kept.
