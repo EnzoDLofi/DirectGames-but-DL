@@ -371,7 +371,11 @@ pub fn plan_depot_write(
             mode,
         });
         plan.files_written += 1;
-        for chunk_idx in 0..file.chunks.len() {
+        // Front to back, whatever order Steam lists them in: on exFAT (SD cards) a write far behind
+        // the end of what has been written fills all before it with zeros first.
+        let mut order: Vec<usize> = (0..file.chunks.len()).collect();
+        order.sort_by_key(|&i| file.chunks[i].offset);
+        for chunk_idx in order {
             plan.chunk_jobs.push(ChunkWriteJob {
                 file_idx: file_idx as u32,
                 chunk_idx: chunk_idx as u32,
@@ -2466,6 +2470,16 @@ mod tests {
         assert_eq!(fs::metadata(dir.join("empty.bin")).unwrap().len(), 5);
         assert!(dir.join("folder").is_dir());
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_file_is_written_front_to_back() {
+        let mut manifest = three_chunk_manifest();
+        manifest.files[0].chunks.rotate_left(1);
+        manifest.files[0].chunks.swap(0, 1);
+        let plan = plan_depot_write(&manifest, &[7u8; 32], 1, "/target", 4).unwrap();
+        let places: Vec<u64> = plan.chunk_jobs.iter().map(|j| manifest.files[0].chunks[j.chunk_idx as usize].offset).collect();
+        assert_eq!(places, [0, 3, 6]);
     }
 
     #[test]

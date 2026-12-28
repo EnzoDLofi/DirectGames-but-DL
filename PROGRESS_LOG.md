@@ -2,7 +2,13 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
-## 2026-12-27 8:15 PM EST — Rockstar, step 2: starting a game (feat/rockstar, not tried yet)
+## 2026-12-27 10:17 PM EST — Steam games to an SD card load about twice as fast? (feat/rockstar, being tried)
+
+- GTA V to the Odin's card: 57 GB in two hours. The app had written 61.8 GB, the card 106.9 GB; at times nothing of the game came for a minute while the card wrote.
+- Cause: the pieces of a file were fetched in the order of Steam's list. exFAT fills a file with zeros up to a place that is written behind its end, so large files were written nearly twice. Now front to back (depot_writer.rs, with a test).
+- To measure: the rest of GTA V with the new build.
+
+## 2026-12-27 8:11 PM EST — Rockstar, step 2: starting a game (feat/rockstar, not tried yet)
 
 - 8:04 PM: the owner signed in on the Odin, works. GTA V Legacy (Steam, 120 GB) is loading to the SD card.
 - native/rockstar: DroidDeck's stand-in for the launcher, taken over with two changes (where it logs, ten minutes instead of two for the hand-over). It starts the game and answers on the pipes.
