@@ -991,5 +991,20 @@
 "Steam has no such files of this game": "В Steam нет таких файлов этой игры",
 "{} changed meanwhile": "Файл {} изменился во время копирования",
 "Get the files again": "Получить файлы ещё раз",
-"Story Mode": "Сюжетный режим"
+"Story Mode": "Сюжетный режим",
+"Mac game (.dmg)": "Игра для Mac (.dmg)",
+"Mac support": "Поддержка Mac",
+"Controller as mouse and keys": "Контроллер как мышь и клавиши",
+"Mac games need Android 12": "Играм для Mac нужен Android 12",
+"Made for Intel Macs only": "Только для Mac с процессором Intel",
+"A Windows game in a Mac wrapper": "Игра для Windows в оболочке для Mac",
+"This Mac program cannot run here": "Эта программа для Mac здесь не работает",
+"The game's program is missing": "Нет программы игры",
+"The game's files are missing": "Нет файлов игры",
+"No game is in this file": "В этом файле нет игры",
+"The game is there already": "Игра уже там",
+"The graphics driver lacks something this game needs": "Графическому драйверу не хватает того, что нужно этой игре",
+"The game has crashed": "Игра аварийно завершилась",
+"Starting Steam": "Запуск Steam",
+"Minimize": "Свернуть"
 }

@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.directgames.R
 import com.directgames.core.*
+import com.directgames.stores.Downloads
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -25,12 +26,13 @@ fun AddGame(onClose: () -> Unit, onAdded: () -> Unit) {
     var found by remember { mutableStateOf<List<GameFinder.Found>?>(null) }
     var chosen by remember { mutableStateOf(setOf<String>()) }
     var busy by remember { mutableStateOf(false) }
+    var image by remember { mutableStateOf<MacImage?>(null) }
 
     fun add(list: List<GameFinder.Found>) {
         busy = true
         scope.launch {
             withContext(Dispatchers.IO) {
-                for (f in list) Library.add(f.exe, f.name)
+                for (f in list) Library.add(f.exe, f.name, f.mac)
                 withContext(Dispatchers.Main) { onAdded() }
                 withContext(Dispatchers.Main) { onClose() }
             }
@@ -43,7 +45,7 @@ fun AddGame(onClose: () -> Unit, onAdded: () -> Unit) {
         results != null -> Sheet(if (results.isEmpty()) "No games found" else "${results.size} found", { found = null }, bottom = {
             if (chosen.isNotEmpty()) PillButton("Add ${chosen.size}", main = true) { add(results.filter { it.exe.path in chosen }) }
         }) {
-            for (f in results) Line(f.name, f.exe.name, chosen = f.exe.path in chosen, icon = { ProgramIcon(f.exe) }) { chosen = if (f.exe.path in chosen) chosen - f.exe.path else chosen + f.exe.path }
+            for (f in results) Line(f.name, if (f.mac) "Mac" else f.exe.name, chosen = f.exe.path in chosen, icon = { ProgramIcon(f.exe) }) { chosen = if (f.exe.path in chosen) chosen - f.exe.path else chosen + f.exe.path }
         }
         mode == 1 -> FilePicker("Games folder", { mode = 0 }, folder = true, accept = { false }) { dir ->
             scope.launch {
@@ -67,10 +69,48 @@ fun AddGame(onClose: () -> Unit, onAdded: () -> Unit) {
                 onAdded(); onClose()
             }
         }
+        mode == 4 -> FilePicker("Mac game (.dmg)", { mode = 0 }, folder = false, accept = { it.extension.equals("dmg", true) }) { f -> if (MacImage.jobs.any { it.file == f }) onClose() else { image = MacImage(f); mode = 5 } }
+        mode == 5 -> image?.let { i -> ImageSheet(i, { mode = 0 }, onClose) }
         else -> Sheet("Add game", onClose) {
             Line("Games folder", icon = { Drawn(R.drawable.folder) }) { mode = 1 }
             Line("Game .exe", icon = { Drawn(R.drawable.program) }) { mode = 2 }
+            if (Mac.supported) Line("Mac game (.dmg)", icon = { Drawn(R.drawable.program) }) { mode = 4 }
             Line("Android game", icon = { Drawn(R.drawable.android_game) }) { mode = 3 }
+        }
+    }
+}
+
+/** A game out of a disk image: what is in it, where it goes, and how far it has come. */
+@Composable
+private fun ImageSheet(image: MacImage, onBack: () -> Unit, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val places = remember { storages(context) }
+    var place by remember { mutableStateOf(places.maxByOrNull { Downloads.free(it.dir) } ?: places.first()) }
+    var working by remember { mutableStateOf(false) }
+    var wrong by remember { mutableStateOf<String?>(null) }
+    val found by produceState<com.K1rAQu.Machlator.DmgInstaller.Found?>(null, image) { value = withContext(Dispatchers.IO) { runCatching { image.look() }.onFailure { android.util.Log.w("DirectGames", "image", it); wrong = (it as? java.io.IOException)?.message ?: "The file could not be read" }.getOrNull() } }
+    val f = found
+    val problem = image.problem ?: wrong
+    val fits = f != null && f.bytes < remember(place) { Downloads.free(place.dir) }
+    LaunchedEffect(image.added) { if (image.added != null) onClose() }
+    // Closed while it works, it goes on in the list of downloads.
+    Sheet(f?.name?.removeSuffix(".app") ?: image.file.name, { if (working) onClose() else onBack() }, bottom = {
+        if (f != null && problem == null && !working) {
+            Text(Words.of(size(f.bytes)) + if (fits) "" else Words.of(", not enough space"), Modifier.weight(1f).padding(start = 8.dp).align(Alignment.CenterVertically), color = androidx.compose.ui.graphics.Color.White)
+            PillButton("Install", main = true, enabled = fits) { working = true; image.install(f, place.dir) }
+        } else if (working && problem == null) { PillButton("Cancel") { image.remove(); onBack() }; PillButton("Minimize", main = true) { onClose() } }
+    }) {
+        when {
+            problem != null -> Text(problem, Modifier.padding(12.dp), color = androidx.compose.ui.graphics.Color.White)
+            f == null -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp))
+            working -> Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(imageSays(image), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${(image.part * 100).toInt()} %", color = androidx.compose.ui.graphics.Color.White)
+                }
+                LinearProgressIndicator({ image.part }, Modifier.fillMaxWidth().height(6.dp), gapSize = 0.dp, drawStopIndicator = {})
+            }
+            else -> Pick("Where", places.map { Option(it.name, it, Words.of("{} free", Words.of(size(Downloads.free(it.dir))))) }, place) { place = it }
         }
     }
 }

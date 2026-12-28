@@ -12,12 +12,12 @@ import android.os.IBinder
 import com.directgames.R
 
 /** Keeps Android from closing a running game while another app is in front. */
-class PlayService : Service() {
+open class PlayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("play", Words.of("Running game"), NotificationManager.IMPORTANCE_LOW))
-        startForeground(1, notice(this, intent?.getStringExtra("name") ?: "DirectGames", false, if (intent?.getBooleanExtra("stream", false) == true) StreamActivity::class.java else GameActivity::class.java))
+        startForeground(1, notice(this, intent?.getStringExtra("name") ?: "DirectGames", false, if (this is MacService) MacScreen::class.java else if (intent?.getBooleanExtra("stream", false) == true) StreamActivity::class.java else GameActivity::class.java))
         return START_NOT_STICKY
     }
 

@@ -37,7 +37,8 @@ pub struct Epic {
 
 /// Epic's name for a game.
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct Item { pub app: String, pub space: String, pub id: String, pub title: String }
+pub struct Item { pub app: String, pub space: String, pub id: String, pub title: String, /// Its files for a Mac.
+    pub mac: bool }
 
 pub fn now() -> i64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64) }
 fn hold<T>(m: &Mutex<T>) -> MutexGuard<'_, T> { m.lock().unwrap_or_else(PoisonError::into_inner) }
@@ -175,6 +176,6 @@ impl Shop for Epic {
     fn cloud(&self) -> Option<&dyn Cloud> { Some(self) }
 
     fn more(&self, what: &str, args: &Value, _: &dyn Task) -> Res<Value> {
-        match what { "free" => self.free(args["country"].as_str().unwrap_or("US")), _ => Err(says("This store does not have that")) }
+        match what { "mac" => Ok(json!(self.mac(&Owned::read(&args["game"]))?)), "free" => self.free(args["country"].as_str().unwrap_or("US")), _ => Err(says("This store does not have that")) }
     }
 }

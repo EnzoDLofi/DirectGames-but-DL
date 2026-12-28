@@ -65,9 +65,12 @@ fn number(v: &Value) -> u64 { v.as_u64().or_else(|| v.as_str().and_then(|s| s.pa
 fn id(v: &Value) -> String { v.as_str().map(Into::into).or_else(|| v.as_u64().map(|n| n.to_string())).unwrap_or_default() }
 fn list(v: &Value) -> impl Iterator<Item = &Value> { v.as_array().into_iter().flatten() }
 
+/// GOG's name for the system whose files are wanted (`Owned.data`).
+fn system(game: &Owned) -> &'static str { if game.data["os"] == "macos" { "osx" } else { "windows" } }
+
 /// The newest build for everybody; GOG lists those of public side branches (betas) as well.
-fn newest(items: &Value) -> Option<&Value> {
-    let windows = || list(items).filter(|i| i["os"].as_str().map_or(true, |o| o == "windows"));
+fn newest<'a>(items: &'a Value, os: &str) -> Option<&'a Value> {
+    let windows = || list(items).filter(|i| i["os"].as_str().map_or(true, |o| o == os));
     windows().find(|i| some(i, "branch").is_none()).or_else(|| windows().next())
 }
 
@@ -230,9 +233,10 @@ impl Gog {
     }
 
     /// The newest build in the list, without its content.
-    fn item(&self, app: &str) -> Res<Option<Value>> {
-        for generation in [2, 1] {
-            let at = format!("content-system.gog.com/products/{app}/os/windows/builds?generation={generation}");
+    fn item(&self, app: &str, os: &str) -> Res<Option<Value>> {
+        // The old generation knows no links, which a Mac's programs are full of.
+        for generation in if os == "osx" { &[2][..] } else { &[2, 1] } {
+            let at = format!("content-system.gog.com/products/{app}/os/{os}/builds?generation={generation}");
             // The list is open to all; signed in it also has what is not out yet.
             let r = match self.token() { Ok(t) => self.get(&at).bearer_auth(t), Err(_) => self.get(&at) };
             let all = match http::send(r)? {
@@ -240,15 +244,18 @@ impl Gog {
                 Err(r) if r.code == 404 => continue,
                 Err(r) => return Err(http::refusal(&r)),
             };
-            if let Some(i) = newest(&all["items"]) { return Ok(Some(i.clone())); }
+            if let Some(i) = newest(&all["items"], os) { return Ok(Some(i.clone())); }
         }
         Ok(None)
     }
 
-    fn build(&self, app: &str) -> Res<Build> {
-        let item = self.item(app)?.ok_or_else(|| says("GOG has only an old installer for this game. Get it at gog.com and add the game by hand"))?;
+    fn build(&self, app: &str) -> Res<Build> { self.build_for(app, "windows") }
+    fn build_for(&self, app: &str, os: &str) -> Res<Build> {
+        let item = self.item(app, os)?.ok_or_else(|| says("GOG has only an old installer for this game. Get it at gog.com and add the game by hand"))?;
         let link = some(&item, "link").or_else(|| some(&item, "meta_url")).ok_or_else(|| says("GOG has no files for this game"))?;
-        let b = Build::read(&item, &self.packed(&link)?)?;
+        let mut b = Build::read(&item, &self.packed(&link)?)?;
+        // What is needed besides is all for Windows.
+        if os == "osx" { b.needs.clear(); }
         if let Ok(mut c) = self.clients.lock() { c.insert(app.into(), b.client.clone()); }
         Ok(b)
     }
@@ -274,9 +281,12 @@ impl Gog {
     }
 
     /// Every file of the installation, in GOG's spelling, extras over the game's own.
-    fn files(&self, b: &Build, products: &[String], language: &str, needs: &[Need], task: &dyn Task) -> Res<(Vec<File>, Vec<String>)> {
+    fn files(&self, b: &Build, products: &[String], language: &str, needs: &[Need], task: &dyn Task) -> Res<(Vec<File>, Vec<String>, Vec<(String, String)>)> {
         let (mut all, mut folders) = (Vec::new(), Vec::new());
+        // A Mac's frameworks are full of links.
+        let links = std::cell::RefCell::new(Vec::new());
         let planned = |product: &str, v: Value, all: &mut Vec<File>, folders: &mut Vec<String>| {
+            links.borrow_mut().extend(list(&v["depot"]["items"]).filter(|i| i["type"] == "DepotLink").filter_map(|i| Some((some(i, "path")?.trim_start_matches('/').to_string(), some(i, "target")?))));
             let mut plan = Vec::new();
             parse_depot_manifest(&v, &mut plan, folders);
             all.extend(plan.into_iter().map(|mut p| {
@@ -305,7 +315,7 @@ impl Gog {
                 }
             }
         }
-        Ok((all, folders))
+        Ok((all, folders, links.into_inner()))
     }
 
     /// Where a product's files lie, for a while.
@@ -517,7 +527,7 @@ impl Shop for Gog {
     }
 
     fn offer(&self, game: &Owned, wish: Option<&str>) -> Res<Offer> {
-        let b = self.build(&game.app)?;
+        let b = self.build_for(&game.app, system(game))?;
         let mut languages = b.languages();
         let language = choose(&languages, wish.unwrap_or_default());
         for l in &mut languages { l.on = l.id == language; }
@@ -538,13 +548,13 @@ impl Shop for Gog {
         self.token()?;
         let notes = Notes::read(&wish.folder, "GOG", &game.app)?;
         task.says(Some("Reading the list of files"));
-        let b = self.build(&game.app)?;
+        let b = self.build_for(&game.app, system(game))?;
         let language = choose(&b.languages(), wish.language.as_deref().unwrap_or_default());
         let mut products = vec![b.product.clone()];
         products.extend(b.extras.iter().map(|e| e.0.clone()).filter(|p| wish.extras.contains(p)));
         let choice = format!("{language} {}", products[1..].join(","));
         let needs = self.needs(&b)?;
-        let (files, mut folders) = self.files(&b, &products, &language, &needs, task)?;
+        let (files, mut folders, links) = self.files(&b, &products, &language, &needs, task)?;
 
         // One of each name; an extra may bring its own copy of a file of the game.
         let mut names: Vec<String> = files.iter().map(|f| f.plan.relative_path.clone()).collect();
@@ -581,6 +591,11 @@ impl Shop for Gog {
         notes.finish(&b.id, &choice, &files.iter().map(want).collect::<Vec<_>>())?;
         for f in &folders { if let Ok(p) = inside(&wish.folder, f) { std::fs::create_dir_all(p)?; } }
 
+        if system(game) == "osx" {
+            for (l, t) in &links { inside(&wish.folder, l)?; if t.starts_with('/') { return Err(says("The store named a wrong file")); } }
+            if !links.is_empty() { super::steam::links::write(&wish.folder, &links, task)?; }
+            return Ok(Installed { version: b.id, ..Default::default() });
+        }
         let mut options = Map::new();
         let redist: Vec<&str> = needs.iter().filter(|n| n.installer && !n.hidden).map(|n| n.id.as_str()).collect();
         if !redist.is_empty() { options.insert("redist".into(), json!(redist.join(","))); }
@@ -593,12 +608,12 @@ impl Shop for Gog {
         Ok(Installed { version: b.id, exe: main.as_ref().and_then(|m| some(m, "exe")), arguments: main.as_ref().map(|m| text(m, "arguments")).unwrap_or_default(), options })
     }
 
-    fn newest(&self, game: &Owned) -> Res<Option<String>> { Ok(self.item(&game.app)?.map(|i| id(&i["build_id"]))) }
+    fn newest(&self, game: &Owned) -> Res<Option<String>> { Ok(self.item(&game.app, system(game))?.map(|i| id(&i["build_id"]))) }
 
     /// Games ask GOG Galaxy for the account, for playing with others and achievements. comet answers
     /// them in its place, with this sign-in, as long as the game runs. "listen" is the same without a
     /// game: only the news.
-    fn more(&self, what: &str, args: &Value, _: &dyn Task) -> Res<Value> {
+    fn more(&self, what: &str, args: &Value, task: &dyn Task) -> Res<Value> {
         if let Some(r) = self.social_more(what, args) { return r; }
         match what {
             "galaxy" | "listen" => {
@@ -617,6 +632,25 @@ impl Shop for Gog {
                 let seen = (args["online"] != json!(false)).then(|| Seen::start(self.own.clone(), app.clone()));
                 *now = Some(Beside { _running: running, seen, app, game });
                 Ok(json!(folder.join("redist")))
+            }
+            // As at Steam: None = there is no Mac version, else whether it is one for ARM.
+            "mac" => {
+                let app = text(args, "app");
+                let Ok(b) = self.build_for(&app, "osx") else { return Ok(Value::Null) };
+                let language = choose(&b.languages(), "en-US");
+                let (files, _, _) = self.files(&b, &[b.product.clone()], &language, &[], task)?;
+                let names: Vec<&str> = super::mac_programs(files.iter().map(|f| (f.plan.relative_path.as_str(), f.plan.total_size)));
+                let Some(mut f) = names.first().and_then(|n| files.iter().find(|f| f.plan.relative_path == *n)).cloned() else { return Ok(json!(false)) };
+                f.plan.chunks.truncate(1);
+                let Some(c) = f.plan.chunks.first() else { return Ok(json!(false)) };
+                (f.plan.total_size, f.plan.md5, f.plan.relative_path) = (c.size, c.md5.clone(), "head".into());
+                let dir = std::env::temp_dir().join(format!("mac-{app}-{}", std::process::id()));
+                std::fs::create_dir_all(&dir)?;
+                let got = self.load(&b, &dir, &[&f], 0, &Pace::new(task, f.plan.total_size));
+                let head = std::fs::read(dir.join("head")).unwrap_or_default();
+                let _ = std::fs::remove_dir_all(&dir);
+                got?;
+                Ok(json!(super::arm(&head).unwrap_or(false)))
             }
             "social" => {
                 let mut now = self.galaxy.lock().unwrap_or_else(|e| e.into_inner());
@@ -641,8 +675,12 @@ fn place(location: &str, start: &Start) -> Option<PathBuf> {
     let clean = location.replace('\\', "/");
     let clean = clean.trim_start_matches('/');
     let (word, rest) = match clean.strip_prefix("<?") { Some(r) => r.split_once("?>")?, None => clean.strip_prefix('%')?.split_once('%')? };
-    let me = disk::profile(&start.prefix);
+    let me = if start.mac() { start.home() } else { disk::profile(&start.prefix) };
     let (root, sub) = match word.to_ascii_uppercase().as_str() {
+        "APPLICATION_SUPPORT" if start.mac() => (me, "Library/Application Support"),
+        "HOME" | "USERPROFILE" if start.mac() => (me, ""),
+        "DOCUMENTS" if start.mac() => (me, "Documents"),
+        w if start.mac() && w != "INSTALL" => return None,
         "INSTALL" => (start.folder.clone(), ""),
         "SAVED_GAMES" => (me, "Saved Games"),
         "DOCUMENTS" => (me, "Documents"),
@@ -671,10 +709,10 @@ impl Cloud for Gog {
     fn places(&self, start: &Start) -> Res<Vec<Place>> {
         let Some((client, _)) = self.client(&start.app)? else { return Ok(vec![]) };
         let v = match http::send(self.get(&format!("remote-config.gog.com/components/galaxy_client/clients/{client}?component_version=2.0.45")))? { Ok(a) => serde_json::from_str::<Value>(&a.text().map_err(|_| says("The connection broke off"))?)?, Err(r) if r.code == 404 => return Ok(vec![]), Err(r) => return Err(http::refusal(&r)) };
-        let c = &v["content"]["Windows"]["cloudStorage"];
+        let c = &v["content"][if start.mac() { "MacOS" } else { "Windows" }]["cloudStorage"];
         if !c["enabled"].as_bool().unwrap_or(false) { return Ok(vec![]); }
         let mut all: Vec<(String, String)> = list(&c["locations"]).filter_map(|l| Some((some(l, "name")?, some(l, "location")?))).collect();
-        if all.is_empty() { all.push(("__default".into(), format!("%LOCALAPPDATA%/GOG.com/Galaxy/Applications/{client}/Storage/Shared/Files"))); }
+        if all.is_empty() { all.push(("__default".into(), format!("%{}%/GOG.com/Galaxy/Applications/{client}/Storage/Shared/Files", if start.mac() { "APPLICATION_SUPPORT" } else { "LOCALAPPDATA" }))); }
         Ok(all.into_iter().filter_map(|(name, at)| Some(Place { name: format!("{name}/"), folder: place(&at, start)?, patterns: vec![], deep: true, only: None })).collect())
     }
 

@@ -1,0 +1,61 @@
+# The part that runs Mac programs: Machlator (K1rAQu, MIT; its frame generation and FSR 4 parts GPL-3.0), built from
+# its own source with its own build script. Only the libraries and the licences are taken from what that makes.
+name: mac
+on:
+  push:
+    paths: ['mac/**', '.github/workflows/mac.yml']
+  workflow_dispatch:
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  MACHLATOR: 3e2fbc7f0c948cfbb88e3e2534def44c8a6b7335
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: done
+        with:
+          path: out
+          key: mac-${{ env.MACHLATOR }}-${{ hashFiles('mac/**', '.github/workflows/mac.yml') }}
+      - name: Source
+        if: steps.done.outputs.cache-hit != 'true'
+        run: |
+          git init -q m && git -C m fetch -q --depth=1 https://github.com/K1rAQu/Machlator.git "$MACHLATOR" && git -C m checkout -q FETCH_HEAD
+          # Our libraries lie in the app's own folder, where Android finds them only by the name written inside.
+          python3 - m/tools/build_apk.py <<'P'
+          import sys
+          p = sys.argv[1]; s = open(p).read()
+          a = 'run([CLANGXX, TARGET, "-shared",'
+          assert s.count(a) == 1
+          open(p, 'w').write(s.replace(a, 'run([CLANGXX, TARGET, "-shared", f"-Wl,-soname,{name}", "-Wl,-z,max-page-size=16384",'))
+          P
+      - uses: actions/cache@v4
+        if: steps.done.outputs.cache-hit != 'true'
+        with:
+          path: m/.deps
+          key: mac-tools-${{ env.MACHLATOR }}
+      - uses: actions/cache@v4
+        if: steps.done.outputs.cache-hit != 'true'
+        with:
+          path: m/work/obj_cache
+          key: mac-objects-${{ env.MACHLATOR }}-${{ github.run_id }}
+          restore-keys: mac-objects-
+      - name: Build
+        if: steps.done.outputs.cache-hit != 'true'
+        env: { MACHLATOR_FULL_SPEED: '1', MACHLATOR_PINNED_KOTLIN: '1' }
+        run: |
+          (cd m && python3 tools/build_apk.py --keep-version --accept-licenses)
+          mkdir -p out apk && unzip -q m/work/Machlator.apk 'lib/arm64-v8a/*' 'assets/licenses/*' -d apk
+          ls -l apk/lib/arm64-v8a
+          mkdir out/licenses
+          for l in machlator mlr_vkhook mlr_lsfg mlr_fsr4lite mlr_sqlite3 mlr_steamhost EGL_mesa; do cp "apk/lib/arm64-v8a/lib$l.so" out/; done
+          cp apk/lib/arm64-v8a/libgallium-*.so out/
+          cp apk/assets/licenses/* out/licenses/ && rm -f out/licenses/Steam-*
+          echo "$MACHLATOR" > out/version
+          du -sh out
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: out, retention-days: 90 }

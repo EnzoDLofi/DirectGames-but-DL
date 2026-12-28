@@ -101,6 +101,8 @@ pub struct FileInfo {
     pub install_tags: Vec<String>,
     /// Full-file SHA-1; `None` when the manifest has none.
     pub sha1: Option<[u8; 20]>,
+    /// It is a link to this place (a Mac's frameworks); empty = a file.
+    pub link: String,
 }
 
 impl FileInfo {
@@ -450,8 +452,8 @@ fn parse_binary_after_magic(cur: &mut Cursor<'_>) -> Result<Manifest, String> {
     for f in files.iter_mut() {
         f.filename = b.fstring()?;
     }
-    for _ in 0..file_count {
-        b.fstring()?; // symlink targets
+    for f in files.iter_mut() {
+        f.link = b.fstring()?;
     }
     for f in files.iter_mut() {
         f.sha1 = Some(b.sha1()?);
@@ -1185,7 +1187,7 @@ mod tests {
         let m = Manifest {
             app: "Game".into(), version: "1.0-é".into(), launch_exe: "Bin/Game.exe".into(), launch_command: "-PCStore=EGS".into(), encrypted: false, chunk_dir: "ChunksV4".into(),
             unique_chunks: vec![chunk(1), chunk(2)],
-            files: vec![FileInfo { filename: "Bin/Game.exe".into(), parts: vec![ChunkPart { guid: [1, 2, 3, 4], offset: 5, size: 6 }], install_tags: vec!["de".into()], sha1: Some([3; 20]) }, FileInfo { filename: "leer".into(), sha1: Some([4; 20]), ..Default::default() }],
+            files: vec![FileInfo { filename: "Bin/Game.exe".into(), parts: vec![ChunkPart { guid: [1, 2, 3, 4], offset: 5, size: 6 }], link: String::new(), install_tags: vec!["de".into()], sha1: Some([3; 20]) }, FileInfo { filename: "leer".into(), sha1: Some([4; 20]), ..Default::default() }],
         };
         assert_eq!(parse_manifest(&write_manifest(&m, &[("CloudSaveFolder", "{AppData}/Ü")])).unwrap(), m);
     }

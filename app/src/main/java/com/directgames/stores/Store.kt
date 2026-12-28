@@ -34,6 +34,7 @@ data class Origin(val store: StoreId, val app: String, val version: String = "",
 
 /** A game the account owns, as the engine describes it; [json] goes back to it unchanged. */
 class Owned(val store: StoreId, val json: JSONObject) {
+    companion object { const val MAC = "macos" }
     val app: String = json.optString("app")
     val title: String = json.optString("title")
     private fun s(k: String) = if (json.isNull(k)) null else json.optString(k).ifEmpty { null }
@@ -43,6 +44,10 @@ class Owned(val store: StoreId, val json: JSONObject) {
     val steam get() = json.optInt("steam").takeIf { it > 0 }
     val key get() = "${store.name}:$app"
     private val more = json.optJSONObject("data")
+    /** Its files for a Mac are wanted, not those for Windows. */
+    val mac get() = more?.optString("os") == MAC
+    /** The same game with its files for a Mac. */
+    fun forMac() = Owned(store, JSONObject(json.toString()).put("data", (more?.let { JSONObject(it.toString()) } ?: JSONObject()).put("os", MAC)))
     /** For Xbox: "owned" or "gamepass", and which product is streamed, if any is. */
     val access: String = more?.optString("access") ?: ""
     val cloud: String? = more?.optString("cloud")?.takeIf { it.isNotEmpty() && it != "null" }

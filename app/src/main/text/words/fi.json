@@ -991,5 +991,20 @@
 "Steam has no such files of this game": "Steamissa ei ole tämän pelin tällaisia tiedostoja",
 "{} changed meanwhile": "{} muuttui kesken kaiken",
 "Get the files again": "Hae tiedostot uudelleen",
-"Story Mode": "Tarinatila"
+"Story Mode": "Tarinatila",
+"Mac game (.dmg)": "Mac-peli (.dmg)",
+"Mac support": "Mac-tuki",
+"Controller as mouse and keys": "Ohjain hiirenä ja näppäiminä",
+"Mac games need Android 12": "Mac-pelit vaativat Android 12:n",
+"Made for Intel Macs only": "Tehty vain Intel-Maceille",
+"A Windows game in a Mac wrapper": "Windows-peli Mac-kuoressa",
+"This Mac program cannot run here": "Tätä Mac-ohjelmaa ei voi ajaa täällä",
+"The game's program is missing": "Pelin ohjelma puuttuu",
+"The game's files are missing": "Pelin tiedostot puuttuvat",
+"No game is in this file": "Tässä tiedostossa ei ole peliä",
+"The game is there already": "Peli on jo siellä",
+"The graphics driver lacks something this game needs": "Näytönohjaimen ajurista puuttuu jotain, mitä peli tarvitsee",
+"The game has crashed": "Peli on kaatunut",
+"Starting Steam": "Käynnistetään Steam",
+"Minimize": "Pienennä"
 }

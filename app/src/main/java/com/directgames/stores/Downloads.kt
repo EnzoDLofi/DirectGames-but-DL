@@ -111,7 +111,7 @@ object Downloads {
     fun folder(volume: File, title: String) = File(volume, "DirectGames/Games/" + title.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "").replace(Regex("\\s+"), " ").trim(' ', '.').ifEmpty { "Game" })
 
     /** The folder of an installed game that this list has made, and nothing else. */
-    fun ours(game: GameEntry): File? = game.origin?.options?.get("place")?.let { File(it) }?.takeIf { d -> ours(d) && d.isDirectory && Library.load().none { it.id != game.id && within(it, d) } }
+    fun ours(game: GameEntry): File? = (game.origin?.options?.get("place")?.let { File(it) } ?: if (game.mac) com.directgames.core.Mac.bundle(File(game.exe))?.parentFile else null)?.takeIf { d -> ours(d) && d.isDirectory && Library.load().none { it.id != game.id && within(it, d) } }
 
     @Synchronized private fun start() {
         if (worker?.isAlive == true) return
@@ -120,7 +120,7 @@ object Downloads {
             while (true) { load(items.firstOrNull { it.state == State.WAITING } ?: break) }
             // Android wants a service to be up before it is stopped, also when there was next to nothing to load.
             Thread.sleep(1500)
-            if (!com.directgames.core.Updates.loading && !com.directgames.ports.Ports.busy) app.stopService(Intent(app, LoadService::class.java))
+            if (!com.directgames.core.Updates.loading && !com.directgames.ports.Ports.busy && !com.directgames.core.MacImage.busy) app.stopService(Intent(app, LoadService::class.java))
             synchronized(this) { worker = null }
             if (items.any { it.state == State.WAITING }) start()
         }
@@ -160,10 +160,11 @@ object Downloads {
 
     private fun finish(i: Item, r: JSONObject) {
         val options = r.optJSONObject("options")?.let { o -> o.keys().asSequence().associateWith { o.optString(it) } }.orEmpty()
-        val exe = r.optString("exe").takeIf { it.isNotEmpty() && it != "null" }?.let { File(i.folder, it) } ?: com.directgames.core.GameFinder.main(i.folder) ?: throw StoreProblem("The game is loaded, but its program was not found")
+        val mac = if (i.game.mac) com.directgames.core.Mac.main(i.folder)?.also { b -> com.directgames.core.Mac.problem(b)?.let { throw StoreProblem(it) } } ?: throw StoreProblem("The game is loaded, but its program was not found") else null
+        val exe = mac?.executable ?: r.optString("exe").takeIf { it.isNotEmpty() && it != "null" }?.let { File(i.folder, it) } ?: com.directgames.core.GameFinder.main(i.folder) ?: throw StoreProblem("The game is loaded, but its program was not found")
         val old = Library.load().firstOrNull { it.id == i.id }
-        val origin = Origin(i.game.store, i.game.app, r.optString("version"), (old?.origin?.options ?: emptyMap()) + options + mapOf("place" to i.folder.path) + (i.language?.let { mapOf("language" to it) } ?: emptyMap()) + if (i.extras.isEmpty()) emptyMap() else mapOf("extras" to i.extras.joinToString("\n")))
-        val entry = old?.copy(exe = exe.path, origin = origin) ?: GameEntry(i.id, i.game.title, exe.path, r.optString("arguments"), steam = i.game.steam, origin = origin)
+        val origin = Origin(i.game.store, i.game.app, r.optString("version"), (old?.origin?.options ?: emptyMap()) + options + mapOf("place" to i.folder.path) + (if (mac != null) mapOf("os" to Owned.MAC) else emptyMap()) + (i.language?.let { mapOf("language" to it) } ?: emptyMap()) + if (i.extras.isEmpty()) emptyMap() else mapOf("extras" to i.extras.joinToString("\n")))
+        val entry = old?.copy(exe = exe.path, origin = origin) ?: GameEntry(i.id, i.game.title, exe.path, r.optString("arguments"), steam = i.game.steam, origin = origin, mac = mac != null)
         Library.put(entry)
         finished?.invoke(entry)
     }

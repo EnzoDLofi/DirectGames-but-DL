@@ -16,10 +16,10 @@ pub fn text(v: &Value, k: &str) -> String { v[k].as_str().unwrap_or_default().in
 
 /// `Owned::data`: "ns", "id"; "needs" ("ubisoft", "ea"); "saves", "saves_in", "saves_out" (Epic's folder
 /// pattern for cloud saves and its lists of names); "args"; "ovt", "online" (true or absent); "dlc": [[app, ns, id, title]].
-pub fn item(game: &Owned) -> Item { Item { app: game.app.clone(), space: text(&game.data, "ns"), id: text(&game.data, "id"), title: game.title.clone() } }
+pub fn item(game: &Owned) -> Item { Item { app: game.app.clone(), space: text(&game.data, "ns"), id: text(&game.data, "id"), title: game.title.clone(), mac: game.data["os"] == "macos" } }
 pub fn dlc(game: &Owned) -> Vec<Item> {
     let words = |v: &Value| v.as_array().and_then(|a| <[Value; 4]>::try_from(a.clone()).ok()).map(|a| a.map(|w| w.as_str().unwrap_or_default().to_string()));
-    game.data["dlc"].as_array().into_iter().flatten().filter_map(words).map(|[app, space, id, title]| Item { app, space, id, title }).collect()
+    game.data["dlc"].as_array().into_iter().flatten().filter_map(words).map(|[app, space, id, title]| Item { app, space, id, title, mac: game.data["os"] == "macos" }).collect()
 }
 
 fn picture(entry: &Value, kinds: &[&str]) -> Option<String> {
@@ -33,7 +33,7 @@ fn game(it: &Item, entry: &Value) -> Owned {
     let other = said("ThirdPartyManagedApp").or(said("ThirdPartyManagedProvider")).unwrap_or_default().to_lowercase();
     if other.contains("ubisoft") || said("partnerLinkType") == Some("ubisoft") { data.insert("needs".into(), json!("ubisoft")); }
     else if other == "origin" || other.contains("ea app") { data.insert("needs".into(), json!("ea")); }
-    for (k, names) in [("saves", ["CloudSaveFolder", "CloudSaveFolder_Windows"]), ("saves_in", ["CloudIncludeList"; 2]), ("saves_out", ["CloudExcludeList"; 2]), ("args", ["AdditionalCommandLine"; 2])] {
+    for (k, names) in [("saves", ["CloudSaveFolder", "CloudSaveFolder_Windows"]), ("saves_mac", ["CloudSaveFolder_MAC"; 2]), ("saves_in", ["CloudIncludeList"; 2]), ("saves_out", ["CloudExcludeList"; 2]), ("args", ["AdditionalCommandLine"; 2])] {
         if let Some(v) = names.iter().find_map(|n| said(n)) { data.insert(k.into(), json!(v)); }
     }
     if said("OwnershipToken").is_some_and(|v| v.eq_ignore_ascii_case("true")) { data.insert("ovt".into(), json!(true)); }
@@ -77,7 +77,7 @@ fn sort(items: Vec<Item>, entries: &HashMap<String, Value>) -> Vec<Owned> {
 /// One page of the library: its games for Windows and where the next page begins.
 fn page(v: &Value, out: &mut Vec<Item>, seen: &mut HashSet<String>) -> Res<Option<String>> {
     for r in v["records"].as_array().ok_or_else(|| says("The store gave an answer we do not understand"))? {
-        let it = Item { app: text(r, "appName"), space: text(r, "namespace"), id: text(r, "catalogItemId"), title: text(r, "sandboxName") };
+        let it = Item { app: text(r, "appName"), space: text(r, "namespace"), id: text(r, "catalogItemId"), title: text(r, "sandboxName"), mac: false };
         let windows = r["platform"].as_array().map_or(true, |p| p.is_empty() || p.iter().any(|p| p == "Windows" || p == "Win32"));
         // Unreal Engine's own things, and developers' private corners.
         if it.app.is_empty() || it.app == "1" || !windows || matches!(it.space.as_str(), "ue" | "89efe5924d3d467c839449ab6ab52e7f") || r["sandboxType"] == "PRIVATE" { continue; }
@@ -182,7 +182,7 @@ mod tests {
         let bird = &all[3];
         assert_eq!((bird.app.as_str(), bird.cover.as_deref(), bird.wide.as_deref(), bird.logo.as_deref()), ("Bird", Some("https://i/a%20tall.png"), Some("https://i/w"), Some("https://i/l")));
         assert_eq!(bird.data, json!({ "ns": "n1", "id": "c1", "saves": "{AppData}/Bird", "args": "-x", "ovt": true, "online": true, "dlc": [["BirdHat", "n1", "c2", "A Hat"], ["BirdMusic", "n1", "c3", "Songs"]] }));
-        assert_eq!(dlc(bird)[0], Item { app: "BirdHat".into(), space: "n1".into(), id: "c2".into(), title: "A Hat".into() });
+        assert_eq!(dlc(bird)[0], Item { app: "BirdHat".into(), space: "n1".into(), id: "c2".into(), title: "A Hat".into(), mac: false });
         assert_eq!((&all[0].data["needs"], &all[2].data["needs"]), (&json!("ubisoft"), &json!("ea")));
     }
 

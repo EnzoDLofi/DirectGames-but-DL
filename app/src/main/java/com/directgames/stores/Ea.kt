@@ -20,7 +20,7 @@ object Ea {
     private val known = ConcurrentHashMap<String, Boolean>()
 
     /** Told by the installer data that EA puts into every game. */
-    fun on(game: GameEntry): Boolean = game.app == null && game.exe.isNotEmpty() && (game.origin == null || game.origin.store == StoreId.STEAM) && known.getOrPut(game.exe) {
+    fun on(game: GameEntry): Boolean = game.app == null && !game.mac && game.exe.isNotEmpty() && (game.origin == null || game.origin.store == StoreId.STEAM) && known.getOrPut(game.exe) {
         fun File.child(name: String) = File(this, name).takeIf { it.exists() } ?: list()?.firstOrNull { it.equals(name, true) }?.let { File(this, it) }
         generateSequence(File(game.exe).parentFile) { it.parentFile }.take(5).mapNotNull { it.child("__Installer") }.any { it.child("installerdata.xml") != null && it.child("LOC") != null }
     }

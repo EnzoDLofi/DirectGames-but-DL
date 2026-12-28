@@ -53,7 +53,9 @@ impl Default for Build { fn default() -> Self { Build { os: "windows".into(), br
 impl Build {
     pub fn read(v: &Value) -> Build {
         let t = |k: &str, usual: &str| v[k].as_str().map(str::trim).filter(|t| !t.is_empty()).unwrap_or(usual).to_string();
-        Build { os: t("os", "windows").to_lowercase(), branch: t("branch", "public"), port: v["port"] == true }
+        let os = t("os", "windows").to_lowercase();
+        // A Mac's programs are full of links, too.
+        Build { port: v["port"] == true || os == "macos", os, branch: t("branch", "public") }
     }
     fn has(&self, os: &str) -> bool { os.trim().is_empty() || listed(os, &self.os) }
     fn windows(&self) -> bool { self.os == "windows" }
@@ -197,19 +199,19 @@ pub struct Rule { pub root: String, pub path: String, pub pattern: String, pub d
     pub instead: Option<(String, String)> }
 
 /// None when the game keeps nothing in the cloud; an empty list when it does so by itself, through Steam.
-pub fn cloud(info: &KVNode, account: u64) -> Option<Vec<Rule>> {
+pub fn cloud(info: &KVNode, account: u64, os: &str) -> Option<Vec<Rule>> {
     let files = children(info, "ufs/savefiles");
     if files.is_empty() && number(info, "ufs/quota") == 0 && number(info, "ufs/maxnumfiles") == 0 { return None; }
     let fill = |p: String| p.replace("{64BitSteamID}", &account.to_string()).replace("{Steam3AccountID}", &(account as u32).to_string());
     Some(files.iter().filter_map(|f| {
         let root = text(f, "root").trim_matches('%').to_string();
         let on = children(f, "platforms");
-        if root.is_empty() || !(on.is_empty() || on.iter().any(|p| { let p = p.as_string(""); p.eq_ignore_ascii_case("windows") || p.eq_ignore_ascii_case("all") })) { return None; }
+        if root.is_empty() || !(on.is_empty() || on.iter().any(|p| { let p = p.as_string(""); p.eq_ignore_ascii_case(os) || p.eq_ignore_ascii_case("all") })) { return None; }
         let mut path = slashes(&fill(text(f, "path")));
         let pattern = text(f, "pattern").replace('\\', "/");
         let pattern = match pattern.rsplit_once('/') { Some((dir, name)) => { path = slashes(&format!("{path}/{dir}")); name.to_string() } None => pattern };
         if path.split('/').any(|p| p == "..") { return None; }
-        let instead = children(info, "ufs/rootoverrides").iter().find(|o| text(o, "root").trim_matches('%').eq_ignore_ascii_case(&root) && text(o, "os").eq_ignore_ascii_case("windows") && matches!(text(o, "oscompare").as_str(), "" | "=")).map(|o| {
+        let instead = children(info, "ufs/rootoverrides").iter().find(|o| text(o, "root").trim_matches('%').eq_ignore_ascii_case(&root) && text(o, "os").eq_ignore_ascii_case(os) && matches!(text(o, "oscompare").as_str(), "" | "=")).map(|o| {
             let mut p = path.clone();
             for t in children(o, "pathtransforms") { let find = slashes(&fill(text(t, "find"))); if !find.is_empty() { p = slashes(&p.replace(&find, &slashes(&fill(text(t, "replace"))))); } }
             (text(o, "useinstead").trim_matches('%').to_string(), slashes(&format!("{}/{p}", fill(text(o, "addpath")))))
@@ -286,6 +288,7 @@ pub mod tests {
             "branches" { "beta" { "buildid" "3" } "secret" { "buildid" "4" "pwdrequired" "1" } "2_5_old" { "buildid" "2" "description" "Patch 2.5" } "public" { "buildid" "9" } } } }"#);
         let on = |v: Value| depots(7, &i, &Build::read(&v)).iter().map(|d| (d.id, d.manifest, d.branch.clone())).collect::<Vec<_>>();
         assert_eq!(on(Value::Null), [(1, 11, "public".into()), (3, 31, "public".into())]);
+        assert!(Build::read(&json!({ "os": "macos" })).port && !Build::read(&json!({})).port);
         assert_eq!(on(json!({ "os": "macos" })), [(2, 21, "public".into()), (3, 31, "public".into())]);
         assert_eq!(on(json!({ "os": "macos", "branch": "2_5_old" })), [(2, 22, "2_5_old".into())]);
         assert_eq!(branches(&i, "macos"), [json!({ "name": "public", "description": "", "build": "9" }), json!({ "name": "2_5_old", "description": "Patch 2.5", "build": "2" })]);
@@ -309,12 +312,12 @@ pub mod tests {
 
     #[test]
     fn cloud_rules_for_windows() {
-        let r = cloud(&vdf(GAME), 76561197960265728 + 42).unwrap();
+        let r = cloud(&vdf(GAME), 76561197960265728 + 42, "windows").unwrap();
         assert_eq!(r.len(), 3);
         assert_eq!((r[0].path.as_str(), r[0].deep, r[0].pattern.as_str()), ("My Games/MadeUp/42", true, "*.sav"));
         assert_eq!((r[1].path.as_str(), r[1].pattern.as_str(), r[1].deep), ("save", "slot?.dat", false));
         assert_eq!(r[2].instead, Some(("WinAppDataRoaming".into(), "New/Old".into())));
-        assert_eq!(cloud(&vdf(r#""a" { "ufs" { "quota" "5" } }"#), 1), Some(vec![]));
-        assert_eq!(cloud(&vdf(r#""a" { "common" { } }"#), 1), None);
+        assert_eq!(cloud(&vdf(r#""a" { "ufs" { "quota" "5" } }"#), 1, "windows"), Some(vec![]));
+        assert_eq!(cloud(&vdf(r#""a" { "common" { } }"#), 1, "windows"), None);
     }
 }

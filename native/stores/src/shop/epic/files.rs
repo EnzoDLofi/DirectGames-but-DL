@@ -23,7 +23,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, UNIX_EPOCH};
 
-const ASSETS: &str = "https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/public/assets/v2/platform/Windows/namespace";
+const ASSETS: &str = "https://launcher-public-service-prod06.ol.epicgames.com/launcher/api/public/assets/v2/platform";
 /// What we remember of an installation, in its folder: the store's number and version of the game, the
 /// `game` facts from its library entry, the `lists` of files (packed, base64) by app, and while
 /// something is under way the same of the `next` state.
@@ -72,7 +72,9 @@ fn spoken(m: &Manifest, wish: Option<&str>) -> Option<&'static str> {
 fn wanted(m: &Manifest, wish: Option<&str>, extras: &[String]) -> Vec<usize> {
     let mut tags: Vec<String> = extras.iter().filter_map(|e| e.strip_prefix("tag:")).map(Into::into).collect();
     if let Some(l) = spoken(m, wish).and_then(|id| LANGUAGES.iter().find(|l| l.0 == id)) { tags.extend(l.2.iter().map(|t| t.to_string())); }
-    resolve_install_files(m, Some(&tags))
+    let mut all = resolve_install_files(m, Some(&tags));
+    all.retain(|f| m.files[*f].link.is_empty());
+    all
 }
 
 fn size(m: &Manifest, files: &[usize]) -> u64 { files.iter().map(|f| m.files[*f].file_size()).sum() }
@@ -81,13 +83,14 @@ impl Epic {
     /// Epic's entry for the newest version; None when there is nothing to load.
     pub(super) fn element(&self, it: &Item) -> Res<Option<Value>> {
         if it.space.is_empty() || it.id.is_empty() { return Err(says("Load the list of your games again")); }
-        let v = match self.json(|c, _| c.get(self.url(&format!("{ASSETS}/{}/catalogItem/{}/app/{}/label/Live", it.space, it.id, it.app))))? { Ok(v) => v, Err(r) if r.code == 404 => return Ok(None), Err(r) => return Err(refusal(&r)) };
+        let v = match self.json(|c, _| c.get(self.url(&format!("{ASSETS}/{}/namespace/{}/catalogItem/{}/app/{}/label/Live", if it.mac { "Mac" } else { "Windows" }, it.space, it.id, it.app))))? { Ok(v) => v, Err(r) if r.code == 404 => return Ok(None), Err(r) => return Err(refusal(&r)) };
         Ok(v["elements"].get(0).filter(|e| e["manifests"].as_array().is_some_and(|m| !m.is_empty())).cloned())
     }
 
     fn build(&self, it: &Item) -> Res<Option<Arc<Build>>> {
         // An installation usually comes right after its offer.
-        if let Some(b) = hold(&self.builds).get(&it.app).filter(|b| b.at.elapsed() < Duration::from_secs(600)) { return Ok(Some(b.clone())); }
+        let key = if it.mac { format!("{} mac", it.app) } else { it.app.clone() };
+        if let Some(b) = hold(&self.builds).get(&key).filter(|b| b.at.elapsed() < Duration::from_secs(600)) { return Ok(Some(b.clone())); }
         let Some(e) = self.element(it)? else { return Ok(None) };
         let (mut hosts, mut packed, mut wrong) = (Vec::<String>::new(), None, says("The game's list of files could not be loaded"));
         for m in e["manifests"].as_array().into_iter().flatten() {
@@ -117,8 +120,26 @@ impl Epic {
         let b = Arc::new(Build { version, deployment: text(&config, "deploymentId"), hosts, packed, list, at: Instant::now() });
         let mut all = hold(&self.builds);
         all.retain(|_, b| b.at.elapsed() < Duration::from_secs(600));
-        all.insert(it.app.clone(), b.clone());
+        all.insert(key, b.clone());
         Ok(Some(b))
+    }
+
+    /// Whether there is a version for a Mac, and one for ARM; None = there is none at all.
+    pub(super) fn mac(&self, game: &Owned) -> Res<Option<bool>> {
+        if game.data["needs"] == "ea" { return Ok(None); }
+        let Some(b) = self.build(&Item { mac: true, ..item(game) })? else { return Ok(None) };
+        let names = crate::shop::mac_programs(b.list.files.iter().filter(|f| f.link.is_empty()).map(|f| (f.filename.as_str(), f.file_size())));
+        let Some(p) = names.first().and_then(|n| b.list.files.iter().find(|f| f.filename == *n)).and_then(|f| f.parts.first()) else { return Ok(Some(false)) };
+        let Some(c) = b.list.unique_chunks.iter().find(|c| c.guid == p.guid) else { return Ok(Some(false)) };
+        let mut wrong = says("The connection broke off");
+        for h in &b.hosts {
+            match send(client().get(format!("{h}/{}", c.path(&b.list.chunk_dir))).header("User-Agent", USER_AGENT)) {
+                Ok(Ok(a)) => if let Some(all) = a.bytes().ok().and_then(|x| crate::store_dl::epic::chunk::open(&x, c.verifiable_sha1()).ok()) { return Ok(Some(crate::shop::arm(all.get(p.offset as usize..).unwrap_or_default()).unwrap_or(false))); },
+                Ok(Err(r)) => wrong = refusal(&r),
+                Err(w) => wrong = w,
+            }
+        }
+        Err(wrong)
     }
 
     fn main_build(&self, game: &Owned) -> Res<Arc<Build>> {
@@ -166,7 +187,7 @@ impl Epic {
         let mut builds = vec![(game.app.clone(), main.clone(), wanted(&main.list, spoken, &wish.extras))];
         for d in dlc(game).iter().filter(|d| wish.extras.contains(&format!("dlc:{}", d.app))) {
             task.check()?;
-            if let Some(b) = self.build(d)? { let all = (0..b.list.files.len()).collect(); builds.push((d.app.clone(), b, all)); }
+            if let Some(b) = self.build(d)? { let all = (0..b.list.files.len()).filter(|f| b.list.files[*f].link.is_empty()).collect(); builds.push((d.app.clone(), b, all)); }
         }
 
         fs::create_dir_all(root)?;
@@ -265,6 +286,12 @@ impl Epic {
         for (k, v) in [("store", json!("EPIC")), ("app", json!(game.app)), ("title", json!(game.title)), ("game", Value::Object(facts)), ("command", json!(main.list.launch_command.trim())), ("lists", lists), ("finished", json!(now()))] { n.insert(k.into(), v); }
         write(root, &Value::Object(n))?;
         hold(&self.builds).clear();
+        if item(game).mac {
+            let links: Vec<(String, String)> = builds.iter().flat_map(|(_, b, _)| &b.list.files).filter(|f| !f.link.is_empty()).map(|f| (f.filename.clone(), f.link.clone())).collect();
+            for (l, t) in &links { inside(root, l)?; if t.starts_with('/') { return Err(says("The store named a wrong file")); } }
+            if !links.is_empty() { task.says(Some("Finishing")); crate::shop::steam::links::write(root, &links, task)?; }
+            return Ok(Installed { version: main.version.clone(), ..Default::default() });
+        }
         let names: Vec<(&str, u64)> = builds[0].2.iter().map(|f| &main.list.files[*f]).map(|f| (f.filename.as_str(), f.file_size())).collect();
         Ok(Installed { version: main.version.clone(), exe: program(root, &main.list.launch_exe, &game.title, &names), arguments: main.list.launch_command.trim().into(), options: Map::new() })
     }

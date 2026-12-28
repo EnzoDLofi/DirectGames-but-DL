@@ -991,5 +991,20 @@
 "Steam has no such files of this game": "Steam nie ma takich plików tej gry",
 "{} changed meanwhile": "W międzyczasie zmienił się plik {}",
 "Get the files again": "Pobierz pliki ponownie",
-"Story Mode": "Tryb fabularny"
+"Story Mode": "Tryb fabularny",
+"Mac game (.dmg)": "Gra na Maca (.dmg)",
+"Mac support": "Obsługa gier z Maca",
+"Controller as mouse and keys": "Kontroler jako mysz i klawisze",
+"Mac games need Android 12": "Gry z Maca wymagają Androida 12",
+"Made for Intel Macs only": "Tylko dla Maców z procesorem Intel",
+"A Windows game in a Mac wrapper": "Gra z Windows w opakowaniu dla Maca",
+"This Mac program cannot run here": "Ten program z Maca nie może tu działać",
+"The game's program is missing": "Brakuje programu gry",
+"The game's files are missing": "Brakuje plików gry",
+"No game is in this file": "W tym pliku nie ma gry",
+"The game is there already": "Gra już tam jest",
+"The graphics driver lacks something this game needs": "Sterownikowi graficznemu brakuje czegoś, czego ta gra potrzebuje",
+"The game has crashed": "Gra uległa awarii",
+"Starting Steam": "Uruchamianie Steam",
+"Minimize": "Minimalizuj"
 }

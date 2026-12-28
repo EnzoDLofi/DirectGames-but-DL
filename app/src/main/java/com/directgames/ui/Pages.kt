@@ -507,6 +507,7 @@ fun GameOptions(activity: MainActivity, start: GameEntry, onClose: () -> Unit, f
                 Line("Remove", warn = true) { open = "remove" }
             } else ArtLines(game) { open = it }
         }
+        game.mac -> MacOptions(activity, game, rates, adding, onClose, { open = it }, { t, n -> keep { it.copy(parts = if (n == null) it.parts - t else it.parts + (t to n)) } }, { add(PartType.DRIVER) }) { how -> keep(how) }
         else -> { val tabs = listOf("Game", "Store", "Controls", "Frames", "Picture", "System", "Art").filter { it != "Store" || game.origin != null }
         Sheet(game.name, onClose, tabs = tabs, tab = tab, onTab = { tab = it }) {
             @Composable fun part(t: PartType) = PartPick(t.title, t, game.parts[t], { add(t) }) { n -> keep { it.copy(parts = if (n == null) it.parts - t else it.parts + (t to n)) } }
@@ -556,6 +557,47 @@ fun GameOptions(activity: MainActivity, start: GameEntry, onClose: () -> Unit, f
                 else -> ArtLines(game) { open = it }
             }
         } }
+    }
+}
+
+/** A Mac game has no Windows, so what belongs to that is left out. */
+@Composable
+private fun MacOptions(activity: MainActivity, game: GameEntry, rates: List<Float>, adding: Boolean, onClose: () -> Unit, open: (String) -> Unit, part: (PartType, String?) -> Unit, driver: () -> Unit, keep: ((GameEntry) -> GameEntry) -> Unit) {
+    var tab by remember { mutableIntStateOf(0) }
+    val tabs = listOf("Game", "Store", "Controls", "Frames", "Picture", "System", "Art").filter { it != "Store" || game.origin != null }
+    Sheet(game.name, onClose, tabs = tabs, tab = tab, onTab = { tab = it }) {
+        when (tabs[tab]) {
+            "Store" -> StoreLines(activity, game, onClose) { o -> keep { it.copy(origin = it.origin?.copy(options = o)) } }
+            "Game" -> {
+                Line("Saves") { open("saves") }
+                Line("Name", game.name) { open("name") }
+                Line("Start options", game.arguments.ifEmpty { "None" }) { open("arguments") }
+                Line("Use recommended") { keep { it.copy(size = null, limit = null, hz = 0, shape = 0, look = Look(), plainLimit = null, lookDriver = null, parts = emptyMap(), cores = null) } }
+                Line(if (Downloads.ours(game) != null) "Uninstall" else "Remove", warn = true) { open("remove") }
+            }
+            "Controls" -> {
+                var version by remember { mutableIntStateOf(0) }
+                val how = remember(game.id) { Handling.of(game) }
+                fun changed() { version++; keep { it } }
+                version.let { MacPadPick(how, ::changed) }
+                ControlLines(how, game.layout, true, version, ::changed, {}, { onClose(); com.directgames.play.EditorActivity.open(activity, game.id) }) { l -> keep { it.copy(layout = l) } }
+            }
+            "Frames" -> {
+                LimitPick(game.limit, Settings.limit, game.look, game.hz, rates) { v -> keep { it.copy(limit = v) } }
+                MadeLines(game.look, adding, { open("lossless") }) { l -> keep { it.with(l) } }
+                RefreshPick(game.hz, rates) { v -> keep { it.copy(hz = v) } }
+            }
+            "Picture" -> {
+                SizePick(game.size, Settings.size ?: GameEntry.DEFAULT_SIZE, { open("size") }) { v -> keep { it.copy(size = v) } }
+                PictureLines(game.shape, game.look, { v -> keep { it.copy(shape = v) } }) { l -> keep { it.copy(look = l) } }
+            }
+            "System" -> {
+                PartPick(PartType.DRIVER.title, PartType.DRIVER, game.parts[PartType.DRIVER], driver) { n -> part(PartType.DRIVER, n) }
+                Line("Processor cores", coresSay(game.cores)) { open("cores") }
+                Line("Environment variables", Runner.variables(game.variables).size.let { if (it == 0) "None" else "$it" }) { open("variables") }
+            }
+            else -> ArtLines(game, open)
+        }
     }
 }
 

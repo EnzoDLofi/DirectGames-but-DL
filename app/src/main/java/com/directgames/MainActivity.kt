@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        com.directgames.core.Settings.reload()
         visits.intValue++
     }
 

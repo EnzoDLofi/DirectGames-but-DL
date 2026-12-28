@@ -61,7 +61,7 @@ object Report {
         fun put(name: String, value: Any?) { append(name).append(": ").append(value ?: "as in the app").append('\n') }
         append("\n== Game\n")
         put("Name", g.name)
-        put("File", g.exe + if (File(g.exe).isFile) " (${File(g.exe).length()} bytes, ${if (ExeInfo.is64Bit(File(g.exe)) == false) "32" else "64"} bit)" else "")
+        put("File", g.exe + if (File(g.exe).isFile) " (${File(g.exe).length()} bytes, ${if (g.mac) "Mac" else if (ExeInfo.is64Bit(File(g.exe)) == false) "32 bit" else "64 bit"})" else "")
         put("Store", g.origin?.let { o -> "${o.store.title} ${o.app}, version ${o.version}, " + o.options.filterKeys { it in setOf("start", "input", "goldberg", "eos", "ovt", "offline", "cloud", "saves", "runtime", "language", "program", "redist") }.entries.joinToString(" ") } ?: "none")
         put("Picture size", g.size); put("Frame limit", g.limit); put("Refresh rate", if (g.hz == 0) "matches the game" else "${g.hz}")
         put("Vsync", GameEntry.VSYNC[g.vsync]); put("Shape", GameEntry.SHAPES[g.shape]); put("Picture", g.look)

@@ -35,6 +35,10 @@ class Handling private constructor(own: Map<String, Any>?, private val keep: (Ma
     var pointerSpeed: Int
         get() = get("pointerSpeed", Settings.pointerSpeed)
         set(v) = set("pointerSpeed", v, Settings.pointerSpeed) { Settings.pointerSpeed = v }
+    /** A Mac game that knows no controllers gets a mouse and keys from one: "auto", "on", "off". */
+    var padAsKeys: String
+        get() = get("padAsKeys", Settings.padAsKeys)
+        set(v) = set("padAsKeys", v, Settings.padAsKeys) { Settings.padAsKeys = v }
     var vibration: Int
         get() = get("vibration", Settings.vibration)
         set(v) = set("vibration", v, Settings.vibration) { Settings.vibration = v }

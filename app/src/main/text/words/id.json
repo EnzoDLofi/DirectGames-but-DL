@@ -991,5 +991,20 @@
 "Steam has no such files of this game": "Steam tidak punya file seperti itu untuk game ini",
 "{} changed meanwhile": "{} berubah saat proses",
 "Get the files again": "Ambil file lagi",
-"Story Mode": "Mode Cerita"
+"Story Mode": "Mode Cerita",
+"Mac game (.dmg)": "Game Mac (.dmg)",
+"Mac support": "Dukungan Mac",
+"Controller as mouse and keys": "Kontroler sebagai mouse dan tombol",
+"Mac games need Android 12": "Game Mac memerlukan Android 12",
+"Made for Intel Macs only": "Hanya dibuat untuk Mac Intel",
+"A Windows game in a Mac wrapper": "Game Windows dalam pembungkus Mac",
+"This Mac program cannot run here": "Program Mac ini tidak bisa berjalan di sini",
+"The game's program is missing": "Program game tidak ada",
+"The game's files are missing": "File game tidak ada",
+"No game is in this file": "Tidak ada game di file ini",
+"The game is there already": "Game sudah ada di sana",
+"The graphics driver lacks something this game needs": "Driver grafis kekurangan sesuatu yang dibutuhkan game ini",
+"The game has crashed": "Game mengalami crash",
+"Starting Steam": "Memulai Steam",
+"Minimize": "Kecilkan"
 }

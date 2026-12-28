@@ -991,5 +991,20 @@
 "Steam has no such files of this game": "Steam にはこのゲームの該当ファイルがありません",
 "{} changed meanwhile": "{} が途中で変更されました",
 "Get the files again": "ファイルをもう一度取得",
-"Story Mode": "ストーリーモード"
+"Story Mode": "ストーリーモード",
+"Mac game (.dmg)": "Mac用ゲーム (.dmg)",
+"Mac support": "Macサポート",
+"Controller as mouse and keys": "コントローラーをマウスとキーとして使う",
+"Mac games need Android 12": "Mac用ゲームにはAndroid 12が必要です",
+"Made for Intel Macs only": "Intel製Mac専用です",
+"A Windows game in a Mac wrapper": "Mac用に包まれたWindowsゲームです",
+"This Mac program cannot run here": "このMac用プログラムはここでは動きません",
+"The game's program is missing": "ゲームのプログラムがありません",
+"The game's files are missing": "ゲームのファイルがありません",
+"No game is in this file": "このファイルにゲームはありません",
+"The game is there already": "ゲームはすでにそこにあります",
+"The graphics driver lacks something this game needs": "このゲームに必要な機能がグラフィックドライバーにありません",
+"The game has crashed": "ゲームがクラッシュしました",
+"Starting Steam": "Steamを起動しています",
+"Minimize": "最小化"
 }

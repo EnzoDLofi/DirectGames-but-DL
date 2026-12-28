@@ -174,6 +174,7 @@ fun Home(activity: MainActivity) {
             g.app != null && PortSaves.of(g.app) != null -> PortPlay.start(g.name, g.app)
             g.app != null -> if (!AndroidGames.open(activity, g)) Toast.makeText(activity, "${g.name} is no longer installed", Toast.LENGTH_LONG).show()
             g.exe.isEmpty() -> install(g)
+            g.mac -> GameActivity.open(activity, g)
             asks(g) != null -> asks(g)!!.let { s -> if (s in Shelf.accounts && Shelf.problems[s] == null) signed(g, s) else waiting = g }
             g.origin?.store == StoreId.STEAM && g.origin.options["start"].isNullOrEmpty() -> starting = g
             else -> GameActivity.open(activity, g)
@@ -197,9 +198,9 @@ fun Home(activity: MainActivity) {
                     else Text("DirectGames", Modifier.padding(top = 4.dp, bottom = 4.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = Color.White)
                     if (beside) Box(Modifier.weight(1f).padding(start = 2.dp)) { chips(Modifier) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        UpdatePill(!wide && (Downloads.items.isNotEmpty() || Ports.jobs.isNotEmpty()), { updating = true }) { loading = true }
+                        UpdatePill(!wide && (Downloads.items.isNotEmpty() || Ports.jobs.isNotEmpty() || com.directgames.core.MacImage.jobs.isNotEmpty()), { updating = true }) { loading = true }
                         DownloadPill { loading = true }
-                        Shelf.steam?.let { SteamSign(it, !beside && (wide || Downloads.items.isEmpty() && Ports.jobs.isEmpty() && !Updates.shown)) { friends = true } }
+                        Shelf.steam?.let { SteamSign(it, !beside && (wide || Downloads.items.isEmpty() && Ports.jobs.isEmpty() && com.directgames.core.MacImage.jobs.isEmpty() && !Updates.shown)) { friends = true } }
                     }
                 }
                 if (!beside) chips(Modifier)

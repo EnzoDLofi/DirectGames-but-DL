@@ -991,5 +991,20 @@
 "Steam has no such files of this game": "Steam har inga sådana filer för spelet",
 "{} changed meanwhile": "{} ändrades under tiden",
 "Get the files again": "Hämta filerna igen",
-"Story Mode": "Berättelseläge"
+"Story Mode": "Berättelseläge",
+"Mac game (.dmg)": "Mac-spel (.dmg)",
+"Mac support": "Mac-stöd",
+"Controller as mouse and keys": "Handkontroll som mus och tangenter",
+"Mac games need Android 12": "Mac-spel kräver Android 12",
+"Made for Intel Macs only": "Endast gjort för Intel-Mac",
+"A Windows game in a Mac wrapper": "Ett Windows-spel i ett Mac-skal",
+"This Mac program cannot run here": "Det här Mac-programmet kan inte köras här",
+"The game's program is missing": "Spelets program saknas",
+"The game's files are missing": "Spelets filer saknas",
+"No game is in this file": "Det finns inget spel i den här filen",
+"The game is there already": "Spelet finns redan där",
+"The graphics driver lacks something this game needs": "Grafikdrivrutinen saknar något som spelet behöver",
+"The game has crashed": "Spelet har kraschat",
+"Starting Steam": "Startar Steam",
+"Minimize": "Minimera"
 }

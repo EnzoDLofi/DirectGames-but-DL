@@ -2,8 +2,12 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
-
-
+## 2026-12-28 2:46 AM EST — Control: black characters solved, it was our graphics driver (feat/mac, driver fix in Banners-Turnip)
+- Cause: the Adreno 850 writes the result of `rgetpos` (position of an MSAA sample) to half registers whatever type is asked for. Turnip asked for full ones, so the position never arrived and register r(N/2) was overwritten; in Control's material shaders (4x MSAA) that was the slot number of the fog texture, and the fog hid the characters.
+- Fix: Banners-Turnip `fix/a850-sample-pos` (patches/one/a850_sample_pos_half.py). Device-proven on the Red Magic 12 Pro: same place in gameplay as Qualcomm's driver, 46 fps as before; official tests (sample positions / interpolation) 12 failures before, 0 after, Qualcomm 0.
+- Correction: the entry below says "not a missing barrier" (right) and suggests the phone's own driver for this chip; with the fixed driver that is not needed.
+- On the phone: driver "Banners-Turnip A850 fix (test)" added and chosen for Control; save restored.
+- Open: merge + release of the driver (user), then the new driver part in the app.
 
 
 ## 2026-12-28 3:24 AM EST - BattlEye, the official way (feat/battleye, WORKS by hand on the Odin, not in the app yet)
@@ -33,6 +37,13 @@ Built: 2384ceb6 (first start and Options; no Game .exe, no Start offline there; 
 Device test (Odin): the question looks right in portrait; "Rockstar only" with Remember off: signed in, main menu, no Steam running, choice not kept. NOT tried on the device: the line in Options, Remember on.
 Next: main = owner's word.
 
+## 2026-12-28 12:59 AM EST — Control: people are black with our driver, right with the phone's own (Red Magic, PROVEN)
+
+- Owner's video (5:59, 12:36 to 12:42 AM): played 340 s, 34,016 frames, no errors in the log; 14 to 24 FPS on Ultra at 1920x1080, 64 to 76 on Low. Jesse is a black shape on every level but for short moments; hair and rooms are right.
+- Same spot in the hall, in play, three starts on the hidden screen, 720p Low, GPU held at 636 MHz: Banners-Turnip AIO 20261216-r2 (Adreno 850) black, 46 FPS; Qualcomm 512.891.9 lit, 45 FPS; Turnip with TU_DEBUG=flushall black, 30 to 40 FPS (also the people outside). So no missing wait between passes; something in how our driver draws or shades the animated people.
+- Control on the Red Magic is set to "Phone's own". The save and all other choices were put back.
+- Open: cause in Turnip A8xx (next: TU_DEBUG nolrz, noubwc, sysmem/gmem; the game's MSAA off; Odin's Adreno 830), and whether Mac games should take the phone's own driver by themselves = owner's word.
+
 ## 2026-12-28 12:36 AM EST - Rockstar: GTA V runs signed in (feat/rockstar, on main)
 Why: GTA V takes our sign-in ("Applying ticket"), then looks for Profiles/<number>/profile.dat, which Rockstar's launcher leaves behind, and without it stays "NOT LOGGED IN".
 Built: `profile.rs` writes that file for the signed-in user at each start and takes it away at the end; the key comes from the user's own socialclub.dll. The sign-in is now made out for the game (ExchangeTitleAccessToken); a Steam game gets the launcher's options (-fromRGL -useSteam -steamAppId -rglLanguage); Steam's client starts our stand-in directly.
@@ -43,6 +54,46 @@ Device test 12:42-12:52 AM EST (Odin 3 Portal, e32f2c93, start without Steam): s
 Test lines taken out (033b1765): they had put the Rockstar account number into rockstar.log. Run 52238481344 green; on the Odin at 1:25 AM: started through SteamLite, signed in, main menu.
 Owner, 1:22 AM: Rockstar support, the faster downloads to SD cards and the Steam sign-in protection go to main. Not a release.
 Done from: install on the Odin, start GTA V without Steam ("goldberg"); then take the TRY lines out.
+
+## 2026-12-28 12:32 AM EST — Mac games: unpacking a .dmg like a download (feat/mac 1e607ee4, building)
+
+Owner 12:28 AM: a percentage in the pop-up, and it should minimize to the box at the top.
+
+- The pop-up shows percent, speed and how much; "Minimize" (or X) leaves it to the list of downloads and the box at the top; Pause, Go on, Stop and delete there. The phone stays awake (LoadService), one image at a time.
+- Broken off (app ended by Android): it waits in the list as Paused and goes on where it was, instead of beginning anew.
+- Tried outside the app with OpenTTD's .dmg: pause, go on with a new installer, files the same byte for byte; stop leaves nothing, the image stays.
+
+## 2026-12-28 12:28 AM EST — Mac games: Control runs to its menu (f3f2cc54, Red Magic, by the owner)
+
+- His own .dmg (27.8 GB packed, 46 GB unpacked) through "Add game". 52 s: 144 FPS in the menu, 1.8 GB of memory, no faults, ended by itself in 1.1 s. Playing is next.
+
+## 2026-12-28 12:17 AM EST — Mac games: test app f3f2cc54 (feat/mac, on the Red Magic, waiting on the Odin)
+
+- Starting Steam's client twice (1558ee1a) did NOT help the very first start: it says "ready" about 7 s before it knows what the account has. Now the app waits for its list (f3f2cc54). NOT tried again yet: the same account was in use on the Odin (GTA V), and Steam allows one place at a time.
+- .dmg through "Add game" works (OpenTTD). Automatic backups hold DEFCON's saves.
+- Run 52229618069 green; test app DirectGames-mac-f3f2cc54.apk (sha 2e3fa96d...) installed on the Red Magic, lies in the Odin's Download, not installed there.
+
+## 2026-12-28 12:01 AM EST — Mac games run (feat/mac, PROVEN on the Red Magic on a screen of its own, Odin next)
+
+- LÖVE 11.5 (free, OpenGL): 60 FPS on the first try; HUD, on-screen buttons, our menu, SGSR and WFG x2 switched on while it ran, quit "ended by itself after 1.1 s", log and choices kept.
+- DEFCON (Steam 1520, the owner's): "Version: Mac" offered, 146 MB, starts, touch works, "Steam auth accepted: full game licence", his name in the lobby.
+- Fixed on the way: links in Steam's Mac files were not made into copies ("The folder cannot be written"); Valve's client answers no game in its very first run, so it is started twice then.
+- Does not run: OpenTTD (draws through CAOpenGLLayer, which Machlator does not have). Cancel works. Its .dmg is read and unpacked right.
+- How it was tried: a virtual display (scrcpy server 3.3.3, new_display) and `am start --display N` as root, so the owner's screen stayed free (/root/work/mactest).
+- Not tried: controller, gyro, LSFG, GOG, Epic, cloud saves with files in them, .dmg through the page, a large game, any phone but this one.
+
+## 2026-12-27 11:31 PM EST — Mac games (feat/mac, built, NOT tried on a device yet)
+
+Owner's go 11:04 PM: all steps on the Red Magic, on this branch (off 89bc5c81), then the test on the Odin. No main, no release.
+
+- Engine: Machlator 0.6.49 (3e2fbc7) unchanged, built from source by mac.yml (run 52221786059, green). 12 MB packed. It lies in files/mac and is fetched on first use; a test app carries it (assets/parts/mac-engine.tar.zst). For a release it has to be put on Nightlies (directgames-parts) or into the app: owner's word.
+- MacActivity (the app's process: parts, saves, sign-ins, log; comes back even when Android ended the app meanwhile) -> MacScreen (":mac", the engine; ends with the game). Settings are read from the file again when another process changed it.
+- Menu, HUD, frame limit, LSFG/WFG, upscaling and effects (through dgscreen, as with streams), layouts, touch, mouse, keys, gyro, vibration. A controller becomes mouse and keys for games that know none (Automatic/On/Off).
+- Add game: a folder with .app, or a .dmg (the image stays). "Mac" sign. Options without the Windows parts.
+- Steam, GOG, Epic: "Version: Windows / Mac", shown only when the first bytes of the game's program show an ARM part. Links in the files become copies. Cloud saves for all three.
+- Steam online: Valve's own client for Android, from Valve's server, in ":macsteam", signed in with the app's sign-in; our own connection steps aside meanwhile. "Start offline" without it.
+- Tests: Rust 366, MacTest 4. Texts in 33 languages.
+- Next: green build, test app, DEFCON (Steam) on the Odin.
 
 ## 2026-12-27 10:12 PM EST — Steam games to an SD card load about twice as fast? (feat/rockstar, being tried)
 

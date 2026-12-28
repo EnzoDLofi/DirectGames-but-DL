@@ -17,8 +17,8 @@ object Launch {
     /** The game as the engine wants to know it. */
     fun args(game: GameEntry): JSONObject = game.origin!!.let { if (Ea.on(game)) Ea.plain(it) else if (Ubisoft.on(game)) Ubisoft.plain(it) else it }.let { o ->
         val other = programs(o).firstOrNull { it.name == o.options["program"] }
-        JSONObject().put("app", o.app).put("version", o.version).put("options", JSONObject(o.options)).put("folder", place(game).path).put("exe", other?.let { File(place(game), it.exe).path } ?: game.exe)
-            .put("prefix", File(game.folder, "windows").path).put("parts", File(Paths.files, "stores/parts").apply { mkdirs() }.path)
+        JSONObject().put("app", o.app).put("version", o.version).put("options", JSONObject(if (game.mac) o.options + ("steam_home" to MacSteam.home.path) else o.options)).put("folder", place(game).path).put("exe", other?.let { File(place(game), it.exe).path } ?: game.exe)
+            .put("prefix", (if (game.mac) com.directgames.core.Mac.data(game) else File(game.folder, "windows")).path).put("parts", File(Paths.files, "stores/parts").apply { mkdirs() }.path)
             .put("language", com.directgames.core.Words.locale.toLanguageTag()).put("arguments", JSONArray((if (other != null) Runner.split(other.arguments) else emptyList()) + Runner.startOptions(game.arguments).second))
     }
 
