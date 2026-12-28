@@ -2,6 +2,13 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 2:46 AM EST — Control: black characters solved, it was our graphics driver (feat/mac, driver fix in Banners-Turnip)
+- Cause: the Adreno 850 writes the result of `rgetpos` (position of an MSAA sample) to half registers whatever type is asked for. Turnip asked for full ones, so the position never arrived and register r(N/2) was overwritten; in Control's material shaders (4x MSAA) that was the slot number of the fog texture, and the fog hid the characters.
+- Fix: Banners-Turnip `fix/a850-sample-pos` (patches/one/a850_sample_pos_half.py). Device-proven on the Red Magic 12 Pro: same place in gameplay as Qualcomm's driver, 46 fps as before; official tests (sample positions / interpolation) 12 failures before, 0 after, Qualcomm 0.
+- Correction: the entry below says "not a missing barrier" (right) and suggests the phone's own driver for this chip; with the fixed driver that is not needed.
+- On the phone: driver "Banners-Turnip A850 fix (test)" added and chosen for Control; save restored.
+- Open: merge + release of the driver (user), then the new driver part in the app.
+
 ## 2026-12-28 12:59 AM EST — Control: people are black with our driver, right with the phone's own (Red Magic, PROVEN)
 
 - Owner's video (5:59, 12:36 to 12:42 AM): played 340 s, 34,016 frames, no errors in the log; 14 to 24 FPS on Ultra at 1920x1080, 64 to 76 on Low. Jesse is a black shape on every level but for short moments; hair and rooms are right.
