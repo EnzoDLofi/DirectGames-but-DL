@@ -6,7 +6,7 @@ DirectGames is an Android app that plays Windows games, and games for Macs with 
 
 It needs Android 11 or newer on a 64-bit ARM phone or handheld. It is an early version. Most testing has been on Snapdragon devices; on Mali phones a handful of games is known to run.
 
-**Download:** the newest version is under [Releases](../../releases/latest), 108 MB. It goes over an earlier version; games and settings stay. After that the app finds new versions by itself.
+**Download:** the newest version is under [Releases](../../releases/latest), 109 MB. It goes over an earlier version; games and settings stay. After that the app finds new versions by itself.
 
 Some phones give full speed only to games and test programs they know by name. The files with PuBG, AnTuTu, AnTuTu-Full, CrossFire, Ludashi or Genshin at the end are the same app under such a name; take one of them if games are held back. A phone can hold each name only once.
 
@@ -172,7 +172,7 @@ File paths, times, game numbers and error codes stay, because they are what a lo
 
 | Part | Size | How often |
 |---|---|---|
-| Download | 108 MB | once |
+| Download | 109 MB | once |
 | Installed app with everything it needs | about 810 MB, of which Wine is 460 MB | once |
 | x86-64 Wine, if you want it or a game needs BattlEye | about 360 MB | once |
 | BattlEye's runtime from Steam | about 10 MB | once, with the first such game |

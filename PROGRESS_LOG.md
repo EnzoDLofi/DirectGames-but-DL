@@ -2,6 +2,13 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 5:04 AM EST: Release 0.7.8
+- Owner, 4:52 and 4:53 AM: everything on main, then release 0.7.8. Main took the joined, tested BattlEye and Mac games branches (backup main-before-battleye-mac).
+- App run 52270520446 (cfe3fb52, version code 38), all five jobs green. RELEASED, latest: v0.7.8 = a9a6b462, release run 52271706128, 7 files; the plain one sha256 0689affd...
+- The part that runs Mac games lies in Nightlies, release directgames-parts (mac-engine-3e2fbc7.tar.zst, sha256 5c808566..., with its source): the same file as in the Mac test app 11706a96.
+- Not tried on a device yet: the app fetching that part, the list with three ways to start Grand Theft Auto V, story saves after going back from online.
+- Open: one kick by BattlEye without a known cause, the lock-up at "Initializing" (SocialClubHelper.exe in Box64), the HUD still says D3D10 for Grand Theft Auto V.
+
 ## 2026-12-28 2:46 AM EST — Control: black characters solved, it was our graphics driver (feat/mac, driver fix in Banners-Turnip)
 - Cause: the Adreno 850 writes the result of `rgetpos` (position of an MSAA sample) to half registers whatever type is asked for. Turnip asked for full ones, so the position never arrived and register r(N/2) was overwritten; in Control's material shaders (4x MSAA) that was the slot number of the fog texture, and the fog hid the characters.
 - Fix: Banners-Turnip `fix/a850-sample-pos` (patches/one/a850_sample_pos_half.py). Device-proven on the Red Magic 12 Pro: same place in gameplay as Qualcomm's driver, 46 fps as before; official tests (sample positions / interpolation) 12 failures before, 0 after, Qualcomm 0.
