@@ -2,6 +2,14 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 12:32 AM EST — Mac games: unpacking a .dmg like a download (feat/mac 1e607ee4, building)
+
+Owner 12:28 AM: a percentage in the pop-up, and it should minimize to the box at the top.
+
+- The pop-up shows percent, speed and how much; "Minimize" (or X) leaves it to the list of downloads and the box at the top; Pause, Go on, Stop and delete there. The phone stays awake (LoadService), one image at a time.
+- Broken off (app ended by Android): it waits in the list as Paused and goes on where it was, instead of beginning anew.
+- Tried outside the app with OpenTTD's .dmg: pause, go on with a new installer, files the same byte for byte; stop leaves nothing, the image stays.
+
 ## 2026-12-28 12:28 AM EST — Mac games: Control runs to its menu (f3f2cc54, Red Magic, by the owner)
 
 - His own .dmg (27.8 GB packed, 46 GB unpacked) through "Add game". 52 s: 144 FPS in the menu, 1.8 GB of memory, no faults, ended by itself in 1.1 s. Playing is next.
