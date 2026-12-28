@@ -2,6 +2,14 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 3:52 PM EST: Easy Anti-Cheat without root: the exact point where it says no (feat/eac, not built further)
+- As an ordinary app (user, groups, call filter, SELinux domain of the app; Odin is PERMISSIVE, an enforcing phone is still owed) with internet: module downloads (200), then "Launch Error: 256". Same result 5 of 5.
+- One thing at a time: real /proc + no call filter = 301 (3 of 3). Phone's /proc (hidepid) + no filter = 256 (5 of 5), also with a fresh /proc mounted with hidepid. Real /proc + the app's limits = 256, too (1 run, cause not looked for).
+- File requests compared: EAC's launcher opens /proc/1/comm, then cmdline and status. Android hides process 1 from apps (ENOENT): it ends right there. DroidDeck's 0029 (mount line) does not cover it, and their patches equal ours.
+- EAC's module for Rocket League: last-modified 2026-12-18. DroidDeck's Rocket League success on an Odin 3 was 12-11; Gears of War got 301 on an unrooted Samsung on 12-27 (their issue 5165). So: probably newer, stricter module per game (inferred, not proven).
+- NOT done: answering for process 1. That would be made-up evidence for the anti-cheat's own check, outside of what the owner agreed to. Owner decides about the way on.
+- Fixed on the way: the Linux base carried Docker's .dockerenv and empty proc/sys folders that hid the real ones (a PC program saw no processes at all).
+
 ## 2026-12-28 2:22 PM EST: Release 0.7.9
 - Owner, 2:08 PM: Mac logs, main and release, then Easy Anti-Cheat. Main took fix/game-folder (backup main-before-0.7.9).
 - App run 52365529244 (fff183a3, version code 39), five jobs green. RELEASED, latest: v0.7.9 = 4690b280, release run 52367209204, 7 files; the plain one sha256 cd291c9a..., the same bytes as the test app.

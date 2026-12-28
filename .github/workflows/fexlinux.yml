@@ -37,6 +37,6 @@ jobs:
       - name: Libraries
         run: |
           docker run --name root64 debian:trixie bash -c 'dpkg --add-architecture i386 && apt-get update -q && apt-get install -yq --no-install-recommends ca-certificates python3-minimal libpython3-stdlib libstdc++6 libgcc-s1 libfreetype6 libfontconfig1 libgnutls30t64 libx11-6 libxext6 libxi6 libxrandr2 libxcursor1 libxrender1 libxcomposite1 libvulkan1 libegl1 libgl1 libudev1 libdbus-1-3 libasound2t64 libpulse0 libusb-1.0-0 libsdl2-2.0-0 libunwind8 liblzma5 libzstd1 libgomp1 file strace procps libc6:i386 libstdc++6:i386 libgcc-s1:i386 libfreetype6:i386 libgnutls30t64:i386 libunwind8:i386 libx11-6:i386 libxext6:i386 libvulkan1:i386 && rm -rf /var/lib/apt /var/cache/apt /usr/share/doc /usr/share/man /usr/share/locale /usr/lib/x86_64-linux-gnu/dri /usr/lib/x86_64-linux-gnu/libLLVM* /usr/lib/x86_64-linux-gnu/libgallium* /usr/lib/i386-linux-gnu/libLLVM* /usr/lib/i386-linux-gnu/libgallium*'
-          docker export root64 | zstd -12 -T0 -o x64root.tzst; ls -l x64root.tzst
+          docker export root64 | tar --delete -f - .dockerenv proc sys tmp home mnt media srv opt boot | zstd -12 -T0 -o x64root.tzst; ls -l x64root.tzst; zstd -dc x64root.tzst | tar tf - | grep -E '^(\.dockerenv|proc|sys)' && exit 1 || true
       - uses: actions/upload-artifact@v4
         with: { name: x64root, path: x64root.tzst, retention-days: 30, compression-level: 0 }
