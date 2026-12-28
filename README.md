@@ -1,6 +1,6 @@
 ![DirectGames](docs/logo/logo.png)
 
-DirectGames is an Android app that plays Windows games. It brings everything they need, connects to your game stores, and shows each game's picture directly on the display, without the Linux desktop system that apps of this kind usually put in between.
+DirectGames is an Android app that plays Windows games, and games for Macs with Apple's own chips. It brings everything they need, connects to your game stores, and shows each game's picture directly on the display, without the Linux desktop system that apps of this kind usually put in between.
 
 > **A side project and an experiment.** DirectGames is an attempt at a lightweight emulator that is simple for everyone: new users can pick a game and play, advanced users can still change what they like, and it stays easy on the device's storage. It is developed next to other projects, so expect rough edges and changes.
 
@@ -20,7 +20,7 @@ Some phones give full speed only to games and test programs they know by name. T
 | ![The Xbox list](docs/screenshots/xbox.jpg)<br>The whole Xbox library, also what is only streamed | ![Stores](docs/screenshots/stores.jpg)<br>The stores (Steam and Epic Games stand above), with the sign-ins of EA, Ubisoft and Rockstar; account names covered |
 | ![System options](docs/screenshots/options.jpg)<br>Every game's own options | ![A preset of your own](docs/screenshots/presets.jpg)<br>A translator preset of your own |
 | ![Starting a Steam game](docs/screenshots/offline.jpg)<br>Ways to start a Steam game, also offline | ![Presets](docs/screenshots/import.jpg)<br>Presets: make a new one or bring one in |
-| ![A Rockstar game asks how to start](docs/screenshots/rockstar.jpg)<br>A Rockstar game from Steam asks how to start | ![Picture options](docs/screenshots/picture.jpg)<br>Upscaling, effects and colours |
+| ![GTA Online](docs/screenshots/gta-online.jpg)<br>GTA Online with the HUD on top | ![Picture options](docs/screenshots/picture.jpg)<br>Upscaling, effects and colours |
 | ![Processor cores](docs/screenshots/cores.jpg)<br>Processor cores, also while playing | ![Task manager](docs/screenshots/tasks.jpg)<br>Task manager in the in-game menu |
 | ![Environment variables](docs/screenshots/variables.jpg)<br>Variables to choose from | ![An explanation](docs/screenshots/explained.jpg)<br>The ? says what each one does |
 | ![A program running, with the HUD](docs/screenshots/in-game.jpg)<br>A test program with the HUD on top | ![Components](docs/screenshots/components.jpg)<br>Drivers, DirectX parts and translators |
@@ -35,7 +35,9 @@ Some phones give full speed only to games and test programs they know by name. T
 - **Five stores in one library:** Steam, Epic Games, GOG, Amazon Games and Xbox, next to games you add yourself.
 - **Xbox Cloud Gaming.** Games that Microsoft streams to your account have a Stream button, some of them console games that cannot be installed. No browser and no other app are needed, and streams have the same menu, HUD, upscaling and frame generation as installed games.
 - **EA and Ubisoft games without their apps.** DirectGames answers a game in the place of the EA app or Ubisoft Connect, with your own account there. For Ubisoft games it needs 9 MB of files instead of the whole program.
-- **Grand Theft Auto V without the Rockstar Games Launcher.** Rockstar's 64-bit games from Steam get the sign-in of your own Rockstar account from DirectGames. They start with Steam or without it, and need internet at the start.
+- **Grand Theft Auto V without the Rockstar Games Launcher, also online.** Rockstar's 64-bit games from Steam get the sign-in of your own Rockstar account from DirectGames, and need internet at the start. Grand Theft Auto V asks for Story Mode or GTA Online.
+- **BattlEye the official way.** Games that ask for BattlEye run with Valve's *Proton BattlEye Runtime*, loaded with your Steam account and not changed. BattlEye and the game's maker decide who may play online.
+- **Mac games.** Games for Apple's own chips run without Windows, on [Machlator](https://github.com/K1rAQu/Machlator): from Steam, GOG and Epic Games, or a .app or .dmg of your own. New in this version.
 - **Aiming by moving the phone.** Gyro works as the right stick or the mouse, and the app fits it to each game by watching how the picture turns.
 - **Recomps, an experiment.** Fans have rebuilt some PC games to run directly on Android. A page lists these ports, your own games first, and sets them up with the files of your own copy. So far it was tried with several of the developer's own games, not thoroughly beyond that.
 - **Steam games offline.** After one start online a game also starts without Steam's servers, even with no internet.
@@ -57,12 +59,14 @@ Some phones give full speed only to games and test programs they know by name. T
 - GOG multiplayer, stats and achievements with the store's sign-in
 - Steam and GOG beside the game: friends, chat and achievements in the in-game menu, and a card over the game when an achievement unlocks or a message comes
 - Steam games start with SteamLite (a small Steam that runs beside the game), online or in Steam's own offline mode, or with Goldberg; guides are in the game's menu
-- Rockstar's games from Steam ask for *Steam* or *Rockstar only* instead; both use the same saves
+- Rockstar's games from Steam ask for *Steam* or *Rockstar only* instead; both use the same saves. Grand Theft Auto V has *GTA Online* as a third choice, always with Steam
+- A BattlEye switch for games that bring it (a game's options > System); it is on by itself for Unturned
 - Steam Input for games that ask Steam for the controller, such as Left 4 Dead 2; it switches on by itself
 - A cog beside Steam: pick a server, see how fast each of 27 places answers, and test whether your network lets online games through
 - Cloud saves, also EA's own for its games from Steam, automatic backups, and save backups brought over from Bannerlator
 - Achievements that EA's games report are shown and unlocked at Steam
 - Recomps (experimental): Android ports of PC games from the catalogs of Recompa and Decomp Buddy, with what is known to work in each; the files come from a game you have installed or from your store
+- Mac games stand in the same library, with the same menu, HUD, controls, upscaling and backups (Android 12 and newer, Adreno 7xx and 8xx). Where a store has both versions, you choose Windows or Mac when installing; a .dmg is unpacked with percentage and pause
 - Installers, mod loaders beside a game, which see the same folder path as on a PC, and a Windows desktop for when you need one
 - What a game expects to find in Windows is fetched by itself at its first start, once for all games: Microsoft's DirectX and Visual C++ files, .NET and XNA, and NVIDIA PhysX for older games. A game's options > Windows components shows them and switches them on or off
 
@@ -101,7 +105,7 @@ Some phones give full speed only to games and test programs they know by name. T
 
 ## Speed
 
-AIO Graphics Test's cube at 1280x720 on an AYN Odin 3 Portal, frames a second, the same driver and DirectX parts in both versions. The way to the display is the same from 0.7 to 0.7.7:
+AIO Graphics Test's cube at 1280x720 on an AYN Odin 3 Portal, frames a second, the same driver and DirectX parts in both versions. The way to the display is the same from 0.7 to 0.7.8:
 
 | | 0.6 | 0.7 and later |
 |---|---|---|
@@ -133,17 +137,19 @@ What is only for Mali is not shown on other phones.
 
 | | State |
 |---|---|
-| Played on an AYN Odin 3 Portal (Snapdragon) | Cyberpunk 2077, Horizon Zero Dawn, Grand Theft Auto IV, Grand Theft Auto V (Story Mode, from Steam, with and without Steam), DiRT Showdown, The Crew 2, Titanfall 2, DOOM + DOOM II, Saints Row: The Third Remastered, Noita, Brawlhalla, Balatro, Ninja Gaiden Sigma, Streets of Rage Remake, Trackmania (Ubisoft), STAR WARS Jedi: Survivor (EA, from Steam, with its save from EA's cloud); Sekiro, Mewgenics and Hades (Steam) started and ran, Left 4 Dead 2 started offline; Assassin's Creed Origins streamed from Xbox; the Android port of Streets of Rage Remake played with a controller |
-| Seen running on a REDMAGIC 12 Pro (Snapdragon) | Brawlhalla, Left 4 Dead 2 and Counter-Strike: Source, all three online; Need for Speed Most Wanted (EA), Timespinner (.NET), Crypt of the NecroDancer; a game streamed from Xbox |
+| Played on an AYN Odin 3 Portal (Snapdragon) | Cyberpunk 2077, Horizon Zero Dawn, Grand Theft Auto IV, Grand Theft Auto V (from Steam: Story Mode with and without Steam, and GTA Online), DiRT Showdown, The Crew 2, Titanfall 2, DOOM + DOOM II, Saints Row: The Third Remastered, Noita, Brawlhalla, Balatro, Ninja Gaiden Sigma, Streets of Rage Remake, Trackmania (Ubisoft), STAR WARS Jedi: Survivor (EA, from Steam, with its save from EA's cloud); Sekiro, Mewgenics and Hades (Steam) started and ran, Left 4 Dead 2 started offline; Assassin's Creed Origins streamed from Xbox; the Android port of Streets of Rage Remake played with a controller |
+| Seen running on a REDMAGIC 12 Pro (Snapdragon) | Brawlhalla, Left 4 Dead 2 and Counter-Strike: Source, all three online; Need for Speed Most Wanted (EA), Timespinner (.NET), Crypt of the NecroDancer; a game streamed from Xbox; as Mac games Control and DEFCON |
 | OnePlus 13 (Snapdragon), from a tester | Shadow of the Tomb Raider ran |
 | Retroid Pocket Duo (Snapdragon), from a tester | Brutal Legend ran; Castle Crashers started offline |
 | Phone with Adreno 725 (Snapdragon), from a tester | Crysis 3 with gyro and frame generation |
 | Mali, from testers' logs | Mali-G720: Bleak Sword DX at 71 to 96 pictures a second, FlatOut: Ultimate Carnage at 54 to 57. Mali-G57: Black (PC recompilation) at 30 to 45, Tomb Raider in DirectX 11 at 44 to 56, Crysis 2 ran, Call of Duty: Modern Warfare 3 at 53 to 55 in play. Mali-G68: Assassin's Creed Brotherhood ran |
 | Stores | signing in and the game lists work for all five. Installing and playing is confirmed for Steam and GOG, streaming for Xbox; installing from Epic, Amazon and Xbox is still to be confirmed |
+| BattlEye | GTA Online for about 18 minutes in a full public session, at about 29 pictures a second. Unturned on a server with BattlEye and VAC |
+| Mac games | new; DEFCON from Steam, signed in online, and Control from a .dmg, both on the REDMAGIC 12 Pro |
 | Steam online | Brawlhalla signed in; Left 4 Dead 2 on a server with VAC on; Counter-Strike: Source for half an hour on a server |
 | GOG online | DOOM + DOOM II: co-op and deathmatch played. Saints Row: The Third Remastered: reaches GOG's matchmaking |
-| x86-64 Wine | works with test programs; few games tried |
-| Not possible | games that need kernel anti-cheat, such as Battlefield 1 with EA's own, and some with strong copy protection |
+| x86-64 Wine | runs GTA Online and Unturned; few other games tried |
+| Not possible | games that need anti-cheat inside the Windows kernel, such as Battlefield 1 with EA's own, and some with strong copy protection |
 | Not starting yet | Forza Horizon 5 (it can be streamed where Microsoft offers it) |
 
 ## Logs
@@ -168,7 +174,9 @@ File paths, times, game numbers and error codes stay, because they are what a lo
 |---|---|---|
 | Download | 108 MB | once |
 | Installed app with everything it needs | about 810 MB, of which Wine is 460 MB | once |
-| x86-64 Wine, if you want it | about 360 MB | once |
+| x86-64 Wine, if you want it or a game needs BattlEye | about 360 MB | once |
+| BattlEye's runtime from Steam | about 10 MB | once, with the first such game |
+| The part that runs Mac games | 10 MB to download, 38 MB unpacked | once, with the first such game |
 | .NET, for games that need it | 38 MB to download, about 234 MB unpacked | once, with the first such game |
 | Microsoft's DirectX files, for games that need them | 30 MB to download, about 220 MB unpacked | once, with the first such game |
 | PhysX, for older games that need it | 27 MB to download, 54 MB unpacked | once, with the first such game |
@@ -184,13 +192,13 @@ Measured on an AYN Odin 3 Portal; the games themselves are not included.
 
 ## What it has in common with others
 
-Like Winlator, Bannerlator, GameNative and other apps of its kind, DirectGames builds on the same open projects: Wine runs the Windows programs, FEX or Box64 translates PC code for ARM, DXVK and VKD3D-Proton turn DirectX into Vulkan. Game compatibility therefore comes largely from their work.
+Like Winlator, Bannerlator, GameNative and other apps of its kind, DirectGames builds on the same open projects: Wine runs the Windows programs, FEX or Box64 translates PC code for ARM, DXVK and VKD3D-Proton turn DirectX into Vulkan. Mac games run on Machlator. Game compatibility therefore comes largely from their work.
 
 ## Credits
 
-[Wine](https://www.winehq.org) and [Proton](https://github.com/ValveSoftware/Proton) · [FEX](https://github.com/FEX-Emu/FEX) · [Box64](https://github.com/ptitSeb/box64) · [cross86](https://github.com/asLody/cross86) · [DXVK](https://github.com/doitsujin/dxvk) · [VKD3D-Proton](https://github.com/HansKristian-Work/vkd3d-proton) · [Mesa](https://gitlab.freedesktop.org/mesa/mesa) · [Bannerlator](https://github.com/The412Banner/Bannerlator) · [WinNative](https://github.com/WinNative-Emu/WinNative) · [GameNative](https://github.com/utkarshdalal/GameNative) · [Winlator](https://github.com/brunodev85/winlator) · [MaliBridge](https://github.com/ASEbrahim/MaliBridge) · [comet](https://github.com/imLinguin/comet) · [DroidDeck](https://github.com/Droid-Deck/DroidDeck) · [Recompa](https://recompa.app) and [Decomp Buddy](https://decompbuddy.com) · [Wine Mono](https://github.com/wine-mono/wine-mono)
+[Wine](https://www.winehq.org) and [Proton](https://github.com/ValveSoftware/Proton) · [FEX](https://github.com/FEX-Emu/FEX) · [Box64](https://github.com/ptitSeb/box64) · [cross86](https://github.com/asLody/cross86) · [DXVK](https://github.com/doitsujin/dxvk) · [VKD3D-Proton](https://github.com/HansKristian-Work/vkd3d-proton) · [Mesa](https://gitlab.freedesktop.org/mesa/mesa) · [Bannerlator](https://github.com/The412Banner/Bannerlator) · [WinNative](https://github.com/WinNative-Emu/WinNative) · [GameNative](https://github.com/utkarshdalal/GameNative) · [Winlator](https://github.com/brunodev85/winlator) · [MaliBridge](https://github.com/ASEbrahim/MaliBridge) · [comet](https://github.com/imLinguin/comet) · [DroidDeck](https://github.com/Droid-Deck/DroidDeck) · [Recompa](https://recompa.app) and [Decomp Buddy](https://decompbuddy.com) · [Wine Mono](https://github.com/wine-mono/wine-mono) · [Machlator](https://github.com/K1rAQu/Machlator)
 
-Thanks to everyone who sends logs and tries test versions, for 0.7 to 0.7.7 above all IIIap, Babizi Games, Delta, chryss, Dan300087, Dante, FYZ, GosuC4tch3r, iamtooshaar, lgc2935, nash333, REF4IK and Rithy-T.
+Thanks to everyone who sends logs and tries test versions, for 0.7 to 0.7.8 above all IIIap, Babizi Games, Delta, chryss, Dan300087, Dante, FYZ, GosuC4tch3r, iamtooshaar, lgc2935, nash333, REF4IK and Rithy-T.
 
 The idea of giving frames straight to Android's display was first shown by Pipetto's [DisplayX](https://github.com/Pipetto-crypto/DisplayX); none of its code is used. The full list with licences is in [docs/CREDITS.md](docs/CREDITS.md).
 
