@@ -178,6 +178,8 @@ pub unsafe extern "system" fn create_instance(info: *const vk::InstanceCreateInf
         Ok(raw) => {
             *out = raw.handle();
             INSTANCES.lock().unwrap().push(Arc::new(Instance { raw, api: api::of(&app) }));
+            #[cfg(not(target_os = "android"))]
+            crate::exports::fill(*out);
             vk::Result::SUCCESS
         }
         Err(r) => { log!("driver refuses an instance: {r:?}"); r }
