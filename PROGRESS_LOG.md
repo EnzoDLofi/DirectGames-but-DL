@@ -2,6 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 1:56 PM EST: Games in folders like Win64Steam reach their files again (fix/game-folder, not merged, DEVICE-PROVEN with a test program)
+- Logs of Civilization VI (Galaxy S26 Ultra, ends after a second) and American Truck Simulator (Mali-G77): the games ran as G:\Win64Steam\... and G:\win_x64\..., the root of drive G: right above them, so everything further up was out of reach. The folder names were only known in their exact spelling.
+- Fix f23f9b77: names by pattern (Win64Steam, Win64EOS, win_x64, WinGDK, Bin64_dx11), with tests for games' names that begin like that. A missing file of the game's own (steam_api.dll) no longer points to "Run installer".
+- App run 52362150704, five jobs green. REDMAGIC 12 Pro, hidden screen, a test program laid out like both games: before, nothing found; after, everything. The two games themselves: not tried yet (testers).
+
 ## 2026-12-28 5:17 AM EST: Own picture sizes below 1024x768 did not count (fix/own-size, DEVICE-PROVEN on the Red Magic)
 - Babizi's logs (0.7.7, Mali-G57, Tomb Raider GOTY, own size 1280x680): "Changing (null) display settings returned -2", then "desktop is now 1280x768". Every start with 1280x680 shows it; with 1280x720 not.
 - Cause: Wine's virtual desktop offers a fixed list of sizes, its largest, and the one named in Software\Wine\Explorer\Desktops. We never wrote that name. A size that is not in the list was refused, and the desktop stayed at the largest, at least 1024x768. 1200x900, tried before 0.7.7, is its own largest and so worked.
