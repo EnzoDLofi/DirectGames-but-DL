@@ -166,7 +166,7 @@ private fun PartLines(type: PartType, current: String?, none: String, onRemove: 
 /** How large the game is drawn: the usual sizes, or one of the user's own ([onCustom]). */
 @Composable
 internal fun SizePick(now: String?, usual: String, onCustom: () -> Unit, set: (String?) -> Unit) = Pick(
-    "Picture size", listOf(recommended(usual)) + (listOfNotNull(now?.takeIf { it !in GameEntry.SIZES }) + GameEntry.SIZES).map { Option<String?>(it, it) }, now,
+    "Picture size", listOf(recommended(usual)) + (listOfNotNull(now?.takeIf { it !in GameEntry.SIZES }) + GameEntry.SIZES).map { Option<String?>(it, it, "4:3".takeIf { _ -> it in GameEntry.OLD_SIZES }) }, now,
     buttons = listOf("Custom" to onCustom), onPick = set,
 )
 

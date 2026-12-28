@@ -86,8 +86,10 @@ data class GameEntry(
     fun picture(): File? = listOf(cover, icon).firstOrNull { it.isFile }
 
     companion object {
+        /** For old games, and for phones of that shape. */
+        val OLD_SIZES = listOf("640x480", "800x600", "1024x768", "1280x960")
         /** Picture sizes offered in the options. */
-        val SIZES = listOf("854x480", "960x540", "1280x720", "1600x900", "1920x1080")
+        val SIZES = listOf("854x480", "960x540", "1280x720", "1600x900", "1920x1080") + OLD_SIZES
         const val DEFAULT_SIZE = "1280x720"
         val WIDTHS = 320..3840
         val HEIGHTS = 200..2160

@@ -233,6 +233,8 @@ class Pads(private val context: Context, private val way: Way = Direct, private 
         }
         val trigger = when (e.keyCode) { KeyEvent.KEYCODE_BUTTON_L2 -> 4; KeyEvent.KEYCODE_BUTTON_R2 -> 5; else -> -1 }
         if (bit < 0 && direction == 0 && trigger < 0) return false
+        // Android says again and again that a button is held. The game knows; as a key a direction would stay pressed.
+        if (e.repeatCount > 0) return true
         val n = place(e.deviceId)
         if (n < 0) return true
         val p = places[n]

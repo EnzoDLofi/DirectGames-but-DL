@@ -209,6 +209,25 @@ class MenuTest {
         how.gyro = "off"; how.gyroSpeed = 200; how.gyroReversed = false; how.vibration = 100
     }
 
+    @Test fun `a direction that is held is no arrow key`() {
+        com.directgames.core.Paths.init(ApplicationProvider.getApplicationContext<android.app.Application>().apply { applicationInfo.nativeLibraryDir = "/tmp" })
+        val told = ArrayList<Int>()
+        val pads = com.directgames.play.Pads(ApplicationProvider.getApplicationContext(), object : com.directgames.play.Pads.Way {
+            override fun open(n: Int) {}
+            override fun tell(n: Int, buttons: Int, lx: Float, ly: Float, rx: Float, ry: Float, l2: Float, r2: Float, directions: Int) { told += buttons or (directions shl 16) }
+            override fun close(n: Int, opened: Boolean) {}
+        })
+        fun key(code: Int, action: Int, again: Int = 0) = pads.key(android.view.KeyEvent(0, 0, action, code, again))
+        val down = android.view.KeyEvent.ACTION_DOWN; val up = android.view.KeyEvent.ACTION_UP
+        assertTrue(key(android.view.KeyEvent.KEYCODE_DPAD_UP, down)); assertTrue(key(android.view.KeyEvent.KEYCODE_BUTTON_B, down))
+        val held = told.last(); val times = told.size
+        // What is not taken here goes to Windows as a key.
+        for (i in 1..5) { assertTrue(key(android.view.KeyEvent.KEYCODE_DPAD_UP, down, i)); assertTrue(key(android.view.KeyEvent.KEYCODE_BUTTON_B, down, i)) }
+        assertEquals("still held", held, told.last()); assertEquals(times, told.size); assertEquals(2 or (1 shl 16), held)
+        assertTrue(key(android.view.KeyEvent.KEYCODE_DPAD_UP, up)); assertTrue(key(android.view.KeyEvent.KEYCODE_BUTTON_B, up)); assertEquals(0, told.last())
+        pads.close()
+    }
+
     /** For all games and for one alone; seen in the line, and still there when read again. */
     @Test fun `the opacity of the buttons stays as chosen`() {
         val app = ApplicationProvider.getApplicationContext<android.app.Application>()

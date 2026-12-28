@@ -848,7 +848,7 @@ class GameActivity : ComponentActivity() {
                 return true
             }
         }
-        if (e.repeatCount == 0 && Pads.isPad(e.device) && pads?.key(e) == true) return true
+        if (Pads.isPad(e.device) && pads?.key(e) == true) return true
         return Keys.send(e) || super.dispatchKeyEvent(e)
     }
 

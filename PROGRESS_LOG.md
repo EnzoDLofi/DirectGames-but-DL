@@ -9,6 +9,8 @@ Why: Babizi (0.7.5/0.7.6): opacity "goes back to 60", asks for a resolution of o
 - Opacity: in 0.7.5 the choice was kept but the menu went on showing the old value; 4b2c104 (in 0.7.6) mended that. New: steps of 10 % (there was no 70), and a test for the app and for one game.
 - Picture size: "Custom" below the list, for all games and for one: 320-3840 by 200-2160.
 - Bad Company 2: started from "Open desktop" (wfm.exe in wine.log), where the buttons were always hidden, "Always" or not. Now they come as soon as a game draws there. The log now says when the desktop was opened.
+- GitHub issue 2 (RG477V, a 4:3 screen): 4:3 sizes in the list as well (640x480, 800x600, 1024x768, 1280x960).
+- GitHub issue 1 (held buttons let go, Silver Pines and Call of Duty; half the pictures): not found yet, no log and no version given. Found on the way: on controllers whose D-pad sends keys, a direction held longer than 0.4 s also went to Windows as an arrow key and stayed down there. Mended; whether it is what he sees is open.
 - GTA V "Social Club error": the copy has its own socialclub.dll in the game's folder and ExeIntegrityBypassAgainstRGL.asi; nothing to mend here.
 - Rockstar: DirectGames has nothing for it. DroidDeck does (sign-in, library, downloads, helper for the launcher's pipes, GPL-3.0). Plan first, the user decides.
 
