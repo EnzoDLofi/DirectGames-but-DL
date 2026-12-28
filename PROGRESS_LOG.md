@@ -2,6 +2,13 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 12:59 AM EST — Control: people are black with our driver, right with the phone's own (Red Magic, PROVEN)
+
+- Owner's video (5:59, 12:36 to 12:42 AM): played 340 s, 34,016 frames, no errors in the log; 14 to 24 FPS on Ultra at 1920x1080, 64 to 76 on Low. Jesse is a black shape on every level but for short moments; hair and rooms are right.
+- Same spot in the hall, in play, three starts on the hidden screen, 720p Low, GPU held at 636 MHz: Banners-Turnip AIO 20261216-r2 (Adreno 850) black, 46 FPS; Qualcomm 512.891.9 lit, 45 FPS; Turnip with TU_DEBUG=flushall black, 30 to 40 FPS (also the people outside). So no missing wait between passes; something in how our driver draws or shades the animated people.
+- Control on the Red Magic is set to "Phone's own". The save and all other choices were put back.
+- Open: cause in Turnip A8xx (next: TU_DEBUG nolrz, noubwc, sysmem/gmem; the game's MSAA off; Odin's Adreno 830), and whether Mac games should take the phone's own driver by themselves = owner's word.
+
 ## 2026-12-28 12:32 AM EST — Mac games: unpacking a .dmg like a download (feat/mac 1e607ee4, building)
 
 Owner 12:28 AM: a percentage in the pop-up, and it should minimize to the box at the top.
