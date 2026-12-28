@@ -11,6 +11,27 @@ index f55905b0..0c1fb3bb 100644
      )
  endif()
  if(TERMUX)
+diff --git a/src/box64context.c b/src/box64context.c
+index e26beb49..90834a5e 100644
+--- a/src/box64context.c
++++ b/src/box64context.c
+@@ -237,6 +237,16 @@ box64context_t *NewBox64Context(int argc)
+     }
+     // create exit bridge
+     context->exit_bridge = AddBridge(context->system, NULL, NULL, 0, NULL);
++    // Functions called from here return to it. A bridge begins with 0xCC, which is what a debugger puts where
++    // it wants to stop, and some programs look for that at the place they return to (VMProtect then goes on 11
++    // bytes further, into nothing). There is none on a real machine, so a plain jump comes before it.
++    if(!box64_is32bits) {
++        uint8_t* pad = (uint8_t*)AddBridge(context->system, NULL, (void*)context->exit_bridge, 0, NULL);
++        int32_t away = (int32_t)(context->exit_bridge - ((uintptr_t)pad + 5));
++        pad[0] = 0xE9;
++        memcpy(pad+1, &away, 4);
++        context->exit_bridge = (uintptr_t)pad;
++    }
+     // get handle to box64 itself
+     #ifndef STATICBUILD
+     context->box64lib = dlopen(NULL, RTLD_NOW|RTLD_GLOBAL);
 diff --git a/src/dynarec/arm64/arm64_next.S b/src/dynarec/arm64/arm64_next.S
 index 45d15ff8..3f313138 100644
 --- a/src/dynarec/arm64/arm64_next.S
