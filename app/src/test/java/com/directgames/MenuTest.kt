@@ -113,6 +113,14 @@ class MenuTest {
         File("build/shots").apply { mkdirs() }.resolve("$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) }
     }
 
+    /** A sheet is a window of its own. */
+    private fun sheet(name: String) = rule.runOnIdle {
+        val v = org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView
+        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+        v.draw(Canvas(b))
+        File("build/shots").apply { mkdirs() }.resolve("$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) }
+    }
+
     @Test fun `up and down through all lines`() {
         picture()
         tidy("start"); shot("picture")
@@ -245,6 +253,33 @@ class MenuTest {
         assertEquals(100, com.directgames.core.Handling.of(library.load().first { it.id == game.id }).touchOpacity)
         assertEquals("the others keep theirs", 70, settings.touchOpacity)
         settings.touchOpacity = 60
+    }
+
+    @Test fun `a controller's buttons become keys`() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        com.directgames.core.Paths.init(app.apply { applicationInfo.nativeLibraryDir = "/tmp" })
+        val settings = com.directgames.core.Settings; val library = com.directgames.core.Library
+        val keys = com.directgames.play.PadMap.KEYS; val a = com.directgames.play.Act.PAD
+        settings.padKeys = ""
+        val game = library.add(File(app.filesDir, "keys.exe"), "Keys")
+        var how by mutableStateOf(com.directgames.core.Handling.app)
+        open { PadKeysLine(how) {} }
+        fun click(what: SemanticsMatcher) { rule.onNode(what and hasClickAction()).performClick(); rule.waitForIdle() }
+        fun preset(name: String) { click(hasText("Preset")); rule.onNode(hasTextExactly(name) and hasClickAction()).performScrollTo().performClick(); rule.waitForIdle() }
+        fun line(name: String, value: String) = rule.onNode(hasText(name) and hasText(value)).assertExists("$name does not say $value")
+        line("Buttons as keys", "Off"); click(hasText("Buttons as keys")); line("Preset", "Off"); line("A", "Unchanged")
+        preset("Keyboard and mouse"); line("Preset", "Keyboard and mouse"); line("A", "Space"); assertEquals(keys.toString(), settings.padKeys)
+        click(hasText("A") and hasText("Space")); click(hasText("Enter")); click(hasText("Done"))
+        line("A", "Enter"); line("Preset", "Own"); sheet("keys"); assertEquals(keys.with(a, listOf(0x1c)).toString(), settings.padKeys)
+        click(hasText("A") and hasText("Enter")); sheet("keys-action"); click(hasText("Restore"))
+        line("A", "Unchanged"); val left = keys.with(a, emptyList()).toString(); assertEquals(left, settings.padKeys)
+        click(hasText("✕")); line("Buttons as keys", "${keys.acts.size - 1} changed")
+        // A game follows the app until it has its own; its own may be none at all.
+        how = com.directgames.core.Handling.of(game); rule.waitForIdle(); assertEquals(left, how.padKeys)
+        click(hasText("Buttons as keys")); preset("Off"); line("A", "Unchanged"); click(hasText("✕")); line("Buttons as keys", "Off")
+        assertEquals("", com.directgames.core.Handling.of(library.load().first { it.id == game.id }).padKeys)
+        assertEquals("the others keep theirs", left, settings.padKeys)
+        settings.padKeys = ""
     }
 
     @Test fun `a picture size of one's own`() {
