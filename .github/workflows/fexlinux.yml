@@ -21,7 +21,8 @@ jobs:
           sed -i '/^bash tools\/fex\/patches\/apply.sh/a for p in own/native/fexlinux/patches/*.patch; do patch -d fex-src -Np1 < "$p"; done' tools/fex/build-in-arch.sh
           cat > pack.sh <<'P'
           bash tools/fex/build-in-arch.sh
-          mkdir -p out/lib && cp -L out/usr/local/lib/libxxhash.so.0 /usr/lib/ld-linux-aarch64.so.1 /usr/lib/libc.so.6 /usr/lib/libm.so.6 /usr/lib/libstdc++.so.6 /usr/lib/libgcc_s.so.1 /usr/lib/libdl.so.2 /usr/lib/libpthread.so.0 out/lib/
+          clang -shared -fPIC -O2 -Wno-nonnull -o out/libdgroom.so own/native/fexlinux/room/room.c
+          mkdir -p out/lib && cp -L out/libdgroom.so out/usr/local/lib/libxxhash.so.0 /usr/lib/ld-linux-aarch64.so.1 /usr/lib/libc.so.6 /usr/lib/libm.so.6 /usr/lib/libstdc++.so.6 /usr/lib/libgcc_s.so.1 /usr/lib/libdl.so.2 /usr/lib/libpthread.so.0 out/lib/
           P
           docker run --rm -e FEX_VERSION="$(cat tools/fex/patches/release)" -e FEX_THUNKS=0 -v "$PWD:/work" -w /work menci/archlinuxarm:base-devel bash pack.sh
           sudo python3 own/native/fexlinux/fixlibc.py out/lib/ld-linux-aarch64.so.1 out/lib/libc.so.6

@@ -1,11 +1,5 @@
 Android's filter of system calls: apps get SIGSYS for the ones their C library does not need. They are answered (Source/Common/AppFilter.h) in FEX and FEXServer, before any thread is known to FEX, never masked, and kept from an emulated tracer.
 
-diff --git a/External/rpmalloc b/External/rpmalloc
---- a/External/rpmalloc
-+++ b/External/rpmalloc
-@@ -1 +1 @@
--Subproject commit ed227446afce6ff505b312bae1e10a3daaeeea39
-+Subproject commit ed227446afce6ff505b312bae1e10a3daaeeea39-dirty
 diff --git a/Source/Common/AppFilter.h b/Source/Common/AppFilter.h
 new file mode 100644
 index 0000000..85984e6
