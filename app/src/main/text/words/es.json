@@ -989,5 +989,18 @@
 "No": "No",
 "Steam has no such files of this game": "Steam no tiene esos archivos de este juego",
 "{} changed meanwhile": "{} ha cambiado entretanto",
-"Get the files again": "Obtener los archivos de nuevo"
+"Get the files again": "Obtener los archivos de nuevo",
+"Mac game (.dmg)": "Juego de Mac (.dmg)",
+"Mac support": "Compatibilidad con Mac",
+"Controller as mouse and keys": "Mando como ratón y teclas",
+"Mac games need Android 12": "Los juegos de Mac necesitan Android 12",
+"Made for Intel Macs only": "Hecho solo para Mac con Intel",
+"A Windows game in a Mac wrapper": "Un juego de Windows en un envoltorio de Mac",
+"This Mac program cannot run here": "Este programa de Mac no puede funcionar aquí",
+"The game's program is missing": "Falta el programa del juego",
+"The game's files are missing": "Faltan los archivos del juego",
+"No game is in this file": "No hay ningún juego en este archivo",
+"The game is there already": "El juego ya está ahí",
+"The graphics driver lacks something this game needs": "Al controlador gráfico le falta algo que este juego necesita",
+"The game has crashed": "El juego se ha bloqueado"
 }

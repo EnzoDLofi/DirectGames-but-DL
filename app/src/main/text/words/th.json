@@ -989,5 +989,18 @@
 "No": "ไม่ได้",
 "Steam has no such files of this game": "Steam ไม่มีไฟล์แบบนี้ของเกมนี้",
 "{} changed meanwhile": "{} ถูกเปลี่ยนแปลงระหว่างนั้น",
-"Get the files again": "รับไฟล์อีกครั้ง"
+"Get the files again": "รับไฟล์อีกครั้ง",
+"Mac game (.dmg)": "เกม Mac (.dmg)",
+"Mac support": "การรองรับ Mac",
+"Controller as mouse and keys": "ใช้จอยเป็นเมาส์และปุ่ม",
+"Mac games need Android 12": "เกม Mac ต้องใช้ Android 12",
+"Made for Intel Macs only": "สร้างมาสำหรับ Mac ที่ใช้ Intel เท่านั้น",
+"A Windows game in a Mac wrapper": "เกม Windows ในตัวห่อของ Mac",
+"This Mac program cannot run here": "โปรแกรม Mac นี้ทำงานที่นี่ไม่ได้",
+"The game's program is missing": "ไม่พบโปรแกรมของเกม",
+"The game's files are missing": "ไม่พบไฟล์ของเกม",
+"No game is in this file": "ไม่มีเกมในไฟล์นี้",
+"The game is there already": "มีเกมนี้อยู่แล้ว",
+"The graphics driver lacks something this game needs": "ไดรเวอร์กราฟิกขาดบางอย่างที่เกมนี้ต้องการ",
+"The game has crashed": "เกมหยุดทำงาน"
 }

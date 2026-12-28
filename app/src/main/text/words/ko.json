@@ -989,5 +989,18 @@
 "No": "아니요",
 "Steam has no such files of this game": "Steam에 이 게임의 해당 파일이 없습니다",
 "{} changed meanwhile": "{} 파일이 그사이 변경되었습니다",
-"Get the files again": "파일 다시 가져오기"
+"Get the files again": "파일 다시 가져오기",
+"Mac game (.dmg)": "Mac 게임 (.dmg)",
+"Mac support": "Mac 지원",
+"Controller as mouse and keys": "컨트롤러를 마우스와 키로 사용",
+"Mac games need Android 12": "Mac 게임에는 Android 12가 필요합니다",
+"Made for Intel Macs only": "Intel Mac 전용입니다",
+"A Windows game in a Mac wrapper": "Mac 포장 속의 Windows 게임입니다",
+"This Mac program cannot run here": "이 Mac 프로그램은 여기서 실행할 수 없습니다",
+"The game's program is missing": "게임 프로그램이 없습니다",
+"The game's files are missing": "게임 파일이 없습니다",
+"No game is in this file": "이 파일에 게임이 없습니다",
+"The game is there already": "게임이 이미 있습니다",
+"The graphics driver lacks something this game needs": "이 게임에 필요한 기능이 그래픽 드라이버에 없습니다",
+"The game has crashed": "게임이 비정상 종료되었습니다"
 }

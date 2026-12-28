@@ -331,7 +331,7 @@ fun InstallSheet(wanted: Owned, onClose: () -> Unit) {
     var mac by remember { mutableStateOf(false) }
     val game = remember(mac) { if (mac) wanted.forMac() else wanted }
     // Only offered when that version is known to run here.
-    val both by produceState(false) { if (com.directgames.core.Mac.supported && (wanted.store == StoreId.STEAM || wanted.store == StoreId.GOG)) value = withContext(Dispatchers.IO) { runCatching { Shelf.store(wanted.store).ask("mac", JSONObject().put("app", wanted.app)) == true }.onFailure { android.util.Log.w("DirectGames", "mac version", it) }.getOrDefault(false) } }
+    val both by produceState(false) { if (com.directgames.core.Mac.supported && wanted.store in setOf(StoreId.STEAM, StoreId.GOG, StoreId.EPIC)) value = withContext(Dispatchers.IO) { runCatching { Shelf.store(wanted.store).ask("mac", JSONObject().put("app", wanted.app).put("game", wanted.json)) == true }.onFailure { android.util.Log.w("DirectGames", "mac version", it) }.getOrDefault(false) } }
     val context = LocalContext.current
     val places = remember { storages(context) }
     var place by remember { mutableStateOf(places.maxByOrNull { Downloads.free(it.dir) } ?: places.first()) }
@@ -447,6 +447,7 @@ fun StoreLines(activity: MainActivity, game: GameEntry, onClose: () -> Unit, set
     if (game.mac) {
         // The rest is about Windows.
         if (o.store == StoreId.STEAM) { Line("Achievements") { steam = SteamPlace("achievements") }; Line("Guides") { steam = SteamPlace("guides") } }
+        if (o.store == StoreId.EPIC) Line("Epic sign-in (EOS)", onOff(on("eos", true))) { flip("eos", true) }
         if (o.store == StoreId.GOG) Line("Achievements") { steam = SteamPlace("achievements", StoreId.GOG) }
     } else when (o.store) {
         StoreId.STEAM -> {

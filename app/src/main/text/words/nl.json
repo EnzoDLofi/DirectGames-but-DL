@@ -989,5 +989,18 @@
 "No": "Nee",
 "Steam has no such files of this game": "Steam heeft zulke bestanden niet van deze game",
 "{} changed meanwhile": "{} is intussen gewijzigd",
-"Get the files again": "Bestanden opnieuw ophalen"
+"Get the files again": "Bestanden opnieuw ophalen",
+"Mac game (.dmg)": "Mac-spel (.dmg)",
+"Mac support": "Mac-ondersteuning",
+"Controller as mouse and keys": "Controller als muis en toetsen",
+"Mac games need Android 12": "Mac-spellen hebben Android 12 nodig",
+"Made for Intel Macs only": "Alleen gemaakt voor Intel-Macs",
+"A Windows game in a Mac wrapper": "Een Windows-spel in een Mac-omhulsel",
+"This Mac program cannot run here": "Dit Mac-programma kan hier niet draaien",
+"The game's program is missing": "Het programma van het spel ontbreekt",
+"The game's files are missing": "De bestanden van het spel ontbreken",
+"No game is in this file": "Er zit geen spel in dit bestand",
+"The game is there already": "Het spel is er al",
+"The graphics driver lacks something this game needs": "De grafische driver mist iets dat dit spel nodig heeft",
+"The game has crashed": "Het spel is vastgelopen"
 }

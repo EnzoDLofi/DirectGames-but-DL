@@ -989,5 +989,18 @@
 "No": "Nem",
 "Steam has no such files of this game": "A Steamen nincsenek ilyen fájlok ehhez a játékhoz",
 "{} changed meanwhile": "{} közben megváltozott",
-"Get the files again": "Fájlok beszerzése újra"
+"Get the files again": "Fájlok beszerzése újra",
+"Mac game (.dmg)": "Mac-játék (.dmg)",
+"Mac support": "Mac-támogatás",
+"Controller as mouse and keys": "Kontroller egérként és billentyűként",
+"Mac games need Android 12": "A Mac-játékokhoz Android 12 kell",
+"Made for Intel Macs only": "Csak Intel-alapú Macre készült",
+"A Windows game in a Mac wrapper": "Windows-játék Mac-csomagolásban",
+"This Mac program cannot run here": "Ez a Mac-program itt nem futtatható",
+"The game's program is missing": "A játék programja hiányzik",
+"The game's files are missing": "A játék fájljai hiányoznak",
+"No game is in this file": "Nincs játék ebben a fájlban",
+"The game is there already": "A játék már ott van",
+"The graphics driver lacks something this game needs": "A grafikus illesztőprogramból hiányzik valami, ami a játékhoz kell",
+"The game has crashed": "A játék összeomlott"
 }

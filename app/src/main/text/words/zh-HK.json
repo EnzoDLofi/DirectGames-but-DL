@@ -989,5 +989,18 @@
 "No": "否",
 "Steam has no such files of this game": "Steam 沒有此遊戲的此類檔案",
 "{} changed meanwhile": "{} 在此期間有所變更",
-"Get the files again": "重新取得檔案"
+"Get the files again": "重新取得檔案",
+"Mac game (.dmg)": "Mac 遊戲 (.dmg)",
+"Mac support": "Mac 支援",
+"Controller as mouse and keys": "手掣當作滑鼠和按鍵",
+"Mac games need Android 12": "Mac 遊戲需要 Android 12",
+"Made for Intel Macs only": "只適用於 Intel Mac",
+"A Windows game in a Mac wrapper": "包住 Mac 外殼的 Windows 遊戲",
+"This Mac program cannot run here": "此 Mac 程式無法在這裡執行",
+"The game's program is missing": "缺少遊戲程式",
+"The game's files are missing": "缺少遊戲檔案",
+"No game is in this file": "此檔案內沒有遊戲",
+"The game is there already": "遊戲已經在那裡",
+"The graphics driver lacks something this game needs": "圖形驅動程式缺少此遊戲需要的功能",
+"The game has crashed": "遊戲已當機"
 }

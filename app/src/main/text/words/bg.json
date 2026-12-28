@@ -989,5 +989,18 @@
 "No": "Не",
 "Steam has no such files of this game": "Steam няма такива файлове за тази игра",
 "{} changed meanwhile": "{} се промени междувременно",
-"Get the files again": "Вземи файловете отново"
+"Get the files again": "Вземи файловете отново",
+"Mac game (.dmg)": "Игра за Mac (.dmg)",
+"Mac support": "Поддръжка на Mac",
+"Controller as mouse and keys": "Контролер като мишка и клавиши",
+"Mac games need Android 12": "Игрите за Mac изискват Android 12",
+"Made for Intel Macs only": "Само за Mac с Intel",
+"A Windows game in a Mac wrapper": "Игра за Windows в обвивка за Mac",
+"This Mac program cannot run here": "Тази програма за Mac не може да работи тук",
+"The game's program is missing": "Програмата на играта липсва",
+"The game's files are missing": "Файловете на играта липсват",
+"No game is in this file": "В този файл няма игра",
+"The game is there already": "Играта вече е там",
+"The graphics driver lacks something this game needs": "На графичния драйвер му липсва нещо, от което играта се нуждае",
+"The game has crashed": "Играта се срина"
 }

@@ -25,7 +25,10 @@ import com.directgames.core.Saves
 import com.directgames.core.Settings
 import com.directgames.stores.CloudSaves
 import com.directgames.stores.Launch
+import com.directgames.stores.Shelf
+import com.directgames.stores.StoreId
 import com.directgames.ui.MacDoor
+import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import kotlin.concurrent.thread
@@ -88,6 +91,7 @@ class MacActivity : ComponentActivity() {
             if (!Mac.ready) { say("Mac support"); Mac.install(this) { f -> ui.post { progress = f } } }
             Saves.giveBack(game)
             saves(true)
+            val args = signIn()
             if (ending) return
             val run = Logs.begin(this, game, "A Mac game\nBundle: ${app.path}\nIdentifier: ${b.bundleId}, version ${b.version}\nEngine: ${b.engine.ifEmpty { "unknown" }}, processors ${b.arch.describe()}\nMachlator ${Mac.VERSION.take(7)}\n")
             val file = run.dir?.let { File(it, "engine.log") } ?: File(Paths.run, "engine.log")
@@ -95,7 +99,7 @@ class MacActivity : ComponentActivity() {
             ui.post {
                 if (ending) return@post
                 playing = true; began = run.began; log = run.dir?.path; step = ""
-                back.launch(Intent(this, MacScreen::class.java).putExtra("game", game.id).putExtra("log", file.path))
+                back.launch(Intent(this, MacScreen::class.java).putExtra("game", game.id).putExtra("log", file.path).putExtra("args", args.toTypedArray()))
             }
             Library.change(game.id) { it.copy(lastPlayed = run.began) }
         } catch (e: Exception) {
@@ -103,6 +107,13 @@ class MacActivity : ComponentActivity() {
             val said = e.message?.takeIf { e is IOException && e !is java.nio.file.FileSystemException } ?: "The game did not start"
             ui.post { if (!ending) { step = ""; problem = said } }
         }
+    }
+
+    /** Epic's games are told at their start who plays. Without it they start all the same. */
+    private fun signIn(): List<String> {
+        if (game.origin?.store != StoreId.EPIC || game.origin?.options?.get("eos") == "off" || !Launch.online(this)) return emptyList()
+        return runCatching { (Shelf.store(StoreId.EPIC).ask("prepare", Launch.args(game), "start") as JSONObject).optJSONArray("arguments").let { a -> if (a == null) emptyList() else (0 until a.length()).map { a.getString(it) } } }
+            .onFailure { android.util.Log.w("DirectGames", "epic", it) }.getOrDefault(emptyList())
     }
 
     private fun saves(choose: Boolean) {

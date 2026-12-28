@@ -989,5 +989,18 @@
 "No": "Nu",
 "Steam has no such files of this game": "Steam nu are astfel de fișiere pentru acest joc",
 "{} changed meanwhile": "{} s-a modificat între timp",
-"Get the files again": "Obține din nou fișierele"
+"Get the files again": "Obține din nou fișierele",
+"Mac game (.dmg)": "Joc pentru Mac (.dmg)",
+"Mac support": "Suport pentru Mac",
+"Controller as mouse and keys": "Controler ca mouse și taste",
+"Mac games need Android 12": "Jocurile pentru Mac au nevoie de Android 12",
+"Made for Intel Macs only": "Făcut doar pentru Mac-uri cu Intel",
+"A Windows game in a Mac wrapper": "Un joc Windows într-un înveliș de Mac",
+"This Mac program cannot run here": "Acest program pentru Mac nu poate rula aici",
+"The game's program is missing": "Lipsește programul jocului",
+"The game's files are missing": "Lipsesc fișierele jocului",
+"No game is in this file": "Nu este niciun joc în acest fișier",
+"The game is there already": "Jocul este deja acolo",
+"The graphics driver lacks something this game needs": "Driverului grafic îi lipsește ceva de care jocul are nevoie",
+"The game has crashed": "Jocul s-a blocat"
 }

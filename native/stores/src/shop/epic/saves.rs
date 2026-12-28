@@ -47,12 +47,14 @@ fn below(key: &str, app: &str) -> String {
 fn folder(start: &Start, pattern: &str, app: &str, me: &str) -> Option<PathBuf> {
     let clean = pattern.trim().replace('\\', "/");
     let mut parts = clean.split('/').filter(|p| !p.is_empty() && *p != ".");
-    let home = user(&start.drive_c());
+    let mac = start.mac();
+    let home = if mac { start.home() } else { user(&start.drive_c()) };
     let (bound, at) = match parts.next()?.to_lowercase().as_str() {
         "{installdir}" => (start.folder.clone(), start.folder.clone()),
         "{userprofile}" => (home.clone(), home),
         "{userdir}" => (home.clone(), home.join("Documents")),
         "{usersavedgames}" => (home.clone(), home.join("Saved Games")),
+        "{appdata}" | "{localappdata}" | "{userlibrary}" if mac => (home.clone(), home.join(if clean.to_lowercase().starts_with("{userlibrary}") { "Library" } else { "Library/Application Support" })),
         "{appdata}" | "{localappdata}" => (home.clone(), home.join("AppData/Local")),
         "{roamingappdata}" => (home.clone(), home.join("AppData/Roaming")),
         _ => return None,
@@ -166,7 +168,7 @@ fn wrap(app: &str, me: &str, pattern: &str, at: i64, files: &BTreeMap<String, Ve
 impl Cloud for Epic {
     fn places(&self, start: &Start) -> Res<Vec<Place>> {
         let n = note(&start.folder).filter(|n| n["app"] == start.app.as_str()).unwrap_or_default();
-        let pattern = text(&n["game"], "saves");
+        let pattern = text(&n["game"], if start.mac() { "saves_mac" } else { "saves" });
         if pattern.is_empty() { return Ok(vec![]); }
         let Some(folder) = folder(start, &pattern, &start.app, &text(&self.vault.read(), "id")) else { return Ok(vec![]) };
         hold(&self.saves).rules.insert(start.app.clone(), Rules { folder: pattern, never: patterns(&text(&n["game"], "saves_out")) });

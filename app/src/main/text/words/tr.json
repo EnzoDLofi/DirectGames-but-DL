@@ -989,5 +989,18 @@
 "No": "Hayır",
 "Steam has no such files of this game": "Steam'de bu oyunun böyle dosyaları yok",
 "{} changed meanwhile": "{} bu sırada değişti",
-"Get the files again": "Dosyaları yeniden al"
+"Get the files again": "Dosyaları yeniden al",
+"Mac game (.dmg)": "Mac oyunu (.dmg)",
+"Mac support": "Mac desteği",
+"Controller as mouse and keys": "Fare ve tuş olarak kontrolcü",
+"Mac games need Android 12": "Mac oyunları Android 12 gerektirir",
+"Made for Intel Macs only": "Yalnızca Intel Mac'ler için yapılmış",
+"A Windows game in a Mac wrapper": "Mac paketi içinde bir Windows oyunu",
+"This Mac program cannot run here": "Bu Mac programı burada çalışamaz",
+"The game's program is missing": "Oyunun programı eksik",
+"The game's files are missing": "Oyunun dosyaları eksik",
+"No game is in this file": "Bu dosyada oyun yok",
+"The game is there already": "Oyun zaten orada",
+"The graphics driver lacks something this game needs": "Grafik sürücüsünde bu oyunun ihtiyaç duyduğu bir şey eksik",
+"The game has crashed": "Oyun çöktü"
 }

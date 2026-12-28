@@ -989,5 +989,18 @@
 "No": "Ні",
 "Steam has no such files of this game": "У Steam немає таких файлів цієї гри",
 "{} changed meanwhile": "{} тим часом змінився",
-"Get the files again": "Отримати файли ще раз"
+"Get the files again": "Отримати файли ще раз",
+"Mac game (.dmg)": "Гра для Mac (.dmg)",
+"Mac support": "Підтримка Mac",
+"Controller as mouse and keys": "Контролер як миша і клавіші",
+"Mac games need Android 12": "Іграм для Mac потрібен Android 12",
+"Made for Intel Macs only": "Лише для Mac із процесором Intel",
+"A Windows game in a Mac wrapper": "Гра для Windows в оболонці для Mac",
+"This Mac program cannot run here": "Ця програма для Mac тут не працює",
+"The game's program is missing": "Немає програми гри",
+"The game's files are missing": "Немає файлів гри",
+"No game is in this file": "У цьому файлі немає гри",
+"The game is there already": "Гра вже там",
+"The graphics driver lacks something this game needs": "Графічному драйверу бракує того, що потрібно цій грі",
+"The game has crashed": "Гра аварійно завершилася"
 }

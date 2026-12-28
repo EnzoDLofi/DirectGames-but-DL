@@ -210,6 +210,7 @@ class MacScreen : ComponentActivity() {
                 TextPrompts.show = { a -> ui.post { asked = a; if (a != null) release() } }
                 e.nativeSetTextPromptSink(true)
                 b.launch?.let { l -> e.nativeSetLaunchScript(l.args.toTypedArray(), l.env.map { "${it.key}=${it.value}" }.toTypedArray(), l.workDir) }
+                intent.getStringArrayExtra("args")?.takeIf { it.isNotEmpty() }?.let { e.nativeSetStoreArgs(it) }
                 e.nativeSetPlayerArgs(Runner.split(entry.arguments).toTypedArray())
                 e.nativeSetUserEnv(Runner.variables(entry.variables).map { "${it.key}=${it.value}" }.toTypedArray())
                 ui.post { pads = Pads(this, pad).apply { connect() } }

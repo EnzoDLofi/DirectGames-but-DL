@@ -989,5 +989,18 @@
 "No": "Nei",
 "Steam has no such files of this game": "Steam har ingen slike filer for dette spillet",
 "{} changed meanwhile": "{} ble endret i mellomtiden",
-"Get the files again": "Hent filene på nytt"
+"Get the files again": "Hent filene på nytt",
+"Mac game (.dmg)": "Mac-spill (.dmg)",
+"Mac support": "Mac-støtte",
+"Controller as mouse and keys": "Kontroller som mus og taster",
+"Mac games need Android 12": "Mac-spill krever Android 12",
+"Made for Intel Macs only": "Bare laget for Intel-Mac",
+"A Windows game in a Mac wrapper": "Et Windows-spill i et Mac-skall",
+"This Mac program cannot run here": "Dette Mac-programmet kan ikke kjøre her",
+"The game's program is missing": "Spillets program mangler",
+"The game's files are missing": "Spillets filer mangler",
+"No game is in this file": "Det er ikke noe spill i denne filen",
+"The game is there already": "Spillet er der allerede",
+"The graphics driver lacks something this game needs": "Grafikkdriveren mangler noe dette spillet trenger",
+"The game has crashed": "Spillet har krasjet"
 }

@@ -989,5 +989,18 @@
 "No": "لا",
 "Steam has no such files of this game": "لا توجد لدى Steam ملفات كهذه لهذه اللعبة",
 "{} changed meanwhile": "تغيّر {} أثناء ذلك",
-"Get the files again": "جلب الملفات مرة أخرى"
+"Get the files again": "جلب الملفات مرة أخرى",
+"Mac game (.dmg)": "لعبة Mac (.dmg)",
+"Mac support": "دعم Mac",
+"Controller as mouse and keys": "ذراع التحكم كفأرة ومفاتيح",
+"Mac games need Android 12": "تحتاج ألعاب Mac إلى Android 12",
+"Made for Intel Macs only": "مصنوعة لأجهزة Mac بمعالج Intel فقط",
+"A Windows game in a Mac wrapper": "لعبة Windows داخل غلاف Mac",
+"This Mac program cannot run here": "لا يمكن تشغيل برنامج Mac هذا هنا",
+"The game's program is missing": "برنامج اللعبة مفقود",
+"The game's files are missing": "ملفات اللعبة مفقودة",
+"No game is in this file": "لا توجد لعبة في هذا الملف",
+"The game is there already": "اللعبة موجودة هناك بالفعل",
+"The graphics driver lacks something this game needs": "ينقص برنامج تشغيل الرسومات شيء تحتاجه هذه اللعبة",
+"The game has crashed": "تعطلت اللعبة"
 }
