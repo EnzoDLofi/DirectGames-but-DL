@@ -2,6 +2,12 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 5:11 PM EST: Rocket League's title screen with Easy Anti-Cheat, in the app (feat/eac a786f2ec, root)
+- App run 52392125117, pack 52392995145, installed on the Odin 3 Portal. New: core/EasyAntiCheat.kt, third kind of Wine, native/extra/rooted.c.
+- Device: signed in with the owner's Epic account (his word), "301 successfully loaded", "bAntiCheatEnabled=(True)", no violation; title screen at 1280x720, about 62 frames a second, 5.4 GB of memory. Closed there. No match.
+- Mistake: told the owner that the phone would ask for root. Magisk 31.1 does not ask; the switch is in its Superuser tab. The app has to say so.
+- Open: menu, controller, sound, a match (ask first), parts to download, the late end of Wine after the .NET setup, phones that enforce SELinux.
+
 ## 2026-12-28 4:41 PM EST: Easy Anti-Cheat with root: picture part works, Rocket League starts (feat/eac)
 - Owner: "let's build the root method for now". A real /proc in mounts of its own (ns.c), 0029 left out again.
 - Built: DroidDeck's FEX changes kept in native/fexlinux/droiddeck, Vulkan bridge on (run 52388438168); display part for the x86-64 Linux Wine (fexwine, run 52388685330); native/dgvk for Linux with names of its own (exports.rs); screen buffers made by the app (dglink MAKE/MADE).
