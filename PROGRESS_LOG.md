@@ -2,7 +2,7 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
-## 2026-12-27 7:21 PM EST — Button opacity, own picture size, buttons on the desktop (fix/opacity-resolution-rockstar, in test)
+## 2026-12-27 7:21 PM EST — Button opacity, own picture size, buttons on the desktop (fix/opacity-resolution-rockstar, PROVEN on the Odin)
 
 Why: Babizi (0.7.5/0.7.6): opacity "goes back to 60", asks for a resolution of one's own, no on-screen buttons in Battlefield Bad Company 2.
 
@@ -12,6 +12,7 @@ Why: Babizi (0.7.5/0.7.6): opacity "goes back to 60", asks for a resolution of o
 - GitHub issue 2 (RG477V, a 4:3 screen): 4:3 sizes in the list as well (640x480, 800x600, 1024x768, 1280x960).
 - GitHub issue 1 (held buttons let go, Silver Pines and Call of Duty; half the pictures): not found yet, no log and no version given. Found on the way: on controllers whose D-pad sends keys, a direction held longer than 0.4 s also went to Windows as an arrow key and stayed down there. Mended; whether it is what he sees is open.
 - GTA V "Social Club error": the copy has its own socialclub.dll in the game's folder and ExeIntegrityBypassAgainstRGL.asi; nothing to mend here.
+- Tried on the Odin, 7:41 PM EST (0facb4ec, run 52194979242): 1200x900 typed, 90 refused; 70 % still there after the app was ended, 30 % in AIO alone and at once; buttons came with AIO on the desktop and went with it; no crash. The list now closes when "Custom" is chosen (after that build).
 - Rockstar: DirectGames has nothing for it. DroidDeck does (sign-in, library, downloads, helper for the launcher's pipes, GPL-3.0). Plan first, the user decides.
 
 ## 2026-12-27 12:53 AM EST: Release 0.7.6
