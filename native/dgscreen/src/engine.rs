@@ -685,6 +685,16 @@ impl Engine {
                 if v[0] as usize != c.buffers.len() || c.buffers.len() >= c.expected || b.size() != c.size { return false; }
                 c.buffers.push(b);
             }
+            (dglink::ROLE_FRAMES, kind::MAKE) => {
+                let Some(c) = self.chains.get_mut(&id) else { return false };
+                if v[0] as usize != c.buffers.len() || c.buffers.len() >= c.expected { return false; }
+                let Some((b, file, row, packed)) = Buffer::for_game(c.size.0 as u32, c.size.1 as u32, v[1] as u32) else {
+                    log(&format!("no {}x{} buffer of kind {} for the game", c.size.0, c.size.1, v[1]));
+                    return dglink::send(fd, &Message::new(kind::MADE, &[-1]), None).is_ok();
+                };
+                c.buffers.push(b);
+                return dglink::send(fd, &Message::new(kind::MADE, &[v[0], row as i32, packed as i32]), Some(file)).is_ok();
+            }
             (dglink::ROLE_FRAMES, kind::PRESENT) => {
                 let Some(c) = self.chains.get_mut(&id) else { return false };
                 let b = v[0] as usize;
