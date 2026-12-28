@@ -9,7 +9,8 @@ Built: `profile.rs` writes that file for the signed-in user at each start and ta
 Proof: engine tests 363 green, Rockstar's own reader (socialclub.dll 2.4.0.319 in an emulator) takes the file. NOT yet tried in the game.
 Also: Steam's sign-in is no longer thrown away after one refusal (it was gone at 12:21 AM after about 12 starts in 20 minutes; what Steam answered was not recorded, now it is). Tested with the made-up Steam.
 Build: run 52232808803 (e32f2c93, without that Steam fix).
-Next: install on the Odin, start GTA V without Steam ("goldberg"); then take the TRY lines out.
+Device test 12:42-12:52 AM EST (Odin 3 Portal, e32f2c93, start without Steam): signed in ("Sign in complete ... online"), main menu with live news, Story Mode started, prologue is played at 63 fps (1280x720, DX11, vsync half). First run ended with code 0 at the menu, Quit was probably chosen by two people pressing at once. NOT tested: start through SteamLite, saves, GTA Online, other Rockstar games.
+Done from: install on the Odin, start GTA V without Steam ("goldberg"); then take the TRY lines out.
 
 ## 2026-12-27 10:12 PM EST — Steam games to an SD card load about twice as fast? (feat/rockstar, being tried)
 
