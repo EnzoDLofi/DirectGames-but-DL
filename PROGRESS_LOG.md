@@ -3,6 +3,13 @@
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
 
+
+## 2026-12-28 1:40 AM EST - Rockstar games ask "Steam" or "Rockstar only" (feat/rockstar-start-choice, tried on the Odin)
+Why: the owner asked for the choice; the usual names (SteamLite, Goldberg "Offline", Game .exe) do not fit, and these games never asked at all.
+Built: 2384ceb6 (first start and Options; no Game .exe, no Start offline there; other games unchanged; all languages). Run 52240460403 green.
+Device test (Odin): the question looks right in portrait; "Rockstar only" with Remember off: signed in, main menu, no Steam running, choice not kept. NOT tried on the device: the line in Options, Remember on.
+Next: main = owner's word.
+
 ## 2026-12-28 12:36 AM EST - Rockstar: GTA V runs signed in (feat/rockstar, on main)
 Why: GTA V takes our sign-in ("Applying ticket"), then looks for Profiles/<number>/profile.dat, which Rockstar's launcher leaves behind, and without it stays "NOT LOGGED IN".
 Built: `profile.rs` writes that file for the signed-in user at each start and takes it away at the end; the key comes from the user's own socialclub.dll. The sign-in is now made out for the game (ExchangeTitleAccessToken); a Steam game gets the launcher's options (-fromRGL -useSteam -steamAppId -rglLanguage); Steam's client starts our stand-in directly.
