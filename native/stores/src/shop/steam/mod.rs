@@ -6,7 +6,7 @@ mod guides;
 mod info;
 pub mod install;
 mod library;
-mod links;
+pub(crate) mod links;
 mod login;
 mod places;
 mod session;
@@ -79,6 +79,8 @@ impl Shop for Steam {
             "guard" => { self.code.give(&text(args, "code")); Ok(Value::Null) }
             // The versions of a game a port can be given.
             "branches" => { let a = app(args)?; Ok(json!(info::branches(self.lib.info(s, a, true)?.as_ref(), &text(args, "os")))) }
+            // Whether the game has files for a Mac, and one of our kind. None: it has none at all.
+            "mac" => Ok(json!(install::mac(s, &self.lib, app(args)?, task)?)),
             "free" => self.lib.add_free(s, app(args)?).map(|_| Value::Null),
             "achievements" if s.is_aside() && self.list_of_running(app(args)?).is_some() => Ok(self.list_of_running(app(args)?).unwrap_or_default()),
             "achievements" => stats::achievements(s, app(args)?, &text(args, "language")),

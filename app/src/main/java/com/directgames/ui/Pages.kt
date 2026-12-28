@@ -562,9 +562,10 @@ fun GameOptions(activity: MainActivity, start: GameEntry, onClose: () -> Unit, f
 @Composable
 private fun MacOptions(activity: MainActivity, game: GameEntry, rates: List<Float>, adding: Boolean, onClose: () -> Unit, open: (String) -> Unit, part: (PartType, String?) -> Unit, driver: () -> Unit, keep: ((GameEntry) -> GameEntry) -> Unit) {
     var tab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Game", "Controls", "Frames", "Picture", "System", "Art")
+    val tabs = listOf("Game", "Store", "Controls", "Frames", "Picture", "System", "Art").filter { it != "Store" || game.origin != null }
     Sheet(game.name, onClose, tabs = tabs, tab = tab, onTab = { tab = it }) {
         when (tabs[tab]) {
+            "Store" -> StoreLines(activity, game, onClose) { o -> keep { it.copy(origin = it.origin?.copy(options = o)) } }
             "Game" -> {
                 Line("Saves") { open("saves") }
                 Line("Name", game.name) { open("name") }

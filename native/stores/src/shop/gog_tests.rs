@@ -348,7 +348,7 @@ fn live_gog() {
         let b = g.build(app).unwrap();
         let l = choose(&b.languages(), language);
         let needs = g.needs(&b).unwrap();
-        let (files, folders) = g.files(&b, &[b.product.clone()], &l, &needs, &t).unwrap();
+        let (files, folders, _) = g.files(&b, &[b.product.clone()], &l, &needs, &t).unwrap();
         let sum: u64 = files.iter().filter(|f| !f.product.is_empty()).map(|f| f.plan.total_size).sum();
         println!("{app}: {} old {:?}, {l} of {}, {} files, {} folders, {sum} bytes, said {:?}, needs {:?}, setup {:?}, saves {:?}", b.id, b.old, b.languages().len(), files.len(), folders.len(), b.size(&b.product, &l), needs.iter().map(|n| (&n.id, n.installer)).collect::<Vec<_>>(), b.setup,
             b.client.is_some().then(|| g.places(&Start { app: app.into(), folder: "/g".into(), prefix: "/p".into(), ..Default::default() }).unwrap()));
@@ -356,8 +356,22 @@ fn live_gog() {
     println!("{:?}", g.pictures("1207658924").map(|p| (p.cover.clone(), p.steam)));
     let b = Build { needs: vec!["DOSBox074_2".into()], ..Default::default() };
     let d = folder("gog-live");
-    let (files, _) = g.files(&b, &[], "en-US", &g.needs(&b).unwrap(), &t).unwrap();
+    let (files, _, _) = g.files(&b, &[], "en-US", &g.needs(&b).unwrap(), &t).unwrap();
     let all: Vec<&File> = files.iter().filter(|f| f.plan.total_size > 0).collect();
     g.load(&b, &d, &all, 0, &Pace::new(&t, 8_810_948)).unwrap();
     assert!(d.join("DOSBOX/DOSBox.exe").is_file());
+}
+
+/// The Mac version: its own list of builds, its links as copies, nothing of Windows' setup.
+#[test]
+fn a_mac_version_has_its_own_builds_and_links() {
+    assert_eq!(system(&Owned { data: json!({ "os": "macos" }), ..Default::default() }), "osx");
+    assert_eq!(system(&Owned::default()), "windows");
+    let all = json!([{ "build_id": "1", "os": "windows" }, { "build_id": "2", "os": "osx" }]);
+    assert_eq!(newest(&all, "osx").unwrap()["build_id"], "2");
+    assert_eq!(newest(&all, "windows").unwrap()["build_id"], "1");
+    let mac = Start { folder: "/g".into(), prefix: "/data/mac".into(), options: json!({ "os": "macos" }).as_object().unwrap().clone(), ..Default::default() };
+    assert_eq!(place("<?APPLICATION_SUPPORT?>/Studio/Game", &mac), Some("/data/mac/home/Library/Application Support/Studio/Game".into()));
+    assert_eq!(place("<?DOCUMENTS?>/Game", &mac), Some("/data/mac/home/Documents/Game".into()));
+    assert_eq!(place("%LOCALAPPDATA%/Game", &mac), None);
 }

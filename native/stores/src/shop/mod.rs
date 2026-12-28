@@ -79,6 +79,30 @@ pub struct Owned { pub app: String, pub title: String, pub cover: Option<String>
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Offer { pub version: String, pub bytes: u64, pub download: u64, pub languages: Vec<Part>, pub extras: Vec<Part> }
 
+/// Whether the first bytes of a Mac's program show a part for its newer, ARM processors; None = it is no such program.
+pub fn arm(head: &[u8]) -> Option<bool> {
+    let be = |o: usize| head.get(o..o + 4).map(|b| u32::from_be_bytes(b.try_into().unwrap()));
+    const ARM: u32 = 0x0100_000c;
+    match be(0)? {
+        0xcffa_edfe | 0xcefa_edfe => Some(be(4)?.swap_bytes() == ARM),
+        // Several programs in one file; Java's files begin alike, and the number after it tells them apart.
+        kind @ (0xcafe_babe | 0xcafe_babf) => { let n = be(4)? as usize; if !(1..=30).contains(&n) { return None; } let step = if kind == 0xcafe_babf { 32 } else { 20 }; Some((0..n).any(|i| be(8 + i * step) == Some(ARM))) }
+        _ => None,
+    }
+}
+
+/// The programs of a Mac game among a list of files: those right in an .app, without its helpers, the largest first.
+pub fn mac_programs<'a>(files: impl Iterator<Item = (&'a str, u64)>) -> Vec<&'a str> {
+    let mut all: Vec<(&str, u64)> = files.filter(|(n, size)| {
+        let l = n.to_lowercase();
+        let Some((app, rest)) = l.split_once(".app/contents/macos/") else { return false };
+        let name = app.rsplit('/').next().unwrap_or_default();
+        *size > 4096 && !rest.is_empty() && !rest.contains('/') && !rest.ends_with(".dylib") && !["crash", "report", "updat", "helper", "install"].iter().any(|h| rest.contains(h) || name.contains(h))
+    }).collect();
+    all.sort_by_key(|x| std::cmp::Reverse(x.1));
+    all.into_iter().map(|x| x.0).collect()
+}
+
 /// What the user wants.
 #[derive(Debug, Clone, Default)]
 pub struct Wish { pub folder: PathBuf, pub language: Option<String>, pub extras: Vec<String> }
@@ -175,6 +199,9 @@ impl Owned {
 fn parts(p: &[Part]) -> Value { p.iter().map(|p| json!({ "id": p.id, "name": p.name, "bytes": p.bytes, "on": p.on })).collect() }
 
 impl Start {
+    /// The game is the one for a Mac: it has no Windows, and `prefix` holds its "home".
+    pub fn mac(&self) -> bool { self.options.get("os").and_then(|v| v.as_str()) == Some("macos") }
+    pub fn home(&self) -> PathBuf { self.prefix.join("home") }
     pub fn read(v: &Value) -> Start {
         Start {
             app: text(v, "app"), version: text(v, "version"), options: v["options"].as_object().cloned().unwrap_or_default(), folder: text(v, "folder").into(), exe: text(v, "exe").into(),
@@ -275,5 +302,30 @@ mod tests {
         assert!(!s.on("eos", true) && s.on("other", true));
         s.env.push(("A".into(), "1".into()));
         assert_eq!(s.write()["env"], json!([["A", "1"]]));
+    }
+}
+
+#[cfg(test)]
+mod mac_tests {
+    use super::*;
+
+    #[test]
+    fn the_first_bytes_tell_the_processor() {
+        let thin = |cpu: u32| [0xcf, 0xfa, 0xed, 0xfe].into_iter().chain(cpu.to_le_bytes()).collect::<Vec<u8>>();
+        assert_eq!(arm(&thin(0x0100_000c)), Some(true));
+        assert_eq!(arm(&thin(0x0100_0007)), Some(false));
+        let fat = |cpus: &[u32]| 0xcafe_babeu32.to_be_bytes().into_iter().chain((cpus.len() as u32).to_be_bytes()).chain(cpus.iter().flat_map(|c| c.to_be_bytes().into_iter().chain([0; 16]).collect::<Vec<u8>>())).collect::<Vec<u8>>();
+        assert_eq!(arm(&fat(&[0x0100_0007, 0x0100_000c])), Some(true));
+        assert_eq!(arm(&fat(&[0x0100_0007])), Some(false));
+        // One of Java's files.
+        assert_eq!(arm(&[0xca, 0xfe, 0xba, 0xbe, 0, 0, 0, 52]), None);
+        assert_eq!(arm(b"#!/bin/sh"), None);
+        assert_eq!(arm(&[]), None);
+    }
+
+    #[test]
+    fn the_program_of_a_mac_game() {
+        let files = [("Game.app/Contents/MacOS/Game", 90_000), ("Game.app/Contents/MacOS/libx.dylib", 900_000), ("Game.app/Contents/Frameworks/UnityPlayer.dylib", 9_000_000), ("Game.app/Contents/MacOS/CrashReporter", 990_000), ("Data/big.pak", 9_999_999), ("Tool Updater.app/Contents/MacOS/x", 95_000), ("Extra.app/Contents/MacOS/Extra", 50_000)];
+        assert_eq!(mac_programs(files.into_iter()), ["Game.app/Contents/MacOS/Game", "Extra.app/Contents/MacOS/Extra"]);
     }
 }

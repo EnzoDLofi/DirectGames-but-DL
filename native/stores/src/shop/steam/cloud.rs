@@ -23,6 +23,7 @@ const LONG: Duration = Duration::from_secs(900);
 
 /// The one user of the game's Windows.
 fn user(start: &Start) -> Option<PathBuf> {
+    if start.mac() { let h = start.home(); return std::fs::create_dir_all(&h).ok().map(|_| h); }
     let mut all: Vec<PathBuf> = std::fs::read_dir(start.drive_c().join("users")).ok()?.flatten().filter(|e| e.file_type().is_ok_and(|t| t.is_dir()) && !["public", "default", "all users"].contains(&e.file_name().to_string_lossy().to_lowercase().as_str())).map(|e| e.path()).collect();
     all.sort_by_key(|p| (!p.join("AppData").is_dir(), p.clone()));
     all.into_iter().next()
@@ -30,7 +31,17 @@ fn user(start: &Start) -> Option<PathBuf> {
 
 /// Steam's name of a folder ("%WinMyDocuments%") and where that is; None for other systems.
 fn root(name: &str, start: &Start, user: &Path, account: u64) -> Option<(&'static str, PathBuf)> {
-    Some(match name.trim_matches('%').to_lowercase().as_str() {
+    let name = name.trim_matches('%').to_lowercase();
+    // The same for a game made for a Mac; Windows' folders are only known to it through the store's own notes.
+    if start.mac() { return Some(match name.as_str() {
+        "gameinstall" => ("%GameInstall%", start.folder.clone()),
+        "machome" => ("%MacHome%", user.to_path_buf()),
+        "macappsupport" => ("%MacAppSupport%", user.join("Library/Application Support")),
+        "macdocuments" | "steamclouddocuments" => ("%MacDocuments%", user.join("Documents")),
+        "steamuserbasestorage" | "steamuserdata" => ("%SteamUserBaseStorage%", remote(start, user, account)),
+        _ => return None,
+    }); }
+    Some(match name.as_str() {
         "gameinstall" => ("%GameInstall%", start.folder.clone()),
         "winprogramdata" => ("%WinProgramData%", start.drive_c().join("ProgramData")),
         "winmydocuments" | "steamclouddocuments" => ("%WinMyDocuments%", user.join("Documents")),
@@ -46,6 +57,7 @@ fn root(name: &str, start: &Start, user: &Path, account: u64) -> Option<(&'stati
 
 /// What the game keeps through Steam itself lies where its Steam looks: Valve's client or Goldberg.
 fn remote(start: &Start, user: &Path, account: u64) -> PathBuf {
+    if start.mac() { return user.join(format!("Library/Application Support/Steam/userdata/{}/{}/remote", account as u32, start.app)); }
     if start.options.get("start").and_then(|v| v.as_str()) == Some("lite") { start.drive_c().join(format!("Program Files (x86)/Steam/userdata/{}/{}/remote", account as u32, start.app)) } else { user.join(format!("AppData/Roaming/GSE Saves/{}/remote", start.app)) }
 }
 
@@ -54,7 +66,7 @@ fn split(name: &str) -> (String, String) {
     let n = name.replace('\\', "/");
     let n = n.trim_start_matches('/');
     if let Some((r, rest)) = n.strip_prefix('%').and_then(|r| r.split_once('%')) { return (r.into(), rest.trim_start_matches('/').into()); }
-    if let Some((r, rest)) = n.split_once('/') { if ["gameinstall", "winprogramdata", "winmydocuments", "steamclouddocuments", "winappdatalocal", "winappdatalocallow", "winappdataroaming", "winappdata", "winsavedgames", "root", "winhome", "windowshome", "root_mod", "steamuserbasestorage", "steamuserdata"].contains(&r.to_lowercase().as_str()) { return (r.into(), rest.trim_start_matches('/').into()); } }
+    if let Some((r, rest)) = n.split_once('/') { if ["gameinstall", "winprogramdata", "winmydocuments", "steamclouddocuments", "winappdatalocal", "winappdatalocallow", "winappdataroaming", "winappdata", "winsavedgames", "root", "winhome", "windowshome", "root_mod", "steamuserbasestorage", "steamuserdata", "machome", "macappsupport", "macdocuments"].contains(&r.to_lowercase().as_str()) { return (r.into(), rest.trim_start_matches('/').into()); } }
     (String::new(), n.into())
 }
 
@@ -145,7 +157,7 @@ impl Cloud for Sky {
     fn places(&self, start: &Start) -> Res<Vec<Place>> {
         let app = Sky::app(&start.app)?;
         let account = self.session.id();
-        let Some(rules) = info::cloud(self.library.info(&self.session, app, false)?.as_ref(), account) else { return Ok(vec![]) };
+        let Some(rules) = info::cloud(self.library.info(&self.session, app, false)?.as_ref(), account, if start.mac() { "macos" } else { "windows" }) else { return Ok(vec![]) };
         if start.on("port", false) {
             let saves = start.options.get("saves").and_then(|v| v.as_str()).filter(|s| !s.is_empty()).map(PathBuf::from);
             let places = port_places(&rules, start, saves.as_deref());
@@ -271,7 +283,7 @@ mod tests {
         let me = user(&start).unwrap();
         assert!(me.ends_with("users/me"));
         let account = 76561197960265728 + 42;
-        let rules = info::cloud(&vdf(GAME), account).unwrap();
+        let rules = info::cloud(&vdf(GAME), account, "windows").unwrap();
         let names: Vec<String> = ["%WinMyDocuments%My Games/MadeUp/42/a.sav", "plain.dat", "%GameInstall%cfg/user.cfg", "%MacHome%x/y", "%GameInstall%../../bad"].map(String::from).into();
         let p = places(&rules, &names, &start, &me, account);
         let at = |n: &str| respell(&p, n).and_then(|n| crate::shop::sync::target(&p, &n)).map(|t| t.strip_prefix(&d).unwrap().to_str().unwrap().to_string());
@@ -325,5 +337,21 @@ mod tests {
         assert_eq!(unpack(z.finish().unwrap(), 17).unwrap(), b"hello hello hello");
         assert_eq!(unpack(b"as is".to_vec(), 5).unwrap(), b"as is");
         assert_eq!(unpack(b"broken".to_vec(), 50), None);
+    }
+
+    #[test]
+    fn a_mac_game_keeps_its_saves_in_its_home() {
+        let account = 76561197960265728u64 + 42;
+        let game = vdf(r#""a" { "ufs" { "quota" "5" "savefiles" {
+            "0" { "root" "WinAppDataLocalLow" "path" "Studio\\Game" "pattern" "*.sav" }
+            "1" { "root" "MacAppSupport" "path" "Only/Mac" "pattern" "*" "platforms" { "1" "MacOS" } }
+            "2" { "root" "WinMyDocuments" "path" "Only Windows" "pattern" "*" "platforms" { "1" "Windows" } } }
+            "rootoverrides" { "0" { "root" "WinAppDataLocalLow" "os" "MacOS" "useinstead" "MacAppSupport" "addpath" "" } } } }"#);
+        let start = Start { app: "7".into(), folder: "/g".into(), prefix: "/data/mac".into(), options: serde_json::json!({ "os": "macos" }).as_object().unwrap().clone(), ..Default::default() };
+        let rules = info::cloud(&game, account, "macos").unwrap();
+        let p = places(&rules, &["%WinAppDataLocalLow%Studio/Game/a.sav".into(), "%WinMyDocuments%Only Windows/b".into()], &start, &start.home(), account);
+        let all: Vec<(String, String)> = p.iter().map(|p| (p.name.clone(), p.folder.to_str().unwrap().to_string())).collect();
+        assert_eq!(all[1..], [("%WinAppDataLocalLow%Studio/Game/".to_string(), "/data/mac/home/Library/Application Support/Studio/Game".to_string()), ("%MacAppSupport%Only/Mac/".into(), "/data/mac/home/Library/Application Support/Only/Mac".into())]);
+        assert!(all[0].1.ends_with("home/Library/Application Support/Steam/userdata/42/7/remote"));
     }
 }

@@ -327,7 +327,11 @@ private fun Code(rows: String) {
 
 /** Where, in which language and with which extras a game is installed. */
 @Composable
-fun InstallSheet(game: Owned, onClose: () -> Unit) {
+fun InstallSheet(wanted: Owned, onClose: () -> Unit) {
+    var mac by remember { mutableStateOf(false) }
+    val game = remember(mac) { if (mac) wanted.forMac() else wanted }
+    // Only offered when that version is known to run here.
+    val both by produceState(false) { if (com.directgames.core.Mac.supported && (wanted.store == StoreId.STEAM || wanted.store == StoreId.GOG)) value = withContext(Dispatchers.IO) { runCatching { Shelf.store(wanted.store).ask("mac", JSONObject().put("app", wanted.app)) == true }.onFailure { android.util.Log.w("DirectGames", "mac version", it) }.getOrDefault(false) } }
     val context = LocalContext.current
     val places = remember { storages(context) }
     var place by remember { mutableStateOf(places.maxByOrNull { Downloads.free(it.dir) } ?: places.first()) }
@@ -335,7 +339,7 @@ fun InstallSheet(game: Owned, onClose: () -> Unit) {
     var extras by remember { mutableStateOf<Set<String>?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
     var again by remember { mutableIntStateOf(0) }
-    val offer by produceState<Offer?>(null, language, again) {
+    val offer by produceState<Offer?>(null, language, again, mac) {
         problem = null
         value = withContext(Dispatchers.IO) { runCatching { Shelf.store(game.store).offer(game, language) }.onFailure { problem = it.message ?: "No connection" }.getOrNull() } ?: value
     }
@@ -355,6 +359,7 @@ fun InstallSheet(game: Owned, onClose: () -> Unit) {
             problem != null -> Text(problem!!, Modifier.padding(12.dp), color = Color.White)
             o == null -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp))
             else -> {
+                if (both) Pick("Version", listOf(Option("Windows", false), Option("Mac", true)), mac) { mac = it; extras = null }
                 Pick("Where", places.map { Option(it.name, it, Words.of("{} free", Words.of(size(Downloads.free(it.dir))))) }, place) { place = it }
                 if (o.languages.size > 1) Pick("Language", o.languages.map { Option(it.name, it.id) }, language ?: o.languages.firstOrNull { it.on }?.id ?: o.languages[0].id) { language = it }
                 if (o.extras.isNotEmpty()) PickSome("Extras", o.extras.map { Option(it.name, it.id, size(it.bytes)) }, chosen) { x -> extras = if (x in chosen) chosen - x else chosen + x }
@@ -439,7 +444,11 @@ fun StoreLines(activity: MainActivity, game: GameEntry, onClose: () -> Unit, set
     fun flip(name: String, usual: Boolean) = set(o.options + (name to if (on(name, usual)) "off" else "on"))
     var steam by remember { mutableStateOf<SteamPlace?>(null) }
     steam?.let { p -> Sheet(game.name, { steam = null }) { SteamLines(o.app, p) } }
-    when (o.store) {
+    if (game.mac) {
+        // The rest is about Windows.
+        if (o.store == StoreId.STEAM) { Line("Achievements") { steam = SteamPlace("achievements") }; Line("Guides") { steam = SteamPlace("guides") } }
+        if (o.store == StoreId.GOG) Line("Achievements") { steam = SteamPlace("achievements", StoreId.GOG) }
+    } else when (o.store) {
         StoreId.STEAM -> {
             Pick("Start with", listOf(Option("Ask", ""), Option("SteamLite", "lite"), Option("Goldberg", "goldberg"), Option("Game .exe", "exe")), o.options["start"] ?: "") { set(o.options + ("start" to it)) }
             if (o.options["start"].isNullOrEmpty() || o.options["start"] == "lite") OfflineLine(activity, game, on("offline", false)) { flip("offline", false) }
