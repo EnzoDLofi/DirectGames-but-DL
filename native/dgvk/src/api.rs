@@ -35,13 +35,14 @@ pub fn of(app: &vk::ApplicationInfo) -> i32 {
 }
 
 #[derive(Default, Debug, PartialEq, Eq, Clone, Copy)]
-struct Loaded { wined3d: bool, ddraw: bool, /** DXVK's libraries. */ d8: bool, d9: bool, d10: bool, d11: bool, /** The same names, but Wine's own. */ wine: [bool; 4], /** The program itself names DirectX 11. */ program11: bool }
+struct Loaded { wined3d: bool, ddraw: bool, /** DXVK's libraries. */ d8: bool, d9: bool, d10: bool, d11: bool, /** The same names, but Wine's own. */ wine: [bool; 4], /** The program itself names DirectX 11. */ program11: bool, /** What programs for DirectX 10 call; it brings the library above along. */ front10: bool }
 
 impl Loaded {
     fn library(&mut self, name: &str, wines: bool) {
         let n = match name.to_ascii_lowercase().as_str() {
             "wined3d.dll" => { self.wined3d = true; return }
             "ddraw.dll" => { self.ddraw = true; return }
+            "d3d10.dll" | "d3d10_1.dll" => { self.front10 = true; return }
             "d3d8.dll" => 0,
             "d3d9.dll" => 1,
             "d3d10core.dll" => 2,
@@ -60,7 +61,7 @@ fn refine(base: i32, l: Loaded, ten: Option<bool>) -> i32 {
         9 if l.d8 => 8,
         // D7VK is made from it.
         9 if l.ddraw && !l.d9 => DDRAW,
-        11 if l.d10 && ten.unwrap_or(!l.program11) => 10,
+        11 if l.d10 && ten.unwrap_or(l.front10 && !l.program11) => 10,
         D3D => if l.d11 || l.d10 { refine(11, l, ten) } else if l.d9 || l.d8 { refine(9, l, ten) } else { D3D },
         OPENGL if l.wined3d => {
             // The newest first: 10 brings 11 along, 8 may bring 9.
@@ -184,6 +185,8 @@ mod tests {
         assert_eq!(plain(11, l(&["~d3d10.dll", "d3d10core.dll", "d3d11.dll"])), 10);
         assert_eq!(plain(11, Loaded { program11: true, ..l(&["d3d10core.dll", "d3d11.dll"]) }), 11);
         assert_eq!(refine(11, l(&["d3d10core.dll", "d3d11.dll"]), Some(false)), 11);
+        // Grand Theft Auto V inside Box64, where nobody can look who is calling.
+        assert_eq!(plain(11, l(&["d3d10core.dll", "d3d11.dll"])), 11);
         assert_eq!(plain(D3D, l(&["d3d8.dll", "d3d9.dll"])), 8);
         assert_eq!(plain(OPENGL, l(&["ddraw.dll"])), OPENGL);
         let l = |own: [bool; 4], dxvk| Loaded { wined3d: true, ddraw: true, d9: dxvk, d11: dxvk, wine: own, ..Default::default() };
