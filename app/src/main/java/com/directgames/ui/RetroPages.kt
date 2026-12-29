@@ -70,6 +70,9 @@ internal fun RetroPage(activity: MainActivity, view: RetroView, search: String, 
     var adding by remember { mutableStateOf(false) }
     var settings by remember { mutableStateOf<Console?>(null) }
     var options by remember { mutableStateOf<RetroGame?>(null) }
+    /** Its console's own files first, where one is missing. */
+    var lacks by remember { mutableStateOf<Console?>(null) }
+    fun play(g: RetroGame) { if (RetroGames.missing(g.system).isEmpty()) RetroScreen.open(activity, g) else lacks = g.system }
     val games = RetroGames.games
     val console = Consoles.of(view.console)
     if (console != null && games.none { it.console == console.id }) SideEffect { view.console = null }
@@ -114,7 +117,7 @@ internal fun RetroPage(activity: MainActivity, view: RetroView, search: String, 
             else {
                 FocusFirst(first, view.console to view.recent)
                 LazyVerticalGrid(GridCells.Adaptive(118.dp), Modifier.fillMaxSize(), view.grids.getOrPut(console?.id ?: "") { LazyGridState() }, PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    itemsIndexed(mine, key = { _, g -> g.id }) { i, g -> RetroTile(g, console == null, if (i == 0) first else null, { options = g }) { files { RetroScreen.open(activity, g) } } }
+                    itemsIndexed(mine, key = { _, g -> g.id }) { i, g -> RetroTile(g, console == null, if (i == 0) first else null, { options = g }) { files { play(g) } } }
                 }
             }
         }
@@ -124,7 +127,8 @@ internal fun RetroPage(activity: MainActivity, view: RetroView, search: String, 
         Sheet(Words.of("Which console is \"{}\"?", d.name), { RetroGames.unknown = RetroGames.unknown.drop(1) }) { for (c in Consoles.all) Line(c.title) { RetroGames.add(d, c); RetroGames.unknown = RetroGames.unknown.drop(1); look() } }
     }
     settings?.let { c -> ConsoleSheet(c, { settings = null }) { look() } }
-    options?.let { g -> RetroOptions(g, { options = null }, { RetroScreen.open(activity, g) }) { settings = g.system } }
+    lacks?.let { c -> ConsoleSheet(c, { lacks = null }, 3) { look() } }
+    options?.let { g -> RetroOptions(g, { options = null }, { play(g) }) { settings = g.system } }
 }
 
 private class ChipScope(private val add: (@Composable () -> Unit) -> Unit) {
@@ -204,9 +208,9 @@ private fun FoldersSheet(onClose: () -> Unit, look: () -> Unit) {
 
 /** Everything about one console: its engine's settings, its buttons, its BIOS. */
 @Composable
-private fun ConsoleSheet(c: Console, onClose: () -> Unit, look: () -> Unit) {
+private fun ConsoleSheet(c: Console, onClose: () -> Unit, first: Int = 0, look: () -> Unit) {
     val context = LocalContext.current
-    var tab by remember { mutableIntStateOf(0) }
+    var tab by remember { mutableIntStateOf(first) }
     var version by remember { mutableIntStateOf(0) }
     var keys by remember { mutableStateOf(false) }
     var file by remember { mutableStateOf(false) }
