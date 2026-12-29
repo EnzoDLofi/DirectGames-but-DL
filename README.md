@@ -292,7 +292,7 @@ One tap packs them for a bug report: the device's details, the game's choices, w
 <details>
 <summary><b>🔒 What is taken out before you share them</b></summary>
 
-**They are cleanedbefore you can share them.** Every file goes through a scrubber first, with the same rules as in Bannerlator. It puts a mark such as `<redacted:token>` in place of:
+**They are cleaned before you can share them.** Every file goes through a scrubber first, with the same rules as in Bannerlator. It puts a mark such as `<redacted:token>` in place of:
 
 - sign-in tokens, tickets, session and API keys, passwords and Steam Guard codes
 - account and display names of your stores
