@@ -143,13 +143,13 @@ internal fun Numbers(fps: Float, low: Int, past: List<Float>, busy: Float?, heat
         Row(Modifier.weight(1.25f).fillMaxWidth().card(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.widthIn(min = 104.dp)) {
                 Name("${fps.roundToInt()}", color = Cyan, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.displayMedium, maxLines = 1)
-                Name("FPS" + if (low > 0) "  ·  1 % $low" else "", color = Color.White.copy(alpha = 0.65f), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                Name("FPS" + if (low > 0) "  ·  1 % low $low" else "", color = Color.White.copy(alpha = 0.65f), style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
             Graph(past, Modifier.weight(1f).fillMaxHeight().padding(vertical = 4.dp))
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(GAP)) {
             Tile("Processor", busy?.let(::percent) ?: "–", heat?.let { "$it °C" }, busy)
-            Tile("Graphics", chip?.let(::percent) ?: "–", chipHeat?.let { "$it °C" }, chip)
+            Tile("Graphics", chip?.let(::percent) ?: "–", chipHeat?.let { "$it °C" }, chip, full = false)
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(GAP)) {
             Tile("Memory", if (total > 0) "${gb(used)} GB" else "–", if (total > 0) "/ ${gb(total)}" else null, if (total > 0) used.toFloat() / total else null)
