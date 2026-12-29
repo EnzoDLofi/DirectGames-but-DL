@@ -2,6 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-29 9:28 AM EST — Pull requests #17, #18, #19 merged (main)
+- All by poyrazmuhasebe, read line by line, Claude's review "ready", owner: yes. #17: the arrow in Mac games shows when a stick or the gyro moves the pointer, "Buttons as keys" is gone from Retro. #18: a stopped copy counts only what is missing (the leftover of #9). #19: fixes for single games also by the Steam number the art finder knows (Arcanum, Far Cry 2 from GOG).
+- Tested together with this morning's Retro work before main. Backup main-before-pr17-19. NOT device-tested.
+- Open on GitHub: issues #1, #4, #8, #13. Release 0.8.2: not yet (owner, 9:26 AM).
+
 ## 2026-12-29 9:24 AM EST — Merged: all of this morning's Retro work (main)
 - feat/retro-drivers with feat/retro-shelf, feat/retro-logs, fix/back-closes-menu and fix/ps2-blending in it; owner: "works well. merge it" (Odin, build ebd16537, run 52538470232). Backup main-before-retro-drivers.
 - Retro shelf: FYZ's wish (Telegram): the chosen console large behind the page, all consoles in a row; the button "Layout" on the Retro page switches, the page of tiles stays the standard. Own cover and background for each console (Settings > Art). Drawings in 900 pixels, from the theme Systematic.
