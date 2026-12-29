@@ -1280,7 +1280,9 @@ class CoreTest {
         val steam = com.directgames.stores.StoreId.STEAM
         assertFalse(com.directgames.stores.Ea.on(game("other/a.exe", steam)))
         File(d, "nfs/__installer/Loc").mkdirs(); File(d, "nfs/__installer/InstallerData.xml").writeText("<game/>"); File(d, "nfs/bin").mkdirs()
-        assertTrue(com.directgames.stores.Ea.on(game("nfs/bin/a.exe", steam)) && com.directgames.stores.Ea.on(game("nfs/b.exe", null)))
+        assertTrue(com.directgames.stores.Ea.on(game("nfs/bin/a.exe", steam)))
+        // Added by hand: no sign-in, also after the same program was seen as a Steam game.
+        assertFalse(com.directgames.stores.Ea.on(game("nfs/b.exe", null)) || com.directgames.stores.Ea.on(game("nfs/bin/a.exe", null)))
         assertFalse(com.directgames.stores.Ea.on(game("nfs/c.exe", com.directgames.stores.StoreId.EPIC)))
         // No Steam client in between.
         assertEquals("exe", com.directgames.stores.Ea.plain(game("nfs/b.exe", steam).origin!!).options["start"])
@@ -1479,6 +1481,8 @@ class CoreTest {
         fun game(name: String, file: String?) = File(d, name).apply { mkdirs(); file?.let { File(this, it).writeText("") } }.let { GameEntry("g", name, File(it, "a.exe").path, origin = com.directgames.stores.Origin(com.directgames.stores.StoreId.STEAM, "1")) }
         val on = { n: String, f: String? -> com.directgames.stores.Ubisoft.on(game(n, f)) }
         assertTrue(on("a", "upc_r2_loader64.dll") && on("b", "uplay_r1_loader.dll") && on("c", "ubiorbitapi_r2_loader64.dll")); assertFalse(on("d", "steam_api64.dll") || on("e", null) || on("f", "uplay_r1.dll"))
+        // Added by hand: no sign-in.
+        assertFalse(com.directgames.stores.Ubisoft.on(game("a", null).copy(origin = null)) || com.directgames.stores.Ubisoft.on(game("g", "upc_r2_loader64.dll").copy(origin = null)))
         assertEquals("exe", com.directgames.stores.Ubisoft.plain(game("a", null).origin!!).options["start"])
         assertEquals(listOf("-windowed", "/x"), com.directgames.stores.Ubisoft.own(listOf("-upc_steam_free_package_id", "62710", "-uplay_steam_mode", "-windowed", "-upc_ucs_mode", "/x")))
     }
