@@ -89,10 +89,21 @@ object Settings {
     var secondDark: Boolean
         get() = data.optBoolean("secondDark")
         set(v) = set("secondDark", if (v) true else null)
-    /** What it shows beside a game: 0 = the numbers, 1 = the menu. */
+    /** What it shows beside a game: 0 = the numbers, 1 = the menu, 3 = its store. */
     var secondPage: Int
         get() = data.optInt("secondPage")
         set(v) = set("secondPage", v)
+    /** The guide last read for a game of Steam: number, title and how far, 0 to 1. */
+    fun guide(app: String): Triple<String, String, Float>? = data.optJSONObject("guides")?.optJSONObject(app)?.let { Triple(it.optString("id"), it.optString("title"), it.optDouble("part", 0.0).toFloat()) }?.takeIf { it.first.isNotEmpty() }
+    fun guide(app: String, id: String, title: String, part: Float) {
+        // The newest thirty; the last one read stands last.
+        val o = JSONObject(); data.optJSONObject("guides")?.let { old -> old.keys().asSequence().filter { it != app }.toList().takeLast(29).forEach { o.put(it, old.get(it)) } }
+        set("guides", o.put(app, JSONObject().put("id", id).put("title", title).put("part", part.toDouble())))
+    }
+    /** How large its letters are, in percent. */
+    var guideZoom: Int
+        get() = data.optInt("guideZoom", 100).coerceIn(60, 240)
+        set(v) = set("guideZoom", v.coerceIn(60, 240))
     fun secondSwapped(own: Boolean) = data.optBoolean(if (own) "secondSwapped" else "pluggedSwapped")
     fun setSecondSwapped(own: Boolean, v: Boolean) = set(if (own) "secondSwapped" else "pluggedSwapped", if (v) true else null)
 

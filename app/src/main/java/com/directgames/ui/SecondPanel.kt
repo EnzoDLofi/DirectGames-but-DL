@@ -38,6 +38,7 @@ import com.directgames.core.Look
 import com.directgames.core.Lossless
 import com.directgames.core.Settings
 import com.directgames.play.SecondScreen
+import com.directgames.stores.StoreId
 import com.winlator.star.widget.HudMetrics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -48,7 +49,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /** The pages of the other screen, as Settings.secondPage keeps them. */
-object SecondPage { const val NUMBERS = 0; const val MENU = 1; /** The console's own second screen. */ const val GAME = 2 }
+object SecondPage { const val NUMBERS = 0; const val MENU = 1; /** The console's own second screen. */ const val GAME = 2; /** Steam or GOG, for their games. */ const val STORE = 3 }
 
 private val CARD = RoundedCornerShape(14.dp)
 private val GAP = 8.dp
@@ -77,8 +78,10 @@ interface Beside {
     @Composable fun MenuHere(modifier: Modifier)
     /** What lies on the other screen, one of [SecondPage]. */
     var page: Int
-        get() = Settings.secondPage.coerceIn(0, 1)
+        get() = Settings.secondPage.takeIf { it == SecondPage.MENU || it == SecondPage.STORE && shop != null } ?: SecondPage.NUMBERS
         set(v) { Settings.secondPage = v }
+    /** The store of the game, with a page of its own there. */
+    val shop: StorePage? get() = null
     /** The console has two screens itself: the lower one can lie there. */
     val twin: Boolean get() = false
     /** The tab of the menu that opens next. */
@@ -124,10 +127,12 @@ private fun BoxScope.Panel(a: Beside, asleep: Boolean, game: Boolean) {
             fun go(to: Int) { if (to != SecondPage.MENU && a.menu) a.closeMenu(); a.picks.open = null; a.page = to }
             Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
+                    val shop = a.shop
                     if (page == SecondPage.MENU) a.MenuHere(Modifier.fillMaxSize())
+                    else if (page == SecondPage.STORE && shop != null) StoreBeside(shop, Modifier.fillMaxSize())
                     else NumbersPage(a) { tab -> a.leaf(tab); go(SecondPage.MENU) }
                 }
-                PanelBar(page, { go(it) }, { a.second.swap() }, a.twin) { if (a.menu) a.closeMenu(); a.second.sleep(true) }
+                PanelBar(page, { go(it) }, { a.second.swap() }, a.twin, a.shop?.place?.store) { if (a.menu) a.closeMenu(); a.second.sleep(true) }
             }
         }
     }
@@ -141,7 +146,7 @@ fun SecondLines(a: Beside) {
 }
 
 @Composable
-internal fun PanelBar(page: Int, onPage: (Int) -> Unit, onSwap: () -> Unit, twin: Boolean = false, onSleep: () -> Unit) {
+internal fun PanelBar(page: Int, onPage: (Int) -> Unit, onSwap: () -> Unit, twin: Boolean = false, store: StoreId? = null, onSleep: () -> Unit) {
     val shape = RoundedCornerShape(28.dp)
     @Composable fun RowScope.button(picture: Int, name: String, on: Boolean, act: () -> Unit) = Box(
         Modifier.weight(1f).fillMaxHeight().choice(RoundedCornerShape(24.dp)) { act() }.semantics { contentDescription = name }
@@ -152,6 +157,7 @@ internal fun PanelBar(page: Int, onPage: (Int) -> Unit, onSwap: () -> Unit, twin
         if (twin) button(R.drawable.twin, "Nintendo DS", page == SecondPage.GAME) { onPage(SecondPage.GAME) }
         button(R.drawable.numbers, "Performance", page == SecondPage.NUMBERS) { onPage(SecondPage.NUMBERS) }
         button(R.drawable.sliders, "Settings", page == SecondPage.MENU) { onPage(SecondPage.MENU) }
+        if (store != null) button(store.picture, store.title, page == SecondPage.STORE) { onPage(SecondPage.STORE) }
         button(R.drawable.swap, "Swap screens", false, onSwap)
         button(R.drawable.moon, "Off", false, onSleep)
     }
