@@ -5,6 +5,7 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 ## 2026-12-29 11:10 AM EST — DirectX files for ARM stay out of Wines made of PC programs (fix/arm-directx, not merged)
 - Why: the tester with the S25 (Dead by Daylight, Easy Anti-Cheat) had picked DXVK v3.2.1-gplasync-arm64ec-a7345f71 and VKD3D arm64ec-3.2-f5210c14. In the x86-64 Wine Steam's part ended the moment it loaded dxgi.dll ("invalid frame", 2 of 2 starts).
 - ARM64EC files say x86-64 of themselves. ExeInfo.arm() reads CHPEMetadataPointer in their load configuration; checked on both of his files and their PC versions.
+- Shown on the Odin with his two files: before, the same line in the log and the same end; after, Steam and Goose Goose Duck start.
 - Components.directX(): in a Wine made of PC programs the app's own DXVK/VKD3D comes instead; the log names what was not used.
 - The wait at Steam's start (fix/eac-network) is still to be shown on his phone.
 
