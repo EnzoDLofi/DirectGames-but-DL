@@ -2,6 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-29 5:30 PM EST — 0.8.3 (release)
+- Owner, 5:15 PM: "release 0.8.3". Version 43 = 16f40b7d, app run 52625451407 green (5 of 5). Backup main-before-0.8.3. Code besides the number is dcb00b62, the build tried on the Odin and the Red Magic.
+- Text docs/releases/0.8.3.md, README, five new pictures (two-screens, play-pages, ds-two, steam-beside, upright), taken on hidden displays of the Odin.
+- Not in the text, still owed: a real Thor, Duo, screen attachment and 4:3 handheld; friends and achievements with an account on the second screen; a phone turned by hand (Auto). A library on two screens was drawn and put aside (owner, 5:14 PM).
+
 ## 2026-12-29 5:00 PM EST — Playing from the other screen: big buttons, touchpad and keyboard, a controller (main)
 - Owner's mock-ups 3 and 4 of 2:09 PM ("I want it all"). Three more pages there; `Beside.pages` says which a game has.
 - Big buttons (play/Deck.kt, ui/DeckPages.kt), for PC and Mac games: up to 20, each with an action (keys, mouse, controller, several at once), an own label and one of the built-in pictures; the pencil changes, adds, moves and deletes them. Kept with the game (`deck`); the first nine are keys many games use. Held as long as the finger is on them.

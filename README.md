@@ -49,7 +49,7 @@ Some phones give full speed only to games and test programs they know by name. T
 ## 📖 Contents
 
 - [📌 About](#-about)
-- [🆕 What's new in 0.8.2](#-whats-new-in-082)
+- [🆕 What's new in 0.8.3](#-whats-new-in-083)
 - [📸 Screenshots](#-screenshots)
 - [✨ Highlights](#-highlights)
 - [📋 What it can do](#-what-it-can-do)
@@ -64,16 +64,16 @@ Some phones give full speed only to games and test programs they know by name. T
 
 ---
 
-## 🆕 What's new in 0.8.2
+## 🆕 What's new in 0.8.3
 
-- Retro as a shelf: the chosen console large behind the page, with pictures of your own
-- PlayStation 2: right pictures on Snapdragon, and up to twice as fast at high settings
-- Steam games with Easy Anti-Cheat start on more phones, and Steam stays signed in
-- A controller's buttons and sticks can press keys and move the mouse
-- Your list of games survives a sudden restart of the phone
-- Share log in the menu of every game
+- Second screen: numbers, menu, big buttons, touchpad and keyboard beside the game
+- On a TV, the phone becomes the controller when none is connected
+- Nintendo DS: one screen on each display, with touch on the lower one
+- Steam and GOG on the second screen: friends, achievements, and guides that keep your place
+- PC games and old consoles with the phone held upright, with buttons below the picture
+- 4:3 and 16:9 in the menu of a running game, and 4:3 by itself on nearly square displays
 
-All of it, with pictures: [release 0.8.2](https://github.com/The412Banner/DirectGames/releases/tag/v0.8.2). Earlier versions are under [Releases](https://github.com/The412Banner/DirectGames/releases).
+All of it, with pictures: [release 0.8.3](https://github.com/The412Banner/DirectGames/releases/tag/v0.8.3). Earlier versions are under [Releases](https://github.com/The412Banner/DirectGames/releases).
 
 ---
 
@@ -83,13 +83,16 @@ All of it, with pictures: [release 0.8.2](https://github.com/The412Banner/Direct
 |---|---|
 | ![The library](docs/screenshots/library.jpg)<br>Library in the Rows layout: games of all stores, your own and an Android port | ![A game's page](docs/screenshots/page.jpg)<br>A game's own page: Stream, Install or Play |
 | ![Retro](docs/screenshots/retro-shelf.jpg)<br>Retro: your own games of old consoles, on a shelf | ![A PlayStation 2 game](docs/screenshots/retro-game.jpg)<br>San Andreas for the PlayStation 2, with frame generation |
+| ![Two screens](docs/screenshots/two-screens.jpg)<br>A second screen beside the game: the numbers, or the menu | ![Held upright](docs/screenshots/upright.jpg)<br>Held upright: a Sega game, and a Windows program with a controller or a touchpad |
 | ![GTA Online](docs/screenshots/gta-online.jpg)<br>GTA Online with the HUD on top | [![Rocket League, video](docs/screenshots/rocket-league-video.jpg)](https://youtu.be/oOa3WpRc6QQ)<br>Rocket League, online with Easy Anti-Cheat ([video](https://youtu.be/oOa3WpRc6QQ)) |
 
 <details>
-<summary><b>📸 24 more pictures</b> (tap to expand)</summary>
+<summary><b>📸 27 more pictures</b> (tap to expand)</summary>
 
 | | |
 |---|---|
+| ![Playing from the second screen](docs/screenshots/play-pages.jpg)<br>The second screen: own big buttons, touchpad with keyboard, a controller | ![Nintendo DS](docs/screenshots/ds-two.jpg)<br>A Nintendo DS game with one screen on each display |
+| ![Steam on the second screen](docs/screenshots/steam-beside.jpg)<br>Steam on the second screen, with a guide that keeps its place | |
 | ![The menu in a Retro game](docs/screenshots/retro-menu.jpg)<br>The menu inside a game, with saved places | ![Saves of old consoles](docs/screenshots/retro-saves.jpg)<br>Saves of old consoles, with backups |
 | ![Retro as tiles](docs/screenshots/retro.jpg)<br>Retro as tiles, one for each console | ![The driver of a console](docs/screenshots/retro-driver.jpg)<br>A console's engine and graphics driver |
 | ![Buttons as keys](docs/screenshots/keys.jpg)<br>A controller's buttons as keys | ![Share log](docs/screenshots/share-log.jpg)<br>A game's own options, with Share log |
@@ -123,6 +126,8 @@ All of it, with pictures: [release 0.8.2](https://github.com/The412Banner/Direct
 - **Aiming by moving the phone.** Gyro works as the right stick or the mouse, and the app fits it to each game by watching how the picture turns.
 - **Recomps, an experiment.** Fans have rebuilt some PC games to run directly on Android. A page lists these ports, your own games first, and sets them up with the files of your own copy. So far it was tried with several of the developer's own games, not thoroughly beyond that.
 - **Retro: old consoles, from the Atari 2600 to the PlayStation 2 and Wii.** Point the app at your folder with games and each of 34 consoles gets its place, with covers and its own settings. The engines are those of RetroArch, made by the emulators' own authors, and are loaded when you first need one. DirectGames brings no games and no BIOS files; you use those of your own consoles.
+- **A second screen.** On handhelds with two screens, with a screen you plug in, or on a television: the game on one, and on the other the numbers, the menu, big buttons of your own, a touchpad with keyboard, or Steam's friends and guides. Nintendo DS games get one display for each of their screens.
+- **Sideways or upright.** Windows games and old consoles can be played with the phone held upright, the picture at the top and the buttons below it.
 - **Steam games offline.** After one start online a game also starts without Steam's servers, even with no internet.
 - **33 languages**, chosen at the first start.
 - **Updates inside the app**, with a few lines about what is new, read from this page's releases.
@@ -148,7 +153,7 @@ Tap a line to open it.
 - Games see the same computer at every start, on any network, so that copy protections do not count your phone as a new one
 - GOG multiplayer, stats and achievements with the store's sign-in
 - Steam and GOG beside the game: friends, chat and achievements in the in-game menu, and a card over the game when an achievement unlocks or a message comes
-- Steam games start with SteamLite (a small Steam that runs beside the game and stays signed in until the game has really ended), online or in Steam's own offline mode, or with Goldberg; guides are in the game's menu
+- Steam games start with SteamLite (a small Steam that runs beside the game and stays signed in until the game has really ended), online or in Steam's own offline mode, or with Goldberg; guides are in the game's menu, keep the place where you stopped reading and can have larger letters
 - Rockstar's games from Steam ask for *Steam* or *Rockstar only* instead; both use the same saves. Grand Theft Auto V has *GTA Online* as a third choice, always with Steam
 - A BattlEye switch for games that bring it (a game's options > System); it is on by itself for Unturned
 - Games with Easy Anti-Cheat ask once before the first start, then everything is set up by itself (Snapdragon with Adreno 600 and newer, signed in to Steam)
@@ -174,6 +179,8 @@ Tap a line to open it.
 - Saved states with pictures, the last place kept when you leave, fast forward (Select + R1), cheats, changing discs
 - Saves and memory cards in the Saves tab, console by console, with automatic backups; they stay when the app is removed
 - A choice of graphics driver for PlayStation 1 and 2, PSP, GameCube, Wii and Dreamcast: ours, the phone's own, or one you bring in
+- Sideways or upright; upright the picture lies at the top, and below it only the buttons that console had
+- Nintendo DS with one screen on each display when there are two, with touch on the lower one
 - Buttons to assign for each console, the controller that is plugged in (such as Wii Remote with Nunchuk), touch for the Nintendo DS
 - Looks for the picture: sharp, smooth, tube TV, handheld display, old TV cable
 
@@ -182,7 +189,8 @@ Tap a line to open it.
 <details>
 <summary><b>🎨 Picture</b></summary>
 
-- Picture sizes from 640x480 to 1920x1080, 4:3 among them, or any size you type yourself, for all games or just one
+- Picture sizes from 640x480 to 1920x1080, 4:3 among them, or any size you type yourself, for all games or just one; on nearly square displays 4:3 is the usual one
+- Shape while playing: the whole picture, filling the display, 4:3 or 16:9
 - DirectX 7 to 12, OpenGL and Vulkan games, with HDR10 on displays that have it
 - Upscaling (SGSR, FSR, NIS), screen effects and colours
 - Frame generation: LSFG with your own Lossless.dll, or the built-in WFG
@@ -196,6 +204,9 @@ Tap a line to open it.
 <summary><b>🎯 Playing</b></summary>
 
 - Controllers with vibration, mouse and keyboard, and touch layouts you can edit and share, with their opacity in steps of 10 %. The buttons also come for a game started from the Windows desktop. L2 and R2 also count on controllers that only send presses for them, a setting Retroid handhelds have. For games that only know a keyboard, a controller's buttons and sticks can press keys and work the mouse, set for all games or for one. The Home button opens the menu
+- A second screen, built in, plugged in or a television (there with Game > Second screen > On, in the menu of a running game), for Windows and Mac games, old consoles and Xbox streams: numbers with quick switches, the whole menu, Steam and GOG, and swapping it with the game while you play
+- To play from there: up to 20 big buttons of your own for each game, a touchpad with keyboard, and a whole controller when none is connected, so that a phone alone is enough on a television
+- Windows games upright: a controller or a touchpad with keys below the picture, with its own button layout
 - Gyro aiming with the phone, or with a controller that has its own (Android 12 and newer): always or while a button is held, with speed, smoothing and an automatic fit for each game
 - The app itself works with touch and with a controller, upright and sideways
 - Settings for all games, and for each game where it needs something else
@@ -232,7 +243,7 @@ Tap a line to open it.
 
 ## ⚡ Speed
 
-AIO Graphics Test's cube at 1280x720 on an AYN Odin 3 Portal, frames a second, the same driver and DirectX parts in both versions. The way to the display is the same from 0.7 to 0.8.2:
+AIO Graphics Test's cube at 1280x720 on an AYN Odin 3 Portal, frames a second, the same driver and DirectX parts in both versions. The way to the display is the same from 0.7 to 0.8.3:
 
 | | 0.6 | 0.7 and later |
 |---|---|---|
@@ -279,6 +290,7 @@ What is only for Mali is not shown on other phones.
 | BattlEye | GTA Online for about 18 minutes in a full public session, at about 29 pictures a second. Unturned on a server with BattlEye and VAC |
 | Mac games | new; DEFCON from Steam, signed in online, and Control from a .dmg, both on the REDMAGIC 12 Pro. From a tester's pictures on a Galaxy S25 Ultra: Sonic Dream Team at 120 pictures a second, Gear.Club Stradale, Lies of P and Sniper Elite 4. Oceanhorn 3 crashes at the start |
 | Retro | 111 games of 31 consoles started on the Odin 3 Portal, each at its console's own speed; Burnout 3, Grand Theft Auto: San Andreas and Need for Speed Underground 2 (PlayStation 2) at 60 pictures a second. On the REDMAGIC 12 Pro PlayStation 2, GameCube, PSP and Dreamcast. Burnout 3 now and then stands still at its first loading bar with frame generation on |
+| Second screen | the Odin 3 Portal on a television: DiRT Showdown and an Xbox stream, swapped while they ran, and Rocket League played there. Nintendo DS games on two displays at full speed |
 | Steam online | Brawlhalla signed in; Left 4 Dead 2 on a server with VAC on; Counter-Strike: Source for half an hour on a server |
 | GOG online | DOOM + DOOM II: co-op and deathmatch played. Saints Row: The Third Remastered: reaches GOG's matchmaking |
 | x86-64 Wine | runs GTA Online and Unturned; few other games tried |
@@ -349,7 +361,7 @@ Like Winlator, Bannerlator, GameNative and other apps of its kind, DirectGames b
 
 [Wine](https://www.winehq.org) and [Proton](https://github.com/ValveSoftware/Proton) · [FEX](https://github.com/FEX-Emu/FEX) · [Box64](https://github.com/ptitSeb/box64) · [cross86](https://github.com/asLody/cross86) · [DXVK](https://github.com/doitsujin/dxvk) · [VKD3D-Proton](https://github.com/HansKristian-Work/vkd3d-proton) · [Mesa](https://gitlab.freedesktop.org/mesa/mesa) · [Bannerlator](https://github.com/The412Banner/Bannerlator) · [WinNative](https://github.com/The412Banner/WinNative) · [GameNative](https://github.com/utkarshdalal/GameNative) · [Winlator](https://github.com/brunodev85/winlator) · [Winlator Ludashi](https://github.com/StevenMXZ/Winlator-Ludashi) · [MaliBridge](https://github.com/ASEbrahim/MaliBridge) · [comet](https://github.com/imLinguin/comet) · [DroidDeck](https://gitlab.com/droiddeck/DroidDeck) · [Recompa](https://recompa.app) and [Decomp Buddy](https://decompbuddy.com) · [Wine Mono](https://github.com/wine-mono/wine-mono) · [Machlator](https://github.com/K1rAQu/Machlator)
 
-Thanks to everyone who sends logs and tries test versions, for 0.7 to 0.8.2 above all IIIap, Andy Tran, Babizi Games, Breezyboy, Delta, chryss, Dan300087, Dante, FYZ, GosuC4tch3r, iamtooshaar, KRN, lgc2935, nash333, Pro Rat, REF4IK, Rithy-T and Tolya. Code from outside: [poyrazmuhasebe](https://github.com/poyrazmuhasebe) (buttons as keys, sound of videos, sizes before an installation, the on-screen controller from the start, fixes for copies from other stores, a list of games that survives a restart).
+Thanks to everyone who sends logs and tries test versions, for 0.7 to 0.8.3 above all IIIap, Andy Tran, Babizi Games, Breezyboy, Delta, chryss, Dan300087, Dante, FYZ, GosuC4tch3r, iamtooshaar, KRN, lgc2935, nash333, Pro Rat, REF4IK, Rithy-T and Tolya. Code from outside: [poyrazmuhasebe](https://github.com/poyrazmuhasebe) (buttons as keys, sound of videos, sizes before an installation, the on-screen controller from the start, fixes for copies from other stores, a list of games that survives a restart).
 
 The idea of giving frames straight to Android's display was first shown by Pipetto's [DisplayX](https://github.com/Pipetto-crypto/DisplayX); none of its code is used. The idea of telling a game which processor cores it has comes from StevenMXZ's Winlator Ludashi, first seen [here](https://github.com/StevenMXZ/Winlator-Ludashi/commit/cd656172adf893e77ce2d2c83eff9dcf7667e187). The full list with licences is in [docs/CREDITS.md](docs/CREDITS.md).
 
