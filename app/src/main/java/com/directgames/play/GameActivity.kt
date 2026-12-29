@@ -232,6 +232,12 @@ class GameActivity : ComponentActivity() {
                 ui.post { step = ""; progress = 0f }
                 entry = com.directgames.core.BattlEye.with(chosen)
             }
+            if (com.directgames.core.EasyAntiCheat.on(chosen)) {
+                com.directgames.core.EasyAntiCheat.bring(Launch.online(this)) { t, f -> ui.post { step = t; progress = f } }
+                ui.post { step = ""; progress = 0f }
+                entry = com.directgames.core.EasyAntiCheat.with(chosen)
+                slow = true
+            }
             fetch(Runner.windowsParts(entry) + extra)
             if (ending) { ui.post { finish() }; return }
             val began = System.currentTimeMillis()
@@ -368,7 +374,8 @@ class GameActivity : ComponentActivity() {
             exchange(s)
             if (loading && !ending && !leaving) bar?.let { l ->
                 val now = System.currentTimeMillis()
-                val there = s.games > 0 || s.windows
+                // A game with a long start shows an empty window first. One that stays may have something to say.
+                val there = s.games > 0 && (!slow || s.frames > 1) || s.windows && (!slow || now - startedAt > 120_000)
                 if (fetching || question != null) startedAt = now
                 else if (fullAt == 0L) {
                     progress = l.at(now - startedAt, there, s.built)
@@ -479,6 +486,8 @@ class GameActivity : ComponentActivity() {
     private var known = false
     private var startedAt = 0L
     private var fullAt = 0L
+    /** Easy Anti-Cheat comes before the game, and takes its time. */
+    @Volatile private var slow = false
     private var built = 0
     private var builtAt = 0L
     private var pictureAt = 0L

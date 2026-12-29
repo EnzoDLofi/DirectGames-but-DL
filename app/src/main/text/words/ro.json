@@ -957,6 +957,7 @@
 "Saves of the app may not fit the PC version. A backup is made first": "Salvările aplicației pot să nu meargă pe versiunea PC. Întâi se face un backup",
 "Setup": "Configurare",
 "Something is loading into this folder": "Ceva se încarcă în acest folder",
+"{} sign-in": "Autentificare {}",
 "Steam sign-in": "Autentificare Steam",
 "Stop copying": "Oprește copierea",
 "Sync now": "Sincronizează acum",
@@ -1008,5 +1009,8 @@
 "The graphics driver lacks something this game needs": "Driverului grafic îi lipsește ceva de care jocul are nevoie",
 "The game has crashed": "Jocul s-a blocat",
 "Starting Steam": "Se pornește Steam",
-"Minimize": "Minimizează"
+"Minimize": "Minimizează",
+"Mac game (folder)": "Joc Mac (dosar)",
+"This game needs a download once: {}": "Acest joc necesită o singură descărcare: {}",
+"Playing online here is at your own risk.": "Jocul online aici este pe propriul risc."
 }

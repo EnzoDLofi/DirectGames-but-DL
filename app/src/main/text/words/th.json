@@ -957,6 +957,7 @@
 "Saves of the app may not fit the PC version. A backup is made first": "เซฟของแอปอาจใช้กับเวอร์ชัน PC ไม่ได้ จะสำรองไว้ก่อน",
 "Setup": "ตั้งค่า",
 "Something is loading into this folder": "มีบางอย่างกำลังโหลดลงโฟลเดอร์นี้",
+"{} sign-in": "ลงชื่อเข้าใช้ {}",
 "Steam sign-in": "ลงชื่อเข้าใช้ Steam",
 "Stop copying": "หยุดคัดลอก",
 "Sync now": "ซิงค์ตอนนี้",
@@ -1008,5 +1009,8 @@
 "The graphics driver lacks something this game needs": "ไดรเวอร์กราฟิกขาดบางอย่างที่เกมนี้ต้องการ",
 "The game has crashed": "เกมหยุดทำงาน",
 "Starting Steam": "กำลังเริ่ม Steam",
-"Minimize": "ย่อ"
+"Minimize": "ย่อ",
+"Mac game (folder)": "เกม Mac (โฟลเดอร์)",
+"This game needs a download once: {}": "เกมนี้ต้องดาวน์โหลดหนึ่งครั้ง: {}",
+"Playing online here is at your own risk.": "การเล่นออนไลน์ที่นี่เป็นความเสี่ยงของคุณเอง"
 }

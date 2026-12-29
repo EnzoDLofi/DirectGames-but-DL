@@ -2,6 +2,74 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 10:19 PM EST: 0.8.0 RELEASED (tag 94601558, release run 52439849592)
+- Seven files; the plain one has the same contents as the tested build. On the Odin and the Red Magic.
+- Finished branches feat/eac and fix/store-signin removed, kept as refs/backup/20261228/branches/.
+
+## 2026-12-28 10:17 PM EST: 0.8.0 (owner, 10:04 PM: "get it all on main then release if all is good"; build 2427d7df, run 52438413586 green)
+- In it since the last entries: a Mac game picked by itself is found alone (DEFCON's folder holds two versions, both were listed), version 0.8.0 (40).
+- Checked with this build: Odin, Rocket League past Easy Anti-Cheat (200, 301) and signed in to Epic; Red Magic, DEFCON found from its .app folder; frame generation off, on, off in a running Mac game (build 6b3ccc19).
+- Seen: with the SD card busy (another program copying) the start waited over a minute for reading the game's files, without a word on the screen. Later: say what it does.
+
+## 2026-12-28 9:45 PM EST: games added by hand never ask for an Ubisoft or EA sign-in (fix/store-signin 814c503e, not on main yet)
+- Why: a tester's The Crew 2 (added by hand, no store mark on its page) got Ubisoft's login page at Play; from the desktop it started. Owner's rule: only games from Steam that need it, or games from a store, may ask.
+- Built: Ubisoft.on needs a store, Ea.on needs Steam. Tests: CoreTest (both), HomeTest (Play opens the game while nobody is signed in).
+- With it our stand-ins for Ubisoft and EA are off for games added by hand, also for people who are signed in.
+- Then (owner, 9:48 PM): a switch "Ubisoft sign-in" / "EA sign-in" in Options > Game, off, shown only for a game added by hand that has that part (GameEntry.account; 6b3ccc19, run 52436107749 green, all languages).
+- Odin, 6b3ccc19: The Crew 2 (added by hand) starts without our stand-in and shows its world after 40 s; the switch is there and off. That Play asks while nobody is signed in and the switch is on: in HomeTest only.
+- Next: main on the owner's word; part of the coming release.
+
+## 2026-12-28 9:37 PM EST: Easy Anti-Cheat, Mac picture and more ON MAIN (owner's order; tested code 7baa4662, run 52433957264 green)
+- Rocket League online as a new user on the Odin without root (owner, 9:31 PM, app e5b52e9c): question, download, fresh Windows, Epic sign-in, match with 7 real players, no kick.
+- Correction to the entry before: the package had no name lookup, so its "301" were the empty anti-cheat until the app began to write resolv.conf and hosts at each start (Net.servers, EasyAntiCheat.network). A check counts only with "Response Code: 200", no "null client" and EOS_Success.
+- Closed and started again at once, a game was ended by the clean-up of its first start: Runner.stop works once, start() ends the old one first.
+- Mac games: with frame generation or upscaling the picture was enlarged twice (right and bottom cut off); our part now draws in a view of its own. Proven on the Red Magic with Control. The same controller state is told once. "Mac game (folder)" in Add game.
+- Open: buttons counted twice in Lies of P (Mac; a tester's log is asked for), Rocket League itself on a phone with enforcing SELinux, other games with Easy Anti-Cheat, frame generation switched off and on in a Mac game.
+
+## 2026-12-28 8:26 PM EST: Easy Anti-Cheat without root, fetched by the app itself (feat/eac c6d378db, on the Odin)
+- Online match without root (owner, 7:31-7:34 PM, app f570a1aa): real server, BotsNone, protected session 130 s, no violation.
+- One package (native/fexlinux/pack.sh, workflow linuxpack, 129 MB, 667 MB unpacked) on Nightlies directgames-parts/linux-2.tar.zst; core/EasyAntiCheat.kt fetches it when a game asks for it the first time, after a question with size and risk. App build 52424044279, all tests green.
+- Proven on the Odin 3 Portal as a new user: question, download, 301, title screen 120 fps. Strict phone (Red Magic, enforcing, app filter), as an ordinary app outside DirectGames: 301 twice, picture with a test program ~460 fps. Rocket League itself has not run there.
+- Mistakes on the way: a library too old for the driver, our four display/sound files missing, links that led out of the package (the app's unpacker refused them, unpacking by hand had hidden it).
+- Also new: Add game > "Mac game (folder)"; not tried on a phone yet.
+
+## 2026-12-28 7:15 PM EST: Easy Anti-Cheat WITHOUT ROOT, cause of 256 found (feat/eac, app build running)
+- DroidDeck (org main ea28ca75) passes Rocket League's current module on the Odin without root (301). A kernel recording of both showed why: EAC reads comm/cmdline/status of the game's PARENT. Ours had ended, so the parent was the hidden process 1. My reading "it wants to see process 1" was wrong; root and the phone's debugging access only worked because process 1 is visible there.
+- Fix: native/extra/parent.c (child subreaper, stays alive) + DroidDeck's 0029. Test as DirectGames' own user without root: 301, 2 of 2; without 0029: 261, 2 of 2. rooted.c, ns.c and the question for root are gone.
+- Not tested yet: the app build, online play this way, a phone with enforcing SELinux and the app system call filter.
+
+## 2026-12-28 6:15 PM EST: Rocket League online with Easy Anti-Cheat, real players (owner, 6:08-6:12 PM; feat/eac 8502c7ad, rooted Odin 3 Portal)
+- The game's log: TryToPlayOnlineWithAntiCheat, a server in US-East (casual, Knock Out), "EAC: Beginning protected session", about two minutes, left by the player, "Ended protected session". No kick, no violation. About 119 frames a second.
+- The phone reached Android's heat stage "emergency" at 120 frames a second while charging.
+- Open: longer play, other games, phones that enforce SELinux, parts to download, switch, warning, translations.
+
+## 2026-12-28 6:01 PM EST: Rocket League played (a match against bots); sound, controller and loading screen built in (feat/eac 8502c7ad)
+- Owner, 5:44 PM: first match (part of the game's intro match against bots, on the phone; left after 43 s of play), controller by hand-made setting, 60 then 120 frames a second, Easy Anti-Cheat on, no violation in the log, 256 s.
+- Cause of the dead controller: Microsoft's own xinput1_3.dll beside the game finds nothing in Wine. Such an original now gives way to Wine's; Wine sees the pads through native/dgpads built for x86-64 Linux.
+- Sound: The412Banner/directaudio's relay. Test tone: no dropouts, 12 ms.
+- App run 52402933461 (HomeTest-tall failed once on the page of Android ports, passed on repeat), pack 52404011584. Device: fresh Windows folder, menu after about a minute.
+- Open: whether the owner hears it, an online match (his word), parts to download, switch, warning, translations, phones that enforce SELinux.
+
+## 2026-12-28 5:11 PM EST: Rocket League's title screen with Easy Anti-Cheat, in the app (feat/eac a786f2ec, root)
+- App run 52392125117, pack 52392995145, installed on the Odin 3 Portal. New: core/EasyAntiCheat.kt, third kind of Wine, native/extra/rooted.c.
+- Device: signed in with the owner's Epic account (his word), "301 successfully loaded", "bAntiCheatEnabled=(True)", no violation; title screen at 1280x720, about 62 frames a second, 5.4 GB of memory. Closed there. No match.
+- Mistake: told the owner that the phone would ask for root. Magisk 31.1 does not ask; the switch is in its Superuser tab. The app has to say so.
+- Open: menu, controller, sound, a match (ask first), parts to download, the late end of Wine after the .NET setup, phones that enforce SELinux.
+
+## 2026-12-28 4:41 PM EST: Easy Anti-Cheat with root: picture part works, Rocket League starts (feat/eac)
+- Owner: "let's build the root method for now". A real /proc in mounts of its own (ns.c), 0029 left out again.
+- Built: DroidDeck's FEX changes kept in native/fexlinux/droiddeck, Vulkan bridge on (run 52388438168); display part for the x86-64 Linux Wine (fexwine, run 52388685330); native/dgvk for Linux with names of its own (exports.rs); screen buffers made by the app (dglink MAKE/MADE).
+- Device (Odin 3 Portal, stand-in for the app, no screen): Vulkan and DirectX 11 cube about 510 frames a second, picture right; DirectX 12 starts. Rocket League: "301 successfully loaded", game starts, builds shaders, ends itself without Epic's start data.
+- Open: Epic start data (owner's account), app parts, sound, controller, game speed; compressed buffers not yet seen on a display; phones that enforce SELinux.
+
+## 2026-12-28 3:52 PM EST: Easy Anti-Cheat without root: the exact point where it says no (feat/eac, not built further)
+- As an ordinary app (user, groups, call filter, SELinux domain of the app; Odin is PERMISSIVE, an enforcing phone is still owed) with internet: module downloads (200), then "Launch Error: 256". Same result 5 of 5.
+- One thing at a time: real /proc + no call filter = 301 (3 of 3). Phone's /proc (hidepid) + no filter = 256 (5 of 5), also with a fresh /proc mounted with hidepid. Real /proc + the app's limits = 256, too (1 run, cause not looked for).
+- File requests compared: EAC's launcher opens /proc/1/comm, then cmdline and status. Android hides process 1 from apps (ENOENT): it ends right there. DroidDeck's 0029 (mount line) does not cover it, and their patches equal ours.
+- EAC's module for Rocket League: last-modified 2026-12-18. DroidDeck's Rocket League success on an Odin 3 was 12-11; Gears of War got 301 on an unrooted Samsung on 12-27 (their issue 5165). So: probably newer, stricter module per game (inferred, not proven).
+- NOT done: answering for process 1. That would be made-up evidence for the anti-cheat's own check, outside of what the owner agreed to. Owner decides about the way on.
+- Fixed on the way: the Linux base carried Docker's .dockerenv and empty proc/sys folders that hid the real ones (a PC program saw no processes at all).
+
 ## 2026-12-28 2:22 PM EST: Release 0.7.9
 - Owner, 2:08 PM: Mac logs, main and release, then Easy Anti-Cheat. Main took fix/game-folder (backup main-before-0.7.9).
 - App run 52365529244 (fff183a3, version code 39), five jobs green. RELEASED, latest: v0.7.9 = 4690b280, release run 52367209204, 7 files; the plain one sha256 cd291c9a..., the same bytes as the test app.

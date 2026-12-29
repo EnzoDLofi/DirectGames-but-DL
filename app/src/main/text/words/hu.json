@@ -957,6 +957,7 @@
 "Saves of the app may not fit the PC version. A backup is made first": "Az app mentései nem biztos, hogy jók a PC-s verzióhoz. Előbb biztonsági mentés készül",
 "Setup": "Beállítás",
 "Something is loading into this folder": "Valami éppen töltődik ebbe a mappába",
+"{} sign-in": "{}-bejelentkezés",
 "Steam sign-in": "Steam-bejelentkezés",
 "Stop copying": "Másolás leállítása",
 "Sync now": "Szinkronizálás most",
@@ -1008,5 +1009,8 @@
 "The graphics driver lacks something this game needs": "A grafikus illesztőprogramból hiányzik valami, ami a játékhoz kell",
 "The game has crashed": "A játék összeomlott",
 "Starting Steam": "A Steam indítása",
-"Minimize": "Kis méret"
+"Minimize": "Kis méret",
+"Mac game (folder)": "Mac-játék (mappa)",
+"This game needs a download once: {}": "Ehhez a játékhoz egyszeri letöltés kell: {}",
+"Playing online here is at your own risk.": "Az online játék itt saját felelősségre történik."
 }

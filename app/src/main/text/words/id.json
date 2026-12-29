@@ -957,6 +957,7 @@
 "Saves of the app may not fit the PC version. A backup is made first": "Save aplikasi mungkin tidak cocok dengan versi PC. Cadangan dibuat dulu",
 "Setup": "Penyiapan",
 "Something is loading into this folder": "Ada yang sedang dimuat ke folder ini",
+"{} sign-in": "Masuk {}",
 "Steam sign-in": "Masuk Steam",
 "Stop copying": "Hentikan salin",
 "Sync now": "Sinkronkan sekarang",
@@ -1008,5 +1009,8 @@
 "The graphics driver lacks something this game needs": "Driver grafis kekurangan sesuatu yang dibutuhkan game ini",
 "The game has crashed": "Game mengalami crash",
 "Starting Steam": "Memulai Steam",
-"Minimize": "Kecilkan"
+"Minimize": "Kecilkan",
+"Mac game (folder)": "Game Mac (folder)",
+"This game needs a download once: {}": "Game ini perlu satu kali unduhan: {}",
+"Playing online here is at your own risk.": "Bermain online di sini adalah risiko Anda sendiri."
 }

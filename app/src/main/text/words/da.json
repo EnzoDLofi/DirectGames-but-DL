@@ -957,6 +957,7 @@
 "Saves of the app may not fit the PC version. A backup is made first": "Appens gemte spil passer måske ikke til pc-versionen. Der laves først en sikkerhedskopi",
 "Setup": "Opsætning",
 "Something is loading into this folder": "Noget hentes til denne mappe",
+"{} sign-in": "{}-login",
 "Steam sign-in": "Steam-login",
 "Stop copying": "Stop kopiering",
 "Sync now": "Synkroniser nu",
@@ -1008,5 +1009,8 @@
 "The graphics driver lacks something this game needs": "Grafikdriveren mangler noget, som spillet har brug for",
 "The game has crashed": "Spillet er gået ned",
 "Starting Steam": "Starter Steam",
-"Minimize": "Minimer"
+"Minimize": "Minimer",
+"Mac game (folder)": "Mac-spil (mappe)",
+"This game needs a download once: {}": "Dette spil kræver én download: {}",
+"Playing online here is at your own risk.": "Onlinespil her sker på eget ansvar."
 }

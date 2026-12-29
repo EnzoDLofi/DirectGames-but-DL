@@ -426,6 +426,75 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         } finally { exe.parentFile!!.deleteRecursively() }
     }
 
+    @Test fun `a game added by hand starts without a sign-in at Ubisoft or EA`() {
+        val exe = File(Paths.files, "crew/TheCrew2.exe").apply { parentFile!!.mkdirs(); writeText("x") }
+        File(exe.parentFile, "uplay_r1_loader64.dll").writeText("x")
+        File(exe.parentFile, "__Installer/LOC").mkdirs(); File(exe.parentFile, "__Installer/installerdata.xml").writeText("<game/>")
+        Library.change("g1") { it.copy(exe = exe.path, origin = null) }
+        val app = org.robolectric.Shadows.shadowOf(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>())
+        val known = listOf(StoreId.UBISOFT, StoreId.EA).associateWith { Shelf.accounts.remove(it) }
+        try {
+            scene.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); scene.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); rule.waitForIdle()
+            Thread.sleep(300); rule.waitForIdle()
+            while (app.nextStartedActivity != null) Unit
+            rule.onNodeWithText("Play").performClick(); rule.waitForIdle()
+            assertEquals("com.directgames.play.GameActivity", app.nextStartedActivity?.component?.className)
+            // The switch is off until its user wants it; then Play asks. EA goes first where both are found.
+            for (s in listOf("EA", "Ubisoft")) {
+                scene.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); scene.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); rule.waitForIdle()
+                rule.onNodeWithText("Options").performClick(); rule.waitForIdle()
+                rule.onNodeWithText("$s sign-in").performScrollTo().performClick(); rule.waitForIdle(); shot("sign-in-$s")
+                assertTrue(Library.load().first { it.id == "g1" }.account)
+                rule.onNodeWithText("$s sign-in").performClick(); rule.waitForIdle()
+                assertEquals(false, Library.load().first { it.id == "g1" }.account)
+                rule.onNodeWithText(if (s == "EA") "Ubisoft sign-in" else "EA sign-in").assertDoesNotExist()
+                rule.onNodeWithText("✕").performClick(); rule.waitForIdle()
+                // The next time only Ubisoft's part is there, in a game of another name.
+                val other = File(Paths.files, "crew/bin/a.exe").apply { parentFile!!.mkdirs(); writeText("x") }
+                File(other.parentFile, "upc_r2_loader64.dll").writeText("x"); File(exe.parentFile, "__Installer").deleteRecursively()
+                Library.change("g1") { it.copy(exe = other.path) }
+            }
+            Library.change("g1") { it.copy(account = true) }
+            scene.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); scene.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); rule.waitForIdle()
+            Thread.sleep(300); rule.waitForIdle()
+            rule.onNodeWithText("Play").performClick(); rule.waitForIdle()
+            assertEquals(null, app.nextStartedActivity)
+            shot("sign-in-asked")
+            rule.onAllNodesWithText("✕").onFirst().performClick(); rule.waitForIdle()
+            // A game without such a part has no such line.
+            val plain = File(Paths.files, "crew/plain/b.exe").apply { parentFile!!.mkdirs(); writeText("x") }
+            Library.change("g1") { it.copy(exe = plain.path, account = false) }
+            scene.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); scene.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); rule.waitForIdle()
+            rule.onNodeWithText("Options").performClick(); rule.waitForIdle()
+            rule.onNodeWithText("Start options").assertExists()
+            for (s in listOf("EA", "Ubisoft")) rule.onNodeWithText("$s sign-in").assertDoesNotExist()
+        } finally { known.forEach { (s, a) -> a?.let { Shelf.accounts[s] = it } }; exe.parentFile!!.deleteRecursively() }
+    }
+
+    @Test fun `a game with Easy Anti-Cheat asks once, and Download starts it`() {
+        val exe = File(Paths.files, "rl/Game.exe").apply { parentFile!!.mkdirs(); writeText("x") }
+        File(exe.parentFile, "EasyAntiCheat").mkdirs(); File(exe.parentFile, "EasyAntiCheat/Settings.json").writeText("{}")
+        Library.change("g1") { it.copy(exe = exe.path, origin = Origin(StoreId.EPIC, "Sugar")) }
+        val app = org.robolectric.Shadows.shadowOf(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>())
+        com.directgames.core.Phone.pretend = com.directgames.core.Phone("Adreno (TM) 830")
+        fun next() = generateSequence { app.nextStartedActivity }.map { it.component?.className }.toList()
+        try {
+            scene.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); scene.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); rule.waitForIdle()
+            Thread.sleep(300); rule.waitForIdle()
+            // Without Steam there is nowhere to get Valve's part from.
+            Shelf.accounts.remove(StoreId.STEAM)
+            rule.onNodeWithText("Play").performClick(); rule.waitForIdle(); shot("eac-no-steam")
+            rule.onNodeWithText("Download").assertIsNotEnabled(); rule.onNodeWithText("Sign in to Steam first").assertExists()
+            rule.onNodeWithText("Cancel").performClick(); rule.waitForIdle()
+            Shelf.accounts[StoreId.STEAM] = "player"; next()
+            rule.onNodeWithText("Play").performClick(); rule.waitForIdle(); shot("eac")
+            rule.onNodeWithText("Playing online here is at your own risk.").assertExists()
+            rule.onNodeWithText("Download").performClick(); rule.waitForIdle()
+            rule.onNodeWithText("Playing online here is at your own risk.").assertDoesNotExist()
+            assertTrue("com.directgames.play.GameActivity" in next())
+        } finally { com.directgames.core.Phone.pretend = null; Shelf.accounts.remove(StoreId.STEAM); File(Paths.files, "stores/parts/eac.txt").delete(); exe.parentFile!!.deleteRecursively() }
+    }
+
     @Test fun `options of a store's game`() {
         rule.onNodeWithText("Options").performClick(); rule.waitForIdle(); shot("options")
         rule.onAllNodesWithText("Store").onFirst().performClick(); rule.waitForIdle(); shot("options-store")

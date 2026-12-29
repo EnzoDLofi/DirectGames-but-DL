@@ -957,6 +957,7 @@
 "Saves of the app may not fit the PC version. A backup is made first": "hint",
 "Setup": "tab: setting the app up",
 "Something is loading into this folder": "error",
+"{} sign-in": "switch for a game added by hand: Ubisoft sign-in, EA sign-in",
 "Steam sign-in": "feature: the app lets you sign in to Steam",
 "Stop copying": "button",
 "Sync now": "line",
@@ -1008,5 +1009,8 @@
 "The graphics driver lacks something this game needs": "",
 "The game has crashed": "",
 "Starting Steam": "",
-"Minimize": ""
+"Minimize": "",
+"Mac game (folder)": "",
+"This game needs a download once: {}": "{} = size",
+"Playing online here is at your own risk.": ""
 }

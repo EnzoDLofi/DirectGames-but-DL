@@ -957,6 +957,7 @@
 "Saves of the app may not fit the PC version. A backup is made first": "I salvataggi dell'app potrebbero non andare con la versione PC. Prima si fa un backup",
 "Setup": "Configurazione",
 "Something is loading into this folder": "Qualcosa si sta caricando in questa cartella",
+"{} sign-in": "Accesso a {}",
 "Steam sign-in": "Accesso a Steam",
 "Stop copying": "Interrompi copia",
 "Sync now": "Sincronizza ora",
@@ -1008,5 +1009,8 @@
 "The graphics driver lacks something this game needs": "Al driver grafico manca qualcosa di cui questo gioco ha bisogno",
 "The game has crashed": "Il gioco si è bloccato",
 "Starting Steam": "Avvio di Steam",
-"Minimize": "Riduci"
+"Minimize": "Riduci",
+"Mac game (folder)": "Gioco Mac (cartella)",
+"This game needs a download once: {}": "Questo gioco richiede un download una sola volta: {}",
+"Playing online here is at your own risk.": "Giocare online qui è a tuo rischio."
 }

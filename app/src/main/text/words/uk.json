@@ -957,6 +957,7 @@
 "Saves of the app may not fit the PC version. A backup is made first": "Збереження додатка можуть не підійти ПК-версії. Спершу буде зроблено копію",
 "Setup": "Налаштування",
 "Something is loading into this folder": "У цю папку щось завантажується",
+"{} sign-in": "Вхід у {}",
 "Steam sign-in": "Вхід у Steam",
 "Stop copying": "Зупинити копіювання",
 "Sync now": "Синхронізувати зараз",
@@ -1008,5 +1009,8 @@
 "The graphics driver lacks something this game needs": "Графічному драйверу бракує того, що потрібно цій грі",
 "The game has crashed": "Гра аварійно завершилася",
 "Starting Steam": "Запуск Steam",
-"Minimize": "Згорнути"
+"Minimize": "Згорнути",
+"Mac game (folder)": "Гра для Mac (папка)",
+"This game needs a download once: {}": "Цій грі потрібне одноразове завантаження: {}",
+"Playing online here is at your own risk.": "Гра онлайн тут — на ваш власний ризик."
 }

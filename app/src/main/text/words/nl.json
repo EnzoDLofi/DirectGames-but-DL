@@ -957,6 +957,7 @@
 "Saves of the app may not fit the PC version. A backup is made first": "Savegames van de app passen mogelijk niet bij de PC-versie. Eerst wordt een back-up gemaakt",
 "Setup": "Instellen",
 "Something is loading into this folder": "Er wordt iets in deze map geladen",
+"{} sign-in": "Inloggen bij {}",
 "Steam sign-in": "Inloggen bij Steam",
 "Stop copying": "Kopiëren stoppen",
 "Sync now": "Nu synchroniseren",
@@ -1008,5 +1009,8 @@
 "The graphics driver lacks something this game needs": "De grafische driver mist iets dat dit spel nodig heeft",
 "The game has crashed": "Het spel is vastgelopen",
 "Starting Steam": "Steam wordt gestart",
-"Minimize": "Minimaliseren"
+"Minimize": "Minimaliseren",
+"Mac game (folder)": "Mac-game (map)",
+"This game needs a download once: {}": "Deze game heeft één keer een download nodig: {}",
+"Playing online here is at your own risk.": "Online spelen is hier op eigen risico."
 }

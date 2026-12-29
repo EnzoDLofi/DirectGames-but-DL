@@ -957,6 +957,7 @@
 "Saves of the app may not fit the PC version. A backup is made first": "アプリのセーブは PC 版に合わない場合があります。先にバックアップします",
 "Setup": "セットアップ",
 "Something is loading into this folder": "このフォルダーに読み込み中です",
+"{} sign-in": "{} サインイン",
 "Steam sign-in": "Steam サインイン",
 "Stop copying": "コピーを中止",
 "Sync now": "今すぐ同期",
@@ -1008,5 +1009,8 @@
 "The graphics driver lacks something this game needs": "このゲームに必要な機能がグラフィックドライバーにありません",
 "The game has crashed": "ゲームがクラッシュしました",
 "Starting Steam": "Steamを起動しています",
-"Minimize": "最小化"
+"Minimize": "最小化",
+"Mac game (folder)": "Mac用ゲーム (フォルダー)",
+"This game needs a download once: {}": "このゲームには一度だけダウンロードが必要です: {}",
+"Playing online here is at your own risk.": "ここでのオンラインプレイは自己責任です。"
 }

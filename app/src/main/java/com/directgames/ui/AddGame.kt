@@ -74,6 +74,7 @@ fun AddGame(onClose: () -> Unit, onAdded: () -> Unit) {
         else -> Sheet("Add game", onClose) {
             Line("Games folder", icon = { Drawn(R.drawable.folder) }) { mode = 1 }
             Line("Game .exe", icon = { Drawn(R.drawable.program) }) { mode = 2 }
+            if (Mac.supported) Line("Mac game (folder)", icon = { Drawn(R.drawable.folder) }) { mode = 1 }
             if (Mac.supported) Line("Mac game (.dmg)", icon = { Drawn(R.drawable.program) }) { mode = 4 }
             Line("Android game", icon = { Drawn(R.drawable.android_game) }) { mode = 3 }
         }

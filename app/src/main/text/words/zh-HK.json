@@ -957,6 +957,7 @@
 "Saves of the app may not fit the PC version. A backup is made first": "應用程式的存檔可能與 PC 版不相容。會先作備份",
 "Setup": "設定",
 "Something is loading into this folder": "有內容正在載入此資料夾",
+"{} sign-in": "{} 登入",
 "Steam sign-in": "Steam 登入",
 "Stop copying": "停止複製",
 "Sync now": "立即同步",
@@ -1008,5 +1009,8 @@
 "The graphics driver lacks something this game needs": "圖形驅動程式缺少此遊戲需要的功能",
 "The game has crashed": "遊戲已當機",
 "Starting Steam": "正在啟動 Steam",
-"Minimize": "最小化"
+"Minimize": "最小化",
+"Mac game (folder)": "Mac 遊戲（資料夾）",
+"This game needs a download once: {}": "此遊戲需要一次性下載：{}",
+"Playing online here is at your own risk.": "在此連線遊玩風險自負。"
 }

@@ -24,7 +24,7 @@ Some phones give full speed only to games and test programs they know by name. T
 | ![Processor cores](docs/screenshots/cores.jpg)<br>Processor cores, also while playing | ![Task manager](docs/screenshots/tasks.jpg)<br>Task manager in the in-game menu |
 | ![Environment variables](docs/screenshots/variables.jpg)<br>Variables to choose from | ![An explanation](docs/screenshots/explained.jpg)<br>The ? says what each one does |
 | ![A program running, with the HUD](docs/screenshots/in-game.jpg)<br>A test program with the HUD on top | ![Components](docs/screenshots/components.jpg)<br>Drivers, DirectX parts and translators |
-| ![Windows components](docs/screenshots/windows.jpg)<br>Windows components, fetched when a game needs them | |
+| ![Windows components](docs/screenshots/windows.jpg)<br>Windows components, fetched when a game needs them | [![Rocket League, video](docs/screenshots/rocket-league-video.jpg)](https://youtu.be/oOa3WpRc6QQ)<br>Rocket League, online with Easy Anti-Cheat ([video](https://youtu.be/oOa3WpRc6QQ)) |
 
 ## Highlights
 
@@ -34,8 +34,9 @@ Some phones give full speed only to games and test programs they know by name. T
 - **No containers to manage.** Pick a game and play. Every game gets its own small Windows folder by itself, about 5 MB, because Wine and the other large files are stored once and shared.
 - **Five stores in one library:** Steam, Epic Games, GOG, Amazon Games and Xbox, next to games you add yourself.
 - **Xbox Cloud Gaming.** Games that Microsoft streams to your account have a Stream button, some of them console games that cannot be installed. No browser and no other app are needed, and streams have the same menu, HUD, upscaling and frame generation as installed games.
-- **EA and Ubisoft games without their apps.** DirectGames answers a game in the place of the EA app or Ubisoft Connect, with your own account there. For Ubisoft games it needs 9 MB of files instead of the whole program.
+- **EA and Ubisoft games without their apps.** DirectGames answers a game in the place of the EA app or Ubisoft Connect, with your own account there. For Ubisoft games it needs 9 MB of files instead of the whole program. Games you added yourself start without asking for a login; a switch in their options brings it back.
 - **Grand Theft Auto V without the Rockstar Games Launcher, also online.** Rockstar's 64-bit games from Steam get the sign-in of your own Rockstar account from DirectGames, and need internet at the start. Grand Theft Auto V asks for Story Mode or GTA Online.
+- **Easy Anti-Cheat without root.** Games whose makers allow it outside Windows, such as Rocket League, run with Valve's *Proton EasyAntiCheat Runtime*, loaded with your Steam account and not changed. The app loads what these games need when you start the first one. The game's maker decides who may play online, and you play at your own risk.
 - **BattlEye the official way.** Games that ask for BattlEye run with Valve's *Proton BattlEye Runtime*, loaded with your Steam account and not changed. BattlEye and the game's maker decide who may play online.
 - **Mac games.** Games for Apple's own chips run without Windows, on [Machlator](https://github.com/K1rAQu/Machlator): from Steam, GOG and Epic Games, or a .app or .dmg of your own. This part is young.
 - **Aiming by moving the phone.** Gyro works as the right stick or the mouse, and the app fits it to each game by watching how the picture turns.
@@ -61,12 +62,14 @@ Some phones give full speed only to games and test programs they know by name. T
 - Steam games start with SteamLite (a small Steam that runs beside the game), online or in Steam's own offline mode, or with Goldberg; guides are in the game's menu
 - Rockstar's games from Steam ask for *Steam* or *Rockstar only* instead; both use the same saves. Grand Theft Auto V has *GTA Online* as a third choice, always with Steam
 - A BattlEye switch for games that bring it (a game's options > System); it is on by itself for Unturned
+- Games with Easy Anti-Cheat ask once before the first start, then everything is set up by itself (Snapdragon with Adreno 600 and newer, signed in to Steam)
+- Games added by hand never ask for an Ubisoft or EA login; those that have such files get a switch for it (Options > Game)
 - Steam Input for games that ask Steam for the controller, such as Left 4 Dead 2; it switches on by itself
 - A cog beside Steam: pick a server, see how fast each of 27 places answers, and test whether your network lets online games through
 - Cloud saves, also EA's own for its games from Steam, automatic backups, and save backups brought over from Bannerlator
 - Achievements that EA's games report are shown and unlocked at Steam
 - Recomps (experimental): Android ports of PC games from the catalogs of Recompa and Decomp Buddy, with what is known to work in each; the files come from a game you have installed or from your store
-- Mac games stand in the same library, with the same menu, HUD, controls, upscaling and backups (Android 12 and newer, Adreno 7xx and 8xx). Where a store has both versions, you choose Windows or Mac when installing; a .dmg is unpacked with percentage and pause
+- Mac games stand in the same library, with the same menu, HUD, controls, upscaling and backups (Android 12 and newer, Adreno 7xx and 8xx). Where a store has both versions, you choose Windows or Mac when installing; a .dmg is unpacked with percentage and pause, and a game that is unpacked already is added from its folder
 - Installers, mod loaders beside a game, which see the same folder path as on a PC, and a Windows desktop for when you need one
 - What a game expects to find in Windows is fetched by itself at its first start, once for all games: Microsoft's DirectX and Visual C++ files, .NET and XNA, and NVIDIA PhysX for older games. A game's options > Windows components shows them and switches them on or off
 
@@ -105,7 +108,7 @@ Some phones give full speed only to games and test programs they know by name. T
 
 ## Speed
 
-AIO Graphics Test's cube at 1280x720 on an AYN Odin 3 Portal, frames a second, the same driver and DirectX parts in both versions. The way to the display is the same from 0.7 to 0.7.9:
+AIO Graphics Test's cube at 1280x720 on an AYN Odin 3 Portal, frames a second, the same driver and DirectX parts in both versions. The way to the display is the same from 0.7 to 0.8.0:
 
 | | 0.6 | 0.7 and later |
 |---|---|---|
@@ -137,19 +140,20 @@ What is only for Mali is not shown on other phones.
 
 | | State |
 |---|---|
-| Played on an AYN Odin 3 Portal (Snapdragon) | Cyberpunk 2077, Horizon Zero Dawn, Grand Theft Auto IV, Grand Theft Auto V (from Steam: Story Mode with and without Steam, and GTA Online), DiRT Showdown, The Crew 2, Titanfall 2, DOOM + DOOM II, Saints Row: The Third Remastered, Noita, Brawlhalla, Balatro, Ninja Gaiden Sigma, Streets of Rage Remake, Trackmania (Ubisoft), STAR WARS Jedi: Survivor (EA, from Steam, with its save from EA's cloud); Sekiro, Mewgenics and Hades (Steam) started and ran, Left 4 Dead 2 started offline; Assassin's Creed Origins streamed from Xbox; the Android port of Streets of Rage Remake played with a controller |
+| Played on an AYN Odin 3 Portal (Snapdragon) | Cyberpunk 2077, Horizon Zero Dawn, Grand Theft Auto IV, Grand Theft Auto V (from Steam: Story Mode with and without Steam, and GTA Online), Rocket League (Epic Games, online), DiRT Showdown, The Crew 2, Titanfall 2, DOOM + DOOM II, Saints Row: The Third Remastered, Noita, Brawlhalla, Balatro, Ninja Gaiden Sigma, Streets of Rage Remake, Trackmania (Ubisoft), STAR WARS Jedi: Survivor (EA, from Steam, with its save from EA's cloud); Sekiro, Mewgenics and Hades (Steam) started and ran, Left 4 Dead 2 started offline; Assassin's Creed Origins streamed from Xbox; the Android port of Streets of Rage Remake played with a controller |
 | Seen running on a REDMAGIC 12 Pro (Snapdragon) | Brawlhalla, Left 4 Dead 2 and Counter-Strike: Source, all three online; Need for Speed Most Wanted (EA), Timespinner (.NET), Crypt of the NecroDancer; a game streamed from Xbox; as Mac games Control and DEFCON |
 | OnePlus 13 (Snapdragon), from a tester | Shadow of the Tomb Raider ran |
 | Retroid Pocket Duo (Snapdragon), from a tester | Brutal Legend ran; Castle Crashers started offline |
 | Phone with Adreno 725 (Snapdragon), from a tester | Crysis 3 with gyro and frame generation |
 | Mali, from testers' logs | Mali-G720: Bleak Sword DX at 71 to 96 pictures a second, FlatOut: Ultimate Carnage at 54 to 57. Mali-G57: Black (PC recompilation) at 30 to 45, Tomb Raider in DirectX 11 at 44 to 56, Crysis 2 ran, Call of Duty: Modern Warfare 3 at 53 to 55 in play. Mali-G68: Assassin's Creed Brotherhood ran |
-| Stores | signing in and the game lists work for all five. Installing and playing is confirmed for Steam and GOG, streaming for Xbox; installing from Epic, Amazon and Xbox is still to be confirmed |
+| Stores | signing in and the game lists work for all five. Installing and playing is confirmed for Steam and GOG, playing also for Epic Games, streaming for Xbox; installing from Epic Games, Amazon and Xbox is still to be confirmed |
+| Easy Anti-Cheat | Rocket League without root on the Odin 3 Portal: online matches against real players, at about 60 pictures a second. Other games with it: not tried so far |
 | BattlEye | GTA Online for about 18 minutes in a full public session, at about 29 pictures a second. Unturned on a server with BattlEye and VAC |
 | Mac games | new; DEFCON from Steam, signed in online, and Control from a .dmg, both on the REDMAGIC 12 Pro. From a tester's pictures on a Galaxy S25 Ultra: Sonic Dream Team at 120 pictures a second, Gear.Club Stradale, Lies of P and Sniper Elite 4. Oceanhorn 3 crashes at the start |
 | Steam online | Brawlhalla signed in; Left 4 Dead 2 on a server with VAC on; Counter-Strike: Source for half an hour on a server |
 | GOG online | DOOM + DOOM II: co-op and deathmatch played. Saints Row: The Third Remastered: reaches GOG's matchmaking |
 | x86-64 Wine | runs GTA Online and Unturned; few other games tried |
-| Not possible | games that need anti-cheat inside the Windows kernel, such as Battlefield 1 with EA's own, and some with strong copy protection |
+| Not possible | games that need anti-cheat inside the Windows kernel, such as Battlefield 1 with EA's own, and some with strong copy protection; games whose makers have not switched on Easy Anti-Cheat or BattlEye for Linux |
 | Not starting yet | Forza Horizon 5 (it can be streamed where Microsoft offers it) |
 
 ## Logs
@@ -175,6 +179,7 @@ File paths, times, game numbers and error codes stay, because they are what a lo
 | Download | 109 MB | once |
 | Installed app with everything it needs | about 810 MB, of which Wine is 460 MB | once |
 | x86-64 Wine, if you want it or a game needs BattlEye | about 360 MB | once |
+| What games with Easy Anti-Cheat need: another Wine and a small Linux | 136 MB to download, about 665 MB unpacked | once, with the first such game |
 | BattlEye's runtime from Steam | about 10 MB | once, with the first such game |
 | The part that runs Mac games | 10 MB to download, 38 MB unpacked | once, with the first such game |
 | .NET, for games that need it | 38 MB to download, about 234 MB unpacked | once, with the first such game |
@@ -183,7 +188,7 @@ File paths, times, game numbers and error codes stay, because they are what a lo
 | GOG's own files for online games | about 100 MB | once, with the first GOG game |
 | Ubisoft's own files, for its games | 9 MB to download, 23 MB unpacked | once, with the first such game |
 | Rockstar's Social Club, for its games | about 170 MB to download if the game does not bring it, 400 MB unpacked | once, with the first such game |
-| A game's Windows folder | about 5 MB; 10 to 40 MB for store games | per game |
+| A game's Windows folder | about 5 MB; 10 to 40 MB for store games, about 130 MB with Easy Anti-Cheat | per game |
 | Shader and code caches | 10 to 400 MB, growing with play | per game |
 
 A full copy of Windows files for every game would take 500 to 700 MB each. In DirectGames a game's folder links to the shared files and holds only what is its own: settings, saves and whatever an installer adds. Removing a game takes its folder and caches with it; its saves are kept as a backup unless you say otherwise.
@@ -198,7 +203,7 @@ Like Winlator, Bannerlator, GameNative and other apps of its kind, DirectGames b
 
 [Wine](https://www.winehq.org) and [Proton](https://github.com/ValveSoftware/Proton) · [FEX](https://github.com/FEX-Emu/FEX) · [Box64](https://github.com/ptitSeb/box64) · [cross86](https://github.com/asLody/cross86) · [DXVK](https://github.com/doitsujin/dxvk) · [VKD3D-Proton](https://github.com/HansKristian-Work/vkd3d-proton) · [Mesa](https://gitlab.freedesktop.org/mesa/mesa) · [Bannerlator](https://github.com/The412Banner/Bannerlator) · [WinNative](https://github.com/WinNative-Emu/WinNative) · [GameNative](https://github.com/utkarshdalal/GameNative) · [Winlator](https://github.com/brunodev85/winlator) · [MaliBridge](https://github.com/ASEbrahim/MaliBridge) · [comet](https://github.com/imLinguin/comet) · [DroidDeck](https://github.com/Droid-Deck/DroidDeck) · [Recompa](https://recompa.app) and [Decomp Buddy](https://decompbuddy.com) · [Wine Mono](https://github.com/wine-mono/wine-mono) · [Machlator](https://github.com/K1rAQu/Machlator)
 
-Thanks to everyone who sends logs and tries test versions, for 0.7 to 0.7.9 above all IIIap, Babizi Games, Breezyboy, Delta, chryss, Dan300087, Dante, FYZ, GosuC4tch3r, iamtooshaar, lgc2935, nash333, REF4IK and Rithy-T.
+Thanks to everyone who sends logs and tries test versions, for 0.7 to 0.8.0 above all IIIap, Andy Tran, Babizi Games, Breezyboy, Delta, chryss, Dan300087, Dante, FYZ, GosuC4tch3r, iamtooshaar, KRN, lgc2935, nash333, REF4IK and Rithy-T.
 
 The idea of giving frames straight to Android's display was first shown by Pipetto's [DisplayX](https://github.com/Pipetto-crypto/DisplayX); none of its code is used. The full list with licences is in [docs/CREDITS.md](docs/CREDITS.md).
 

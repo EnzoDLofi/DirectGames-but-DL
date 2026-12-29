@@ -28,3 +28,9 @@ add_library(dgnet4 SHARED net4.c)
 target_compile_options(dgnet4 PRIVATE -fvisibility=hidden -Wall)
 target_link_libraries(dgnet4 PRIVATE dl)
 target_link_options(dgnet4 PRIVATE -Wl,-z,max-page-size=16384 -Wl,--gc-sections -s)
+
+# A program, named like a library so that Android lays it out: the parent of everything a Linux Wine starts.
+add_executable(dgparent parent.c)
+set_target_properties(dgparent PROPERTIES OUTPUT_NAME "libdgparent.so")
+target_compile_options(dgparent PRIVATE -fvisibility=hidden -Wall)
+target_link_options(dgparent PRIVATE -Wl,-z,max-page-size=16384 -Wl,--gc-sections -s)

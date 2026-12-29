@@ -957,6 +957,7 @@
 "Saves of the app may not fit the PC version. A backup is made first": "Uygulamanın kayıtları PC sürümüne uymayabilir. Önce yedek alınır",
 "Setup": "Kurulum",
 "Something is loading into this folder": "Bu klasöre bir şeyler indiriliyor",
+"{} sign-in": "{} oturumu",
 "Steam sign-in": "Steam oturumu",
 "Stop copying": "Kopyalamayı durdur",
 "Sync now": "Şimdi eşitle",
@@ -1008,5 +1009,8 @@
 "The graphics driver lacks something this game needs": "Grafik sürücüsünde bu oyunun ihtiyaç duyduğu bir şey eksik",
 "The game has crashed": "Oyun çöktü",
 "Starting Steam": "Steam başlatılıyor",
-"Minimize": "Küçült"
+"Minimize": "Küçült",
+"Mac game (folder)": "Mac oyunu (klasör)",
+"This game needs a download once: {}": "Bu oyun bir kerelik indirme gerektiriyor: {}",
+"Playing online here is at your own risk.": "Burada çevrimiçi oynamak kendi sorumluluğunuzdadır."
 }
