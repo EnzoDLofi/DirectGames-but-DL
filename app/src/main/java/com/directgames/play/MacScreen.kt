@@ -181,9 +181,12 @@ class MacScreen : PlayScreen() {
         val (pw, ph) = points
         val (a, b) = w.toFloat() / pw to h.toFloat() / ph
         val k = when (game?.shape) { 1 -> null; 2 -> maxOf(a, b); else -> minOf(a, b) }
-        val to = if (k == null) w to h else (pw * k).roundToInt() to (ph * k).roundToInt()
+        val own = GameEntry.ratio(game?.shape)
+        val to = if (own != null) { if (w > h * own) (h * own).roundToInt() to h else w to (w / own).roundToInt() } else if (k == null) w to h else (pw * k).roundToInt() to (ph * k).roundToInt()
         for (v in listOf(view, glass)) v.layoutParams = v.layoutParams.apply { width = to.first; height = to.second }
     }
+    /** See [GameActivity.size]. */
+    fun size(v: String?) { keep { it.copy(size = v) }; com.directgames.ui.Toast.makeText(this, "Counts from the next start of the game", com.directgames.ui.Toast.LENGTH_LONG).show() }
     fun shape(v: Int) { keep { it.copy(shape = v) }; (view.parent as View).let { fit(it.width, it.height) } }
 
     // ---- the engine

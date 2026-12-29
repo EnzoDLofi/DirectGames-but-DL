@@ -148,6 +148,13 @@ class UprightTest {
         finger(400f, 160f); assertEquals(listOf(400f, 100f), sent.first().drop(1))
     }
 
+    @Test fun `a picture can be pressed into 4 to 3 and 16 to 9, and that is kept with the game`() {
+        val g = com.directgames.core.GameEntry; assertEquals(listOf(null, null, null, 4f / 3, 16f / 9), g.SHAPES.indices.map { g.ratio(it) })
+        assertEquals("4:3" to "16:9", g.SHAPES[3] to g.SHAPES[4])
+        val lib = com.directgames.core.Library; val was = lib.load()
+        try { lib.save(listOf(com.directgames.core.GameEntry("s", "S", "/s.exe", shape = 4, turn = "up", layoutUp = "keys"))); lib.load().single().let { assertEquals(listOf(4, "up", "keys"), listOf(it.shape, it.turn, it.layoutUp)) } } finally { lib.save(was) }
+    }
+
     @Test fun `the recommended size follows the screen and how it is held`() {
         val game = com.directgames.core.GameEntry("x", "X", "/x.exe"); val run = com.directgames.core.Runner; val phone = com.directgames.core.Phone
         // AYANEO Pocket Vert, Retroid Pocket Classic, Anbernic RG 406V; a usual phone, a tablet of 3:2.

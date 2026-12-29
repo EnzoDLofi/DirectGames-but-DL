@@ -111,7 +111,9 @@ data class GameEntry(
             return "${w}x$h"
         }
         val VSYNC = listOf("Game's choice", "On", "Off")
-        val SHAPES = listOf("Whole", "Stretched", "Fill screen")
+        val SHAPES = listOf("Whole", "Stretched", "Fill screen", "4:3", "16:9")
+        /** A shape the picture is pressed into, whatever the game draws; null = its own. */
+        fun ratio(shape: Int?): Float? = when (shape) { 3 -> 4f / 3; 4 -> 16f / 9; else -> null }
     }
 }
 
@@ -160,7 +162,7 @@ object Library {
             o.optString("title").ifEmpty { null }, o.optInt("steam").takeIf { it > 0 }, o.optInt("grid").takeIf { it > 0 }, o.optLong("artDate"),
             o.optString("ownArt").split(' ').mapNotNull { n -> Slot.entries.firstOrNull { it.name == n } }.toSet(),
             if (o.has("clip")) o.getString("clip") else null,
-            o.optInt("vsync").coerceIn(0, 2), o.optInt("shape").coerceIn(0, 2), o.optBoolean("graph"),
+            o.optInt("vsync").coerceIn(0, 2), o.optInt("shape").coerceIn(0, SHAPES.lastIndex), o.optBoolean("graph"),
             if (o.has("hudX")) o.optDouble("hudX", 0.0).toFloat() to o.optDouble("hudY", 0.0).toFloat() else null,
             Look.from(o.optJSONObject("look")), o.optString("lookDriver").ifEmpty { null }, o.optInt("hz"),
             if (o.has("plainLimit")) o.getInt("plainLimit") else null,

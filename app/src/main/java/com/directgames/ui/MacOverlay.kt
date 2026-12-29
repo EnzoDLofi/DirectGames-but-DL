@@ -123,7 +123,10 @@ fun MacMenu(a: MacScreen, modifier: Modifier, beside: Boolean) {
                     MadeLines(look, a.adding, { picking = true }) { a.look(it) }
                     RefreshPick(game.hz, a.rates) { a.hz(it) }
                 }
-                2 -> PictureLines(game.shape, look, { a.shape(it) }) { a.look(it) }
+                2 -> {
+                    SizeLine(game) { a.size(it) }
+                    PictureLines(game.shape, look, { a.shape(it) }) { a.look(it) }
+                }
                 3 -> HudLines(a.hudSize, { a.chooseHud(it) }) { a.redrawHud(); version++ }
                 else -> {
                     MacPadPick(Handling.now) { version++ }
