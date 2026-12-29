@@ -206,7 +206,7 @@ internal fun RetroPadLines(c: Console, about: JSONObject?, plugged: (Int) -> Int
 internal fun KeysSheet(c: Console, about: JSONObject?, onClose: () -> Unit, set: (Int, Int?) -> Unit) {
     var version by remember { mutableIntStateOf(0) }
     val said = about?.optJSONObject("buttons")
-    fun name(t: Int): String { val n = c.names[t] ?: said?.optString("$t")?.takeIf { it.isNotEmpty() && it.length < 26 }; return n ?: RetroPad.THEIRS[t] }
+    fun name(t: Int): String { val n = c.names[t] ?: said?.optString("$t")?.removeSuffix(" / ---")?.takeIf { it.isNotEmpty() && it.length < 26 }; return n ?: RetroPad.THEIRS[t] }
     Sheet("Buttons", onClose, bottom = { PillButton("Standard") { for (i in RetroPad.OURS.indices) set(i, null); version++ }; PillButton("Done", main = true) { onClose() } }) {
         version.let {
             val own = RetroGames.keys(c.id)
