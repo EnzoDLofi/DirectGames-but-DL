@@ -2,6 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-29 2:05 PM EST — 0.8.2 (owner, 1:45 PM: "push 0.8.2")
+- main 6f7219e5 with version 42 / 0.8.2 (97b0ea41), app run 52589027966. Its first try had one failed test, `ports to Android are found, explained and offered[tall]`: IllegalArgumentException at its last picture, HomeTest.kt:144. Only the version differs from a0857608, where it passed (run 52586605209), so the job was run again. OPEN: the test can fail by chance, find out why.
+- Release text docs/releases/0.8.2.md, README with four new pictures from the Odin (Retro shelf, a console's driver, buttons as keys, Share log).
+- Owed by testers: Dead by Daylight past "Steam offline" (Galaxy S25), a Xiaomi with chosen cores, Albion Online, a PlayStation 2 game with only sound.
+
 ## 2026-12-29 1:40 PM EST — The list of games survives a reboot (#21 by poyrazmuhasebe, with repairs; feat/library-safe)
 - Why (#20): a device went off after a crash, and all added games were gone from the list. library.json was not forced onto the disk; an unreadable one counted as "no games", and the clean-up could then take the other games' Windows folders.
 - #21: synced before it takes the old one's place, a copy (.bak), and a mark (.lost) that stops the clean-up.
