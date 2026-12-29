@@ -2,6 +2,12 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 9:45 PM EST: games added by hand never ask for an Ubisoft or EA sign-in (fix/store-signin 814c503e, not on main yet)
+- Why: a tester's The Crew 2 (added by hand, no store mark on its page) got Ubisoft's login page at Play; from the desktop it started. Owner's rule: only games from Steam that need it, or games from a store, may ask.
+- Built: Ubisoft.on needs a store, Ea.on needs Steam. Tests: CoreTest (both), HomeTest (Play opens the game while nobody is signed in).
+- With it our stand-ins for Ubisoft and EA are off for games added by hand, also for people who are signed in.
+- Next: CI, Odin, then main on the owner's word; part of the coming release.
+
 ## 2026-12-28 9:37 PM EST: Easy Anti-Cheat, Mac picture and more ON MAIN (owner's order; tested code 7baa4662, run 52433957264 green)
 - Rocket League online as a new user on the Odin without root (owner, 9:31 PM, app e5b52e9c): question, download, fresh Windows, Epic sign-in, match with 7 real players, no kick.
 - Correction to the entry before: the package had no name lookup, so its "301" were the empty anti-cheat until the app began to write resolv.conf and hosts at each start (Net.servers, EasyAntiCheat.network). A check counts only with "Response Code: 200", no "null client" and EOS_Success.
