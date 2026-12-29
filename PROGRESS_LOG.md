@@ -2,6 +2,13 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 8:26 PM EST: Easy Anti-Cheat without root, fetched by the app itself (feat/eac c6d378db, on the Odin)
+- Online match without root (owner, 7:31-7:34 PM, app f570a1aa): real server, BotsNone, protected session 130 s, no violation.
+- One package (native/fexlinux/pack.sh, workflow linuxpack, 129 MB, 667 MB unpacked) on Nightlies directgames-parts/linux-2.tar.zst; core/EasyAntiCheat.kt fetches it when a game asks for it the first time, after a question with size and risk. App build 52424044279, all tests green.
+- Proven on the Odin 3 Portal as a new user: question, download, 301, title screen 120 fps. Strict phone (Red Magic, enforcing, app filter), as an ordinary app outside DirectGames: 301 twice, picture with a test program ~460 fps. Rocket League itself has not run there.
+- Mistakes on the way: a library too old for the driver, our four display/sound files missing, links that led out of the package (the app's unpacker refused them, unpacking by hand had hidden it).
+- Also new: Add game > "Mac game (folder)"; not tried on a phone yet.
+
 ## 2026-12-28 7:15 PM EST: Easy Anti-Cheat WITHOUT ROOT, cause of 256 found (feat/eac, app build running)
 - DroidDeck (org main ea28ca75) passes Rocket League's current module on the Odin without root (301). A kernel recording of both showed why: EAC reads comm/cmdline/status of the game's PARENT. Ours had ended, so the parent was the hidden process 1. My reading "it wants to see process 1" was wrong; root and the phone's debugging access only worked because process 1 is visible there.
 - Fix: native/extra/parent.c (child subreaper, stays alive) + DroidDeck's 0029. Test as DirectGames' own user without root: 301, 2 of 2; without 0029: 261, 2 of 2. rooted.c, ns.c and the question for root are gone.
