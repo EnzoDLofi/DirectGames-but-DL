@@ -59,7 +59,9 @@ class MenuTest {
     private var shape by mutableIntStateOf(0)
     private var shows by mutableStateOf(setOf("Graph", "Processor", "Graphics", "Memory", "Temperatures", "Power"))
 
-    private fun open(lines: @Composable () -> Unit) {
+    /** [touch]: the menu is moved with a finger, not with a controller. */
+    private fun open(touch: Boolean = false, lines: @Composable () -> Unit) {
+        val finger = object : androidx.compose.ui.input.InputModeManager { override val inputMode = InputMode.Touch; override fun requestInputMode(inputMode: InputMode) = false }
         rule.setContent {
             val input = LocalInputModeManager.current
             val first = remember { FocusRequester() }
@@ -68,7 +70,7 @@ class MenuTest {
                 repeat(20) { withFrameNanos { }; if (runCatching { first.requestFocus() }.getOrDefault(false)) return@LaunchedEffect }
             }
             AppTheme {
-                CompositionLocalProvider(LocalPicks provides picks) {
+                CompositionLocalProvider(LocalPicks provides picks, LocalInputModeManager provides if (touch) finger else input) {
                     Column(Modifier.testTag("menu").width(390.dp).heightIn(max = 290.dp).background(Color(0xF2121828)).padding(10.dp)) {
                         Lines(place, Modifier.testTag("list").weight(1f, fill = false).focusRequester(first).focusGroup()) { lines() }
                     }
@@ -433,6 +435,15 @@ class MenuTest {
         assertTrue("$at", at > 0)
         rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
         assertTrue("$at, then ${place.scroll.value}", place.scroll.value > 0)
+    }
+
+    /** A tester's (Mali-G720): the processor's card is taller than what lies below it, and the page sprang back up to it. */
+    @Test fun `a page moved to its end with a finger stays there`() {
+        open(touch = true) { TaskTabs(listOf("Programs", "Performance", "Details"), 1) {}; LoadCards(Load(null, null, List(8) { Load.Core(null, 0) }, "Mali-G720 MC7", null, null, null, 900, 7000, 11264)) }
+        rule.onNodeWithTag("list").performTouchInput { swipeUp() }; rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(1500); rule.waitForIdle(); shot("load-end")
+        assertTrue("${place.scroll.maxValue}", place.scroll.maxValue > 0); assertEquals("lines at ${place.tops}, room ${place.room}", place.scroll.maxValue, place.scroll.value)
+        rule.onNodeWithText("Memory").assertIsDisplayed()
     }
 
     @Test fun `cards come in over the game and leave by themselves`() {
