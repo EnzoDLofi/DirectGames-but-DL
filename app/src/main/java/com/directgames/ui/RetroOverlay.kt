@@ -121,7 +121,7 @@ private fun BoxScope.Menu(a: RetroScreen) {
                                 Pick("Sound delay", listOf(32, 48, 64, 96, 128, 192).map { Option("$it ms", it) }, a.latencyNow) { a.latency(it); version++ }
                             }
                             2 -> {
-                                RetroPadLines(game.system, a.about, { keys = true }, { n, v -> a.value(n, v); version++ }) { port, id -> a.device(port, id); version++ }
+                                RetroPadLines(game.system, a.about, { a.device(it) }, { keys = true }, { n, v -> a.value(n, v); version++ }) { port, id -> a.device(port, id); version++ }
                                 ControlLines(Handling.now, a.layout, true, version, { version++ }, { a.redrawButtons() }, { a.editLayout() }) { a.layout(it) }
                             }
                             3 -> {
@@ -190,14 +190,14 @@ internal fun EngineLines(core: Core, about: JSONObject?, now: (Setting) -> Strin
 
 /** What is special about a console's controllers. */
 @Composable
-internal fun RetroPadLines(c: Console, about: JSONObject?, onKeys: () -> Unit, value: (String, String?) -> Unit, device: (Int, Int) -> Unit) {
+internal fun RetroPadLines(c: Console, about: JSONObject?, plugged: (Int) -> Int, onKeys: () -> Unit, value: (String, String?) -> Unit, device: (Int, Int) -> Unit) {
     Line("Buttons", if (RetroGames.keys(c.id).isEmpty()) "Standard" else "Changed") { onKeys() }
     Line("Left stick as D-pad", onOff(RetroPad(RetroGame("", c.id, "", "")).cross)) { value("cross", if (RetroPad(RetroGame("", c.id, "", "")).cross) "off" else "on") }
     val ports = about?.optJSONArray("controllers")
     for (p in 0 until minOf(2, ports?.length() ?: 0)) {
         val list = ports!!.optJSONArray(p) ?: continue
         val all = (0 until list.length()).map { list.getJSONArray(it) }.map { it.getInt(0) to it.optString(1) }.distinctBy { it.first }
-        if (all.size > 1) Pick("Controller {}".let { Words.of(it, "${p + 1}") }, all.map { (id, n) -> Option(n, id) }, RetroGames.value(c.id, "device$p")?.toIntOrNull() ?: 1, all.firstOrNull { it.first == (RetroGames.value(c.id, "device$p")?.toIntOrNull() ?: 1) }?.second ?: "Standard") { device(p, it) }
+        if (all.size > 1) Pick("Controller {}".let { Words.of(it, "${p + 1}") }, all.map { (id, n) -> Option(n, id) }, plugged(p), all.firstOrNull { it.first == plugged(p) }?.second ?: "Standard") { device(p, it) }
     }
 }
 

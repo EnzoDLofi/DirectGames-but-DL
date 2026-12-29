@@ -219,6 +219,8 @@ object RetroGames {
     fun set(key: String, core: Core, name: String, value: String?) = choose(key) { o -> val s = o.optJSONObject("set:" + core.id) ?: JSONObject(); if (value == null) s.remove(name) else s.put(name, value); if (s.length() == 0) o.remove("set:" + core.id) else o.put("set:" + core.id, s) }
     fun reset(key: String, core: Core) = choose(key) { it.remove("set:" + core.id) }
     /** All that is handed to the engine at the start. */
+    /** What is plugged into [port], by libretro's numbers: for one game, for its console, or what suits the console. */
+    fun device(c: Console, core: String, game: String?, port: Int): Int = (game?.let { value(it, "device$port") } ?: value(c.id, "device$port"))?.toIntOrNull() ?: (if (port == 0) c.pad[core] else null) ?: 1
     fun settings(g: RetroGame, core: Core) = core.start + settings(g.console, core) + settings(g.id, core)
 
     /** Buttons that were put elsewhere: ours to the console's. */

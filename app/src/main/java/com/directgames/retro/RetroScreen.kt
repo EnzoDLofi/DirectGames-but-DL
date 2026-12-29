@@ -193,7 +193,7 @@ class RetroScreen : ComponentActivity() {
             val driver = Components.chosen(PartType.DRIVER, RetroGames.value(g.console, "driver"))?.takeIf { RetroGames.value(g.console, "driver") != null }?.let { Components.driverFile(it.dir)?.path }.orEmpty()
             alive = true
             ui.post { surface?.let { s -> thread { waitRunning(); route(true) } } ?: thread { waitRunning(); route(true) } }
-            why = Retro.run(RetroEngines.file(core).path, file.path, RetroGames.system.path, RetroGames.saves(g.console).path, g.plain, set.entries.joinToString("\n") { "${it.key}\t${it.value}" }, driver, core.draws, Retro.language(Words.language), RetroGames.value(g.console, "latency")?.toIntOrNull() ?: 64, RetroGames.value(g.console, "device0")?.toIntOrNull() ?: g.system.pad[core.id] ?: 1)
+            why = Retro.run(RetroEngines.file(core).path, file.path, RetroGames.system.path, RetroGames.saves(g.console).path, g.plain, set.entries.joinToString("\n") { "${it.key}\t${it.value}" }, driver, core.draws, Retro.language(Words.language), RetroGames.value(g.console, "latency")?.toIntOrNull() ?: 64, device(0))
         } catch (t: Throwable) {
             android.util.Log.e("DirectGames", "retro", t)
             why = (t as? IOException)?.message ?: "The game did not start"
@@ -409,7 +409,8 @@ class RetroScreen : ComponentActivity() {
     val cheatsNow get() = RetroGames.value(game.id, "cheats").orEmpty()
     fun cheats(text: String) { RetroGames.value(game.id, "cheats", text.trim().ifEmpty { null }); Retro.order(Retro.CHEATS, 0f, text.trim()) }
     fun value(name: String, v: String?) { RetroGames.value(game.console, name, v); pad.again() }
-    fun device(port: Int, id: Int) { RetroGames.value(game.console, "device$port", "$id"); Retro.order(Retro.DEVICE, port.toFloat(), "$id") }
+    fun device(port: Int) = RetroGames.device(game.system, core.id, game.id, port)
+    fun device(port: Int, id: Int) { RetroGames.value(game.id, "device$port", "$id"); Retro.order(Retro.DEVICE, port.toFloat(), "$id") }
     fun keys(ours: Int, theirs: Int?) { RetroGames.keys(game.console, ours, theirs); pad.again() }
 
     // ---- again and again
@@ -428,7 +429,7 @@ class RetroScreen : ComponentActivity() {
         if (loading && stats[8] > 2) {
             loading = false; hud.holder.visibility = View.VISIBLE
             pace(); route(); Retro.order(Retro.LOOK, lookNow.toFloat(), ""); Retro.order(Retro.VOLUME, volumeNow / 100f, "")
-            for (p in 1..3) RetroGames.value(game.console, "device$p")?.toIntOrNull()?.let { Retro.order(Retro.DEVICE, p.toFloat(), "$it") }
+            for (p in 1..3) device(p).takeIf { it != 1 }?.let { Retro.order(Retro.DEVICE, p.toFloat(), "$it") }
             if (cheatsNow.isNotEmpty()) Retro.order(Retro.CHEATS, 0f, cheatsNow)
             if (RetroGames.value(game.console, "resume") == "on" && state(AUTO).isFile) ui.postDelayed({ thread { if (Retro.done(Retro.LOAD, 0f, state(AUTO).path, 15_000)) ui.post { tell(Words.of("Going on where you stopped")) } } }, 700)
             ui.postDelayed({ read() }, 1500)

@@ -224,7 +224,7 @@ private fun ConsoleSheet(c: Console, onClose: () -> Unit, look: () -> Unit) {
                     val now = remember(version, core) { core.start + RetroGames.settings(c.id, core) }
                     EngineLines(core, about, { now[it.key] ?: it.standard }) { s, v -> RetroGames.set(c.id, core, s.key, v); version++ }
                 }
-                1 -> RetroPadLines(c, about, { keys = true }, { n, v -> RetroGames.value(c.id, n, v); version++ }) { port, id -> RetroGames.value(c.id, "device$port", "$id"); version++ }
+                1 -> RetroPadLines(c, about, { RetroGames.device(c, core.id, null, it) }, { keys = true }, { n, v -> RetroGames.value(c.id, n, v); version++ }) { port, id -> RetroGames.value(c.id, "device$port", "$id"); version++ }
                 2 -> EngineTab(c, core) { version++ }
                 else -> {
                     for (b in c.bios) { val there = RetroGames.at(b) != null; Line(b.name.substringAfterLast('/').let { if (it == "*") "PlayStation 2 BIOS" else it }, if (there) "✓" else if (b.needed) "Missing" else "Not needed", tint = if (there) Color(0xFF34D399) else if (b.needed) AMBER else null) { file = true } }
