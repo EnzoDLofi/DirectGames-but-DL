@@ -287,7 +287,7 @@ class MacScreen : ComponentActivity() {
      */
     private val way = Any()
     private var surface: Surface? = null
-    private var lens: Surface? = null
+    @Volatile private var lens: Surface? = null
     private class Pane(val surface: Surface, val width: Int, val height: Int)
     /**
      * Where our own part draws, in the display's full size: a view of its own over the game's. The game's one is
@@ -326,13 +326,15 @@ class MacScreen : ComponentActivity() {
     }
 
     private fun straight() {
+        lens?.let { old ->
+            MachlatorJni.nativeSurfaceLost()
+            lens = null; working = false
+            Screen.surface(null, 0, 0); Screen.endVideo(); Screen.stop()
+            old.release()
+            show()
+        }
+        // Asked for and no longer wanted, it goes too.
         ui.post { if (lens == null) glass.visibility = View.GONE }
-        val old = lens ?: return
-        MachlatorJni.nativeSurfaceLost()
-        lens = null; working = false
-        Screen.surface(null, 0, 0); Screen.endVideo(); Screen.stop()
-        old.release()
-        show()
     }
 
     // ---- choices, kept with the game
