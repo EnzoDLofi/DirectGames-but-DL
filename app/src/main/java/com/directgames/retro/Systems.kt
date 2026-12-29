@@ -104,6 +104,7 @@ object Consoles {
         Core("fbneo", "FinalBurn Neo", listOf("fbneo-cpu-speed-adjust", "fbneo-frameskip-type", "fbneo-vertical-mode", "fbneo-resolution", "fbneo-allow-patched-romsets", "fbneo-hiscores", "fbneo-force-60hz", "fbneo-lightgun-crosshair-emulation"), licence = "Non-commercial"),
         Core("mame2003_plus", "MAME 2003-Plus", listOf("mame2003-plus_skip_disclaimer", "mame2003-plus_skip_warnings", "mame2003-plus_display_setup", "mame2003-plus_frameskip", "mame2003-plus_display_artwork", "mame2003-plus_tate_mode"), start = mapOf("mame2003-plus_skip_disclaimer" to "enabled", "mame2003-plus_skip_warnings" to "enabled"), licence = "Non-commercial"),
         Core("mednafen_ngp", "Beetle NeoPop", listOf("ngp_language")),
+        Core("mednafen_wswan", "Beetle WonderSwan", listOf("wswan_rotate_display", "wswan_rotate_keymap", "wswan_mono_palette", "wswan_60hz_mode", "wswan_frameskip", "wswan_language")),
         Core("mednafen_pce_fast", "Beetle PCE Fast", listOf("pce_fast_palette", "pce_fast_nospritelimit", "pce_fast_ocmultiplier", "pce_fast_cdspeed", "pce_fast_default_joypad_type_p1", "pce_fast_cdimagecache", "pce_fast_frameskip", "pce_fast_hoverscan")),
         Core("mednafen_pce", "Beetle PCE", listOf("pce_palette", "pce_nospritelimit", "pce_ocmultiplier", "pce_cdspeed", "pce_default_joypad_type_p1", "pce_aspect_ratio")),
         Core("stella", "Stella", listOf("stella_filter", "stella_palette", "stella_phosphor", "stella_crop_hoverscan", "stella_paddle_analog_sensitivity", "stella_console")),
