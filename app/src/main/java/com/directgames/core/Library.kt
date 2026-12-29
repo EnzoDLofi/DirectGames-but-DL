@@ -113,7 +113,7 @@ data class GameEntry(
 object Library {
     /** The same list once more, for when a phone that went off has left the first one empty or cut short. */
     private val copy get() = File(Paths.library.path + ".bak")
-    /** Is there once a list was lost for good: the folders of its games are then nobody's leftovers. */
+    /** Is there once the list could not be read: its copy may lack a game, so a folder without a name is then no leftover. */
     private val lost get() = File(Paths.library.path + ".lost")
 
     /** Null when the list in [f] cannot be read. */
@@ -160,7 +160,7 @@ object Library {
     private fun save(games: List<GameEntry>) {
         val a = JSONArray()
         for (g in games) a.put(toJson(g))
-        if (list(Paths.library) == null && list(copy) == null && Paths.games.list().orEmpty().isNotEmpty()) lost.writeText("")
+        if (list(Paths.library) == null && Paths.games.list().orEmpty().isNotEmpty()) lost.writeText("")
         write(Paths.library, a.toString())
         runCatching { write(copy, a.toString()) }.onFailure { android.util.Log.w("DirectGames", "library", it) }
     }
@@ -169,7 +169,9 @@ object Library {
     private fun write(f: File, text: String) {
         val next = File(f.path + ".new")
         next.outputStream().use { it.write(text.toByteArray()); it.fd.sync() }
-        next.renameTo(f)
+        if (!next.renameTo(f)) throw java.io.IOException("The list of games could not be written")
+        // The new name as well, or an older list could be back after the phone went off.
+        runCatching { java.nio.channels.FileChannel.open(f.parentFile!!.toPath(), java.nio.file.StandardOpenOption.READ).use { it.force(true) } }
     }
 
     fun toJson(g: GameEntry): JSONObject =
@@ -232,9 +234,8 @@ object Library {
         synchronized(this) { if (!copy.isFile && list(Paths.library) != null) runCatching { write(copy, Paths.library.readText()) } }
         for (d in Paths.games.listFiles().orEmpty()) runCatching {
             if (d.name.endsWith(GONE)) { Wipe.folder(d); return@runCatching }
-            if (lost.exists()) return@runCatching
-            // Only when the list can really be read is a missing name a removed game.
-            val a = JSONArray(Paths.library.readText())
+            // Only when the list can really be read is a missing name a removed game. Not while it is being saved.
+            val a = synchronized(this) { if (lost.exists()) return@runCatching; JSONArray(Paths.library.readText()) }
             if (a.length() == 0 || (0 until a.length()).any { a.getJSONObject(it).getString("id") == d.name }) return@runCatching
             val was = GameEntry(d.name, d.name, "")
             Saves.keep(was)
