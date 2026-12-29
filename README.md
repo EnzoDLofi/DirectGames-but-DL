@@ -158,7 +158,7 @@ Tap a line to open it.
 - Recomps (experimental): Android ports of PC games from the catalogs of Recompa and Decomp Buddy, with what is known to work in each; the files come from a game you have installed or from your store
 - Mac games stand in the same library, with the same menu, HUD, controls, upscaling and backups (Android 12 and newer, Adreno 7xx and 8xx). Where a store has both versions, you choose Windows or Mac when installing; a .dmg is unpacked with percentage and pause, and a game that is unpacked already is added from its folder
 - Installers, mod loaders beside a game, which see the same folder path as on a PC, and a Windows desktop for when you need one
-- What a game expects to find in Windows is fetched by itself at its first start, once for all games: Microsoft's DirectX and Visual C++ files, .NET and XNA, and NVIDIA PhysX for older games. A game's options > Windows components shows them and switches them on or off
+- What a game expects to find in Windows is fetched by itself at its first start, once for all games: Microsoft's DirectX and Visual C++ files, .NET and XNA, ICU for launchers such as the one of Albion Online, and NVIDIA PhysX for older games. A game's options > Windows components shows them and switches them on or off
 
 </details>
 
