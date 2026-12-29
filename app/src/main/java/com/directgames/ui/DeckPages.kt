@@ -182,7 +182,7 @@ fun BoardPage(touch: Touch, onPress: (Set<Int>) -> Unit) {
             key("Esc", 0x01, 1.2f)
             Box(Modifier.weight(1.2f).fillMaxHeight().choice(KEY) { more = !more }.background(SolidKey), contentAlignment = Alignment.Center) { Name(if (more) "ABC" else "123", color = Cyan, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge) }
             if (more) { key("←", 0x14b); key("↑", 0x148); key("↓", 0x150); key("→", 0x14d); key("Tab", 0x0f, 1.2f) } else { key("Ctrl", 0x1d, 1.2f, stay = true); key("Tab", 0x0f, 1.2f); key("", 0x39, 3.4f) }
-            key("↵", 0x1c, 1.4f)
+            key("Enter", 0x1c, 1.4f)
         }
     }
 }

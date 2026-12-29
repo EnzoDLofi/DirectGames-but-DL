@@ -152,7 +152,7 @@ private fun BoxScope.Panel(a: Beside, asleep: Boolean, game: Boolean) {
                     else if (page == SecondPage.PAD) PadPage(a::pad) { go(SecondPage.MENU) }
                     else NumbersPage(a) { tab -> a.leaf(tab); go(SecondPage.MENU) }
                 }
-                PanelBar(page, { go(it) }, { a.second.swap() }, a.pages, a.shop?.place?.store) { if (a.menu) a.closeMenu(); a.second.sleep(true) }
+                PanelBar(page, { go(it) }, { a.second.swap() }, a.shop?.place?.store, a.pages) { if (a.menu) a.closeMenu(); a.second.sleep(true) }
             }
         }
     }
@@ -166,7 +166,7 @@ fun SecondLines(a: Beside) {
 }
 
 @Composable
-internal fun PanelBar(page: Int, onPage: (Int) -> Unit, onSwap: () -> Unit, pages: List<Int> = listOf(SecondPage.NUMBERS, SecondPage.MENU), store: StoreId? = null, onSleep: () -> Unit) {
+internal fun PanelBar(page: Int, onPage: (Int) -> Unit, onSwap: () -> Unit, store: StoreId? = null, pages: List<Int> = listOfNotNull(SecondPage.NUMBERS, SecondPage.MENU, SecondPage.STORE.takeIf { store != null }), onSleep: () -> Unit) {
     val shape = RoundedCornerShape(28.dp)
     @Composable fun RowScope.button(picture: Int, name: String, on: Boolean, act: () -> Unit) = Box(
         Modifier.weight(1f).fillMaxHeight().choice(RoundedCornerShape(24.dp)) { act() }.semantics { contentDescription = name }

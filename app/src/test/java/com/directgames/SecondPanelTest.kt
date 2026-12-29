@@ -64,7 +64,7 @@ class SecondPanelTest {
                             Quick("Volume", "70 %", false, {}) {}
                         }
                     }
-                    PanelBar(page, { page = it }, { done += "swap" }, listOfNotNull(SecondPage.GAME.takeIf { twin }, SecondPage.NUMBERS, SecondPage.MENU)) { done += "off" }
+                    PanelBar(page, { page = it }, { done += "swap" }, pages = listOfNotNull(SecondPage.GAME.takeIf { twin }, SecondPage.NUMBERS, SecondPage.MENU)) { done += "off" }
                 }
                 if (sheet) Sheet("Processor cores", { sheet = false }) { Line("One") { done += "one" } }
                 Sheets(floor)
@@ -129,7 +129,7 @@ class SecondPanelTest {
         rule.setContent { AppTheme { CompositionLocalProvider(LocalInputModeManager provides input, LocalFloor provides floor) {
             Column(Modifier.fillMaxSize().background(Night).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.weight(1f)) { content() }
-                PanelBar(SecondPage.KEYS, {}, {}, listOf(SecondPage.NUMBERS, SecondPage.MENU, SecondPage.KEYS, SecondPage.BOARD, SecondPage.PAD, SecondPage.STORE), com.directgames.stores.StoreId.STEAM) {}
+                PanelBar(SecondPage.KEYS, {}, {}, com.directgames.stores.StoreId.STEAM, listOf(SecondPage.NUMBERS, SecondPage.MENU, SecondPage.KEYS, SecondPage.BOARD, SecondPage.PAD, SecondPage.STORE)) {}
             }
             Sheets(floor)
         } } }
@@ -171,5 +171,11 @@ class SecondPanelTest {
     @Config(qualifiers = "w472dp-h411dp-land-420dpi") @Test fun `a controller for who has none`() {
         val got = ArrayList<com.directgames.play.PadState?>(); page { PadPage({ got += it }) {} }; shot("second-pad")
         assertTrue(rule.onRoot().getUnclippedBoundsInRoot().bottom > 0.dp)
+        // Nothing lies on anything else, however square the screen is.
+        for ((w, h) in listOf(472f to 330f, 640f to 480f, 960f to 540f, 800f to 360f, 480f to 420f)) {
+            val all = com.directgames.play.controls(w, h, 1f)
+            for (i in all.indices) for (j in 0 until i) { val p = all[i]; val q = all[j]
+                assertTrue("$w x $h: ${p.id} on ${q.id}", kotlin.math.hypot(maxOf(kotlin.math.abs(p.x - q.x) - p.wide - q.wide, 0f), p.y - q.y) >= p.r + q.r - 1f) }
+        }
     }
 }

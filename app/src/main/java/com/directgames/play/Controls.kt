@@ -69,7 +69,8 @@ data class Drawing(val picture: Int = 0, val knob: Int = 0, /** In the control's
 
 /** The places of a real pad: stick and buttons where the thumbs rest, the others below them, shoulders on top. */
 fun controls(w: Float, h: Float, size: Float): List<Control> {
-    val s = size * min(h / 440f, 1.15f)
+    // On a screen about as high as wide the width sets the measure, else the small ones in the middle lie on the sticks.
+    val s = size * min(min(h / 440f, 1.15f), w / 736f)
     fun right(x: Float) = w - x * s
     fun left(x: Float) = x * s
     fun low(y: Float) = h - y * s
