@@ -2,6 +2,14 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-29 4:40 PM EST — Steam and GOG on the second screen (feat/steam-beside, not merged)
+- Why: owner, 4:13 PM, after mock-ups: "go ahead, steam and gog games". Friends, guides and achievements were only one tab of the menu there.
+- A button of its own in the second screen's bar for games from Steam and GOG (`SecondPage.STORE`, ui/SteamPages.kt `StoreBeside`). At the top the guide read last ("Go on where you stopped"), below it friends (how many are online), achievements (how many are earned), guides. GOG: friends and achievements only.
+- A guide remembers how far it was read, also after leaving the page and after a new start of the game (the newest 30, core/Settings.kt `guide`), and the size of its letters (A-, A+), in the menu without a second screen as well.
+- 1f093a02 on top of feat/ds-two (74dccb6a), run 52615468750 green, three new tests (StoreBesideTest).
+- Shown on two hidden displays of the Red Magic (1280x720 and 1240x1080) with the test program entered as a Steam game: list of guides, one guide read, letters bigger with the place kept, away to the numbers and back, the game started again: same guide, same place. Without an account friends and achievements say "Sign in to Steam again".
+- Owed: friends and achievements with an account on a second screen, a GOG game there. Merge after feat/ds-two, on the owner's word.
+
 ## 2026-12-29 3:50 PM EST — The second screen everywhere, PC games in portrait, 4:3 handhelds (main)
 - Owner, 3:22 PM: old consoles, Mac games and streams on the second screen as well, and PC games in portrait.
 - play/PlayScreen.kt: the base of all four screens with a running game (second screen, HUD, whose keys they are, the display's modes). ui: `Beside` is what the other screen asks of a game, `MenuFrame` the one frame of all menus. Old consoles: the first switch is the speed instead of the frame limit. On a television the buttons on the screen stay away, nobody can touch them there.
