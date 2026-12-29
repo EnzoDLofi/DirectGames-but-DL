@@ -38,6 +38,7 @@ target_link_options(dgparent PRIVATE -Wl,-z,max-page-size=16384 -Wl,--gc-section
 # Plays games of old consoles with engines in the libretro form.
 set(R ${CMAKE_CURRENT_SOURCE_DIR}/../retro)
 add_library(dgretro SHARED ${R}/host.cpp ${R}/jni.cpp)
+target_include_directories(dgretro PRIVATE ${R}/include)
 target_compile_options(dgretro PRIVATE -fvisibility=hidden -O2)
 target_link_libraries(dgretro PRIVATE EGL GLESv3 android log aaudio mediandk dl)
 target_link_options(dgretro PRIVATE -Wl,-z,max-page-size=16384 -Wl,--gc-sections -s)
