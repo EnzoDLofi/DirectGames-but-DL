@@ -890,6 +890,9 @@ class PortsTest {
         val zip = PortData.Plan(src, to, PortData.Shape.ZIP, move = true)
         zip.zipFile.parentFile!!.mkdirs(); zip.zipFile.writeText("another"); assertTrue(PortData.needs(zip, PortData.files(zip)) > 0)
         zip.zipFile.delete(); PortData.copy(PortData.Plan(src, to, PortData.Shape.ZIP)); assertEquals(0L, PortData.needs(zip, PortData.files(zip))); assertEquals(0L, PortData.needs(zip, PortData.files(zip), 100))
+        // Changed since, at the same size: the page must not promise what the copy then refuses.
+        val f = PortData.files(zip).first().file; val then = f.lastModified()
+        f.setLastModified(then + 60_000); assertTrue(PortData.needs(zip, PortData.files(zip), 100) > 0); f.setLastModified(then)
         assertEquals("a guess instead of packing", 115L, PortData.needs(PortData.Plan(src, to, PortData.Shape.ZIP), PortData.files(zip), 100))
         // What was copied before is not written again, a file that changed is.
         val again = PortData.Plan(src, to, PortData.Shape.FOLDER, record = File(tmp.root, "copied.json"))

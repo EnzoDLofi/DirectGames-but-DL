@@ -379,12 +379,12 @@ object PortData {
         return plan.result
     }
 
-    // Whether every file is in [zip] with the same size and CRC, so the archive already holds them. Without [read] the sizes do.
+    // Whether every file is in [zip] with the same size and CRC, so the archive already holds them. Without [read] size and time do (a ZIP keeps every other second).
     internal fun zipHolds(zip: File, list: List<Item>, read: Boolean = true, go: () -> Boolean = { true }): Boolean = runCatching {
         java.util.zip.ZipFile(zip).use { z ->
             list.all { item ->
                 val entry = z.getEntry(item.rel) ?: return@all false
-                entry.size == item.size && go() && (!read || entry.crc == crc(item.file))
+                entry.size == item.size && go() && if (read) entry.crc == crc(item.file) else kotlin.math.abs(entry.time - item.file.lastModified()) <= 2000
             }
         }
     }.getOrDefault(false)
