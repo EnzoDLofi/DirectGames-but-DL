@@ -482,11 +482,12 @@ class Runner private constructor(private val process: Process, private val env: 
         /** [ours] with what is known about the program [exe] and what the user wants; of two for one name Wine takes the later. */
         internal fun without12(ours: String) = ours.replace(",d3d12,d3d12core=n,b", "=n,b;d3d12,d3d12core=")
 
-        private val GAMES_OWN = Regex("(?i)^(steam_api|galaxy|eossdk|uplay_|ubiorbitapi|bink|fmod|mss32)")
+        private val GAMES_OWN = Regex("(?i)^(steam_api|galaxy|eossdk|uplay_|ubiorbitapi|bink|fmod|mss32|oo2core)")
 
         /** What Wine says when a .NET program is started without .NET. */
         internal fun why(text: String, place: File?): String {
-            Regex("""import_dll Library (\S+) \(which is needed by""").find(text)?.let {
+            // Of several missing files one of the game's own says most: no installer brings it.
+            Regex("""import_dll Library (\S+) \(which is needed by""").findAll(text).toList().let { all -> all.firstOrNull { GAMES_OWN.containsMatchIn(it.groupValues[1]) } ?: all.firstOrNull() }?.let {
                 val dll = it.groupValues[1]
                 // No installer of Microsoft brings these; without them the copy is not whole.
                 if (GAMES_OWN.containsMatchIn(dll)) return "The game needs $dll\nThe game's files are missing"
