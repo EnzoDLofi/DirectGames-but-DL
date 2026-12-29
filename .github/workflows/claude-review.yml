@@ -57,7 +57,7 @@ jobs:
           test -n "$CLAUDE_CODE_OAUTH_TOKEN" || { echo "The secret CLAUDE_CODE_OAUTH_TOKEN is not set"; exit 1; }
           npm install -g --silent @anthropic-ai/claude-code
           { cat .github/review/prompt.md; echo; echo BEGIN; cat "$RUNNER_TEMP/change.txt"; echo; echo END; } |
-            claude -p --max-turns 40 --allowedTools "Read(./**)" "Grep" "Glob" --disallowedTools Bash Edit Write NotebookEdit WebFetch WebSearch Task "Read(//proc/**)" "Read(//home/**/.claude/**)" > "$RUNNER_TEMP/answer.md"
+            claude -p --max-turns 40 --tools "Read,Grep,Glob" --allowedTools "Read(./**)" "Grep" "Glob" --disallowedTools "Read(//proc/**)" "Read(~/.claude/**)" > "$RUNNER_TEMP/answer.md"
           # Nothing that looks like a key leaves here.
           python3 -I - "$RUNNER_TEMP/answer.md" <<'P'
           import os, re, sys
