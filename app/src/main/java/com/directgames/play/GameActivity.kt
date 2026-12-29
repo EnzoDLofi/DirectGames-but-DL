@@ -688,7 +688,7 @@ class GameActivity : PlayScreen() {
     private fun touchButtons() = OnScreen.wanted(Handling.now.touchButtons, InputDevice.getDeviceIds().any { Pads.isPad(InputDevice.getDevice(it)) }) { hasMouse() && hasKeys() }
 
     private fun showButtons() {
-        val want = !loading && !paused && problem == null && tuner == null && (arranging || !menu && OnScreen.fits(desktop, drawing)) && touchButtons()
+        val want = !second.far && !loading && !paused && problem == null && tuner == null && (arranging || !menu && OnScreen.fits(desktop, drawing)) && touchButtons()
         if (want != (buttons.visibility == View.VISIBLE)) {
             if (!want) buttons.release()
             buttons.visibility = if (want) View.VISIBLE else View.GONE

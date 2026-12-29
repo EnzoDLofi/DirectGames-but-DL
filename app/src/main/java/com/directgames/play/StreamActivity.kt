@@ -366,7 +366,7 @@ class StreamActivity : PlayScreen(), Stream.Told {
     fun guide() { close(); stream?.guide() }
 
     private fun showButtons() {
-        val want = inGame && when (Handling.now.touchButtons) { "on" -> true; "off" -> false; else -> InputDevice.getDeviceIds().none { Pads.isPad(InputDevice.getDevice(it)) } }
+        val want = !second.far && inGame && when (Handling.now.touchButtons) { "on" -> true; "off" -> false; else -> InputDevice.getDeviceIds().none { Pads.isPad(InputDevice.getDevice(it)) } }
         if (want == (buttons.visibility == View.VISIBLE)) return
         if (!want) { buttons.release(); pads?.screen(null) }
         buttons.visibility = if (want) View.VISIBLE else View.GONE

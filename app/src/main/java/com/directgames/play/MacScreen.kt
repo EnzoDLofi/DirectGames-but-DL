@@ -514,7 +514,7 @@ class MacScreen : PlayScreen() {
     }
 
     private fun showButtons() {
-        val want = editor != null || inGame && when (Handling.now.touchButtons) { "on" -> true; "off" -> false; else -> InputDevice.getDeviceIds().none { Pads.isPad(InputDevice.getDevice(it)) } && !(hasMouse() && hasKeys()) }
+        val want = !second.far && (editor != null || inGame && when (Handling.now.touchButtons) { "on" -> true; "off" -> false; else -> InputDevice.getDeviceIds().none { Pads.isPad(InputDevice.getDevice(it)) } && !(hasMouse() && hasKeys()) })
         if (want == (buttons.visibility == View.VISIBLE)) return
         if (!want) { buttons.release(); pads?.screen(null) }
         buttons.visibility = if (want) View.VISIBLE else View.GONE

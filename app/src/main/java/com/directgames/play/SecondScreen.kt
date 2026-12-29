@@ -209,6 +209,9 @@ class SecondScreen(private val a: ComponentActivity, private val home: FrameLayo
         set(other?.window, light || swapped)
     }
 
+    /** The game is where nobody can touch it, on a television: buttons on the screen are no use there. */
+    val far get() = swapped && kind == Kind.OTHER
+
     /** Where the game's picture is. */
     val display: Display? get() = other?.takeIf { swapped }?.display ?: a.display
     val gameWindow: Window get() = other?.takeIf { swapped }?.window ?: a.window
