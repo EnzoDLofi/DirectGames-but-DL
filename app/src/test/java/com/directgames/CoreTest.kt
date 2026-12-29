@@ -1277,6 +1277,19 @@ class CoreTest {
         assertEquals(mapOf(act.PAD + 1 to listOf(0x39)), map.of("KEY_A=KEY_B;GAMEPAD_BUTTON_Z9=KEY_A;GAMEPAD_BUTTON_X;GAMEPAD_BUTTON_Y=;;GAMEPAD_BUTTON_B=KEY_NEW+KEY_SPACE+KEY_SPACE").acts)
     }
 
+    // ---- the other screen
+
+    @Test fun `a second screen is taken by itself, a television only when the user says so`() {
+        val s = com.directgames.play.SecondScreen.Companion
+        val own = com.directgames.play.SecondScreen.Kind.BUILT_IN; val touch = com.directgames.play.SecondScreen.Kind.TOUCH; val tv = com.directgames.play.SecondScreen.Kind.OTHER
+        assertEquals(listOf(null, 0, 0, null), listOf(emptyList(), listOf(own), listOf(touch), listOf(tv)).map { s.pick(s.AUTO, it) })
+        assertEquals(2, s.pick(s.AUTO, listOf(tv, touch, own))); assertEquals(1, s.pick(s.AUTO, listOf(tv, touch)))
+        assertEquals(0, s.pick(s.ON, listOf(tv))); assertEquals(1, s.pick(s.ON, listOf(tv, touch))); assertEquals(null, s.pick(s.ON, emptyList()))
+        assertEquals(null, s.pick(s.OFF, listOf(own, touch, tv)))
+        // Android says what is built in; where it does not, the names of the two devices do.
+        assertEquals(listOf(own, own, own, touch, tv, tv), listOf(s.kind(1, "x", false), s.kind(null, "Retroid Pocket Duo Lite Plus", false), s.kind(null, "AYN Thor", true), s.kind(2, "Retroid Pocket 6", true), s.kind(2, "AYN Thor", false), s.kind(null, "x", false)))
+    }
+
     // ---- languages
 
     private fun words(name: String) = org.json.JSONObject(File("src/main/text/words/$name.json").readText()).let { o -> o.keys().asSequence().associateWith { o.getString(it) } }
