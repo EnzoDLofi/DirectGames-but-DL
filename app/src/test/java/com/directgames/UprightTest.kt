@@ -151,8 +151,9 @@ class UprightTest {
     @Test fun `a picture can be pressed into 4 to 3 and 16 to 9, and that is kept with the game`() {
         val g = com.directgames.core.GameEntry; assertEquals(listOf(null, null, null, 4f / 3, 16f / 9), g.SHAPES.indices.map { g.ratio(it) })
         assertEquals("4:3" to "16:9", g.SHAPES[3] to g.SHAPES[4])
-        val lib = com.directgames.core.Library; val was = lib.load()
-        try { lib.save(listOf(com.directgames.core.GameEntry("s", "S", "/s.exe", shape = 4, turn = "up", layoutUp = "keys"))); lib.load().single().let { assertEquals(listOf(4, "up", "keys"), listOf(it.shape, it.turn, it.layoutUp)) } } finally { lib.save(was) }
+        val lib = com.directgames.core.Library
+        val kept = com.directgames.core.GameEntry("shape-test", "S", "/s.exe", shape = 4, turn = "up", layoutUp = "keys"); lib.put(kept)
+        try { lib.load().single { it.id == "shape-test" }.let { assertEquals(listOf(4, "up", "keys"), listOf(it.shape, it.turn, it.layoutUp)) } } finally { lib.remove(kept, false) }
     }
 
     @Test fun `the recommended size follows the screen and how it is held`() {
