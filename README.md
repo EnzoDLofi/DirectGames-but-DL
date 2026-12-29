@@ -140,6 +140,7 @@ Tap a line to open it.
 - One library with cover art and previews, for store games and your own
 - Five layouts for it: Shelf, Rows, Wall, List and Showcase. Upright and sideways each keep their own, and L2 and R2 jump from letter to letter
 - A page for every game with description, screenshots, size and free space; Install, Stream or Play from there
+- Before anything is installed or copied: how much is downloaded, how much it takes on the disk and what is left; for a recomp also about how big a ZIP becomes
 - The whole Xbox library, with what is only streamed and what you bought on a console, sorted by Owned, Game Pass, Installed and Cloud
 - Games you have streamed, or pinned on their page, stand with the installed ones
 - Games see the same computer at every start, on any network, so that copy protections do not count your phone as a new one
