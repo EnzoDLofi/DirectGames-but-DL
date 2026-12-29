@@ -130,6 +130,24 @@ class Vk {
     static VKAPI_ATTR VkResult VKAPI_CALL formats(VkPhysicalDevice, VkSurfaceKHR, uint32_t* n, VkSurfaceFormatKHR* out) { return hand<VkSurfaceFormatKHR>({{VK_FORMAT_R8G8B8A8_UNORM, VK_COLOR_SPACE_SRGB_NONLINEAR_KHR}}, n, out); }
     static VKAPI_ATTR VkResult VKAPI_CALL modes(VkPhysicalDevice, VkSurfaceKHR, uint32_t* n, VkPresentModeKHR* out) { return hand<VkPresentModeKHR>({VK_PRESENT_MODE_FIFO_KHR, VK_PRESENT_MODE_MAILBOX_KHR}, n, out); }
 
+    // Never called by an engine that puts its own in their place, but it takes a missing one for an old driver.
+    static VKAPI_ATTR VkResult VKAPI_CALL nothing() { return VK_ERROR_OUT_OF_DATE_KHR; }
+    static inline PFN_vkGetDeviceProcAddr realDevice = nullptr;
+    static VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL deviceDoor(VkDevice d, const char* name) {
+        if (auto f = realDevice(d, name)) return f;
+        for (auto n : {"vkCreateSwapchainKHR", "vkDestroySwapchainKHR", "vkGetSwapchainImagesKHR", "vkAcquireNextImageKHR", "vkQueuePresentKHR"}) if (!strcmp(n, name)) return reinterpret_cast<PFN_vkVoidFunction>(&nothing);
+        return nullptr;
+    }
+    // What we have promised in the lists must not reach the driver.
+    static VKAPI_ATTR VkResult VKAPI_CALL makeInstance(const VkInstanceCreateInfo* i, const VkAllocationCallbacks* a, VkInstance* out) {
+        VkInstanceCreateInfo info = *i; std::vector<const char*> e; for (uint32_t k = 0; k < i->enabledExtensionCount; k++) if (!strstr(i->ppEnabledExtensionNames[k], "surface")) e.push_back(i->ppEnabledExtensionNames[k]);
+        info.ppEnabledExtensionNames = e.data(); info.enabledExtensionCount = uint32_t(e.size()); return reinterpret_cast<PFN_vkCreateInstance>(real(VK_NULL_HANDLE, "vkCreateInstance"))(&info, a, out);
+    }
+    static inline PFN_vkCreateDevice realMake = nullptr;
+    static VKAPI_ATTR VkResult VKAPI_CALL makeDevice(VkPhysicalDevice g, const VkDeviceCreateInfo* i, const VkAllocationCallbacks* a, VkDevice* out) {
+        VkDeviceCreateInfo info = *i; std::vector<const char*> e; for (uint32_t k = 0; k < i->enabledExtensionCount; k++) if (!strstr(i->ppEnabledExtensionNames[k], "swapchain")) e.push_back(i->ppEnabledExtensionNames[k]);
+        info.ppEnabledExtensionNames = e.data(); info.enabledExtensionCount = uint32_t(e.size()); return realMake(g, &info, a, out);
+    }
     static VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL door(VkInstance i, const char* name) {
         auto as = [](auto f) { return reinterpret_cast<PFN_vkVoidFunction>(f); };
         if (i && !strcmp(name, "vkEnumerateDeviceExtensionProperties")) {
@@ -138,6 +156,10 @@ class Vk {
         }
         if (!strcmp(name, "vkGetInstanceProcAddr")) return as(&door);
         if (chosen) {
+            if (i && !strcmp(name, "vkGetDeviceProcAddr")) { realDevice = reinterpret_cast<PFN_vkGetDeviceProcAddr>(real(i, name)); return as(&deviceDoor); }
+            for (auto n : {"vkCreateSwapchainKHR", "vkDestroySwapchainKHR", "vkGetSwapchainImagesKHR", "vkAcquireNextImageKHR", "vkQueuePresentKHR"}) if (!strcmp(n, name)) return as(&nothing);
+            if (!strcmp(name, "vkCreateInstance")) return as(&makeInstance);
+            if (i && !strcmp(name, "vkCreateDevice")) { realMake = reinterpret_cast<PFN_vkCreateDevice>(real(i, name)); return as(&makeDevice); }
             if (!strcmp(name, "vkEnumerateInstanceExtensionProperties")) return as(&instanceList);
             if (!strcmp(name, "vkCreateAndroidSurfaceKHR")) return as(&makeSurface);
             if (!strcmp(name, "vkDestroySurfaceKHR")) return as(&dropSurface);
@@ -151,9 +173,12 @@ class Vk {
 
     /** The driver the user has chosen, or ours; null = the phone's own. */
     static inline PFN_vkGetInstanceProcAddr chosen = nullptr;
+    static inline VkInstance helper = VK_NULL_HANDLE;
     static void* find(void* library, const char* name) {
         if (chosen && !strcmp(name, "vkGetInstanceProcAddr")) return reinterpret_cast<void*>(&door);
-        if (chosen && !strncmp(name, "vk", 2)) if (auto f = door(VK_NULL_HANDLE, name)) return reinterpret_cast<void*>(f);
+        // PPSSPP looks up everything this way before it has an instance; the driver tells most of it only for one.
+        if (chosen && !strncmp(name, "vk", 2) && !helper) { VkApplicationInfo a{VK_STRUCTURE_TYPE_APPLICATION_INFO}; a.apiVersion = VK_API_VERSION_1_1; VkInstanceCreateInfo i{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO}; i.pApplicationInfo = &a; makeInstance(&i, nullptr, &helper); }
+        if (chosen && !strncmp(name, "vk", 2)) if (auto f = door(strcmp(name, "vkCreateInstance") && strcmp(name, "vkEnumerateInstanceExtensionProperties") ? helper : VK_NULL_HANDLE, name)) return reinterpret_cast<void*>(f);
         return dlsym(library, name);
     }
 

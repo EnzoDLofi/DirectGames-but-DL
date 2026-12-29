@@ -195,7 +195,7 @@ class RetroScreen : ComponentActivity() {
             val driver = RetroGames.driver(g.system, core)?.let { Components.driverFile(it.dir)?.path }.orEmpty()
             alive = true
             ui.post { surface?.let { s -> thread { waitRunning(); route(true) } } ?: thread { waitRunning(); route(true) } }
-            why = Retro.run(RetroEngines.file(core).path, file.path, RetroGames.system.path, RetroGames.saves(g.console).path, g.plain, set.entries.joinToString("\n") { "${it.key}\t${it.value}" }, driver, core.draws, Retro.language(Words.language), RetroGames.value(g.console, "latency")?.toIntOrNull() ?: 64, device(0))
+            why = Retro.run(RetroEngines.file(core).path, file.path, RetroGames.system.path, RetroGames.saves(g.console).path, g.plain, set.entries.joinToString("\n") { "${it.key}\t${it.value}" }, driver, if (driver.isEmpty()) core.draws else 2, Retro.language(Words.language), RetroGames.value(g.console, "latency")?.toIntOrNull() ?: 64, device(0))
         } catch (t: Throwable) {
             android.util.Log.e("DirectGames", "retro", t)
             why = (t as? IOException)?.message ?: "The game did not start"

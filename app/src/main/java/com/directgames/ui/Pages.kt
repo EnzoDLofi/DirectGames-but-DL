@@ -77,7 +77,7 @@ private fun ComponentLines(activity: MainActivity, files: (() -> Unit) -> Unit) 
 
 /** Adding a part: first its kind, then where it comes from, then which one. */
 @Composable
-private fun AddComponent(
+internal fun AddComponent(
     activity: MainActivity, start: PartType?, onClose: () -> Unit,
     /** What to do with it. A Wine of the other kind is for the games that ask for it, not for all at once. */
     onAdded: (Part) -> Unit = { if (it.type != PartType.WINE || it.kind == Kind.ARM) Settings.setPart(it.type, it.name) },
@@ -327,7 +327,7 @@ private fun TranslatorSheet(what: Translation, onClose: () -> Unit, onAdd: ((Par
 
 /** The installed parts of one kind, as a drop-down list. */
 @Composable
-private fun PartPick(title: String, type: PartType, now: String?, onAdd: (() -> Unit)? = null, set: (String?) -> Unit) = Pick(
+internal fun PartPick(title: String, type: PartType, now: String?, onAdd: (() -> Unit)? = null, set: (String?) -> Unit) = Pick(
     title,
     listOf(recommended()) + (if (type == PartType.DRIVER) listOf(Option<String?>(Components.PHONE_DRIVER, Components.PHONE_DRIVER)) else emptyList()) +
         Components.list(type).map { Option<String?>(it.name, it.name, if (it.ours) "Built in" else "Added") } + if (type == PartType.VKD3D) listOf(Option<String?>(Components.NONE, Components.NONE)) else emptyList(),

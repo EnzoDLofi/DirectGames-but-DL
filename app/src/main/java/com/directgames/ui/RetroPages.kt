@@ -12,6 +12,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.testTag
+import com.directgames.core.PartType
 import com.directgames.core.Slot
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -334,7 +335,9 @@ private fun EngineTab(c: Console, core: Core, changed: () -> Unit) {
     var wrong by remember { mutableStateOf<String?>(null) }
     if (c.cores.size > 1) Pick("Engine", c.cores.map { id -> Consoles.cores.getValue(id) }.mapIndexed { i, k -> Option(k.title, k.id, if (i == 0) Words.of("Recommended") else null) }, core.id) { RetroGames.core(c.id, if (it == c.core) null else it); changed() }
     else Line("Engine", core.title) {}
-    if (core.ours && com.directgames.core.Phone.current.wantsTurnip) Pick("Graphics driver", listOf(Option("Automatic", ""), Option(com.directgames.core.Components.PHONE_DRIVER, com.directgames.core.Components.PHONE_DRIVER)) + remember { com.directgames.core.Components.list(com.directgames.core.PartType.DRIVER) }.map { Option(it.name, it.name) }, RetroGames.value(c.id, "driver").orEmpty()) { RetroGames.value(c.id, "driver", it.ifEmpty { null }); changed() }
+    var adding by remember { mutableStateOf(false) }
+    if (core.vulkan) PartPick("Graphics driver", PartType.DRIVER, RetroGames.value(c.id, "driver"), { adding = true }) { RetroGames.value(c.id, "driver", it); changed() }
+    if (adding) AddComponent(generateSequence(LocalContext.current) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<MainActivity>().first(), PartType.DRIVER, { adding = false; changed() }) { RetroGames.value(c.id, "driver", it.name); changed() }
     val here = RetroEngines.file(core).isFile
     Line("Licence", core.licence) {}
     if (here) Line("On this device", "${size(RetroEngines.size(core))} · ${day(RetroEngines.date(core))}") {}
