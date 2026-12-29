@@ -184,7 +184,7 @@ class RetroScreen : ComponentActivity() {
             val file = RetroEngines.prepare(g)
             if (leaving) { ui.post { finish() }; return }
             val e = entry ?: return
-            val run = Logs.begin(this, e, "${g.system.title}\nEngine: ${core.title} (${core.id})\nFile: ${g.file}\nSettings: ${chosen()}\n")
+            val run = Logs.begin(this, e, "${g.system.title}\nEngine: ${core.title} (${core.id})\nFile: ${g.file}\nSettings: ${chosen()}\n" + about(g, file))
             log = run
             Paths.run.mkdirs(); running.writeText(g.name)
             began = System.currentTimeMillis(); RetroGames.played(g.id)
@@ -234,7 +234,22 @@ class RetroScreen : ComponentActivity() {
         }
     }
 
-    fun shareLogs() { val d = log?.dir?.parentFile ?: return; thread { runCatching { Logs.pack(this, d) }.onSuccess { f -> ui.post { Logs.share(this, f) } } } }
+    fun shareLogs() {
+        val l = log ?: return; val d = l.dir ?: return
+        thread {
+            if (alive) Logs.soFar(l)
+            runCatching { Logs.pack(this, d.parentFile!!) }.onSuccess { f -> ui.post { Logs.share(this, f) } }.onFailure { android.util.Log.w("DirectGames", "share", it); ui.post { tell("That did not work") } }
+            if (alive) Retro.log(File(d, "engine.log").path)
+        }
+    }
+
+    /** What a black screen most often comes from: a file that is not whole, a console file that is missing or another one, an old engine. */
+    private fun about(g: RetroGame, file: File): String = runCatching {
+        val e = RetroEngines.file(core)
+        "What the engine gets: ${file.name}, ${file.length()} bytes" + (if (g.discs.size > 1) ", ${g.discs.size} discs: " + g.discs.joinToString { File(it).let { d -> "${d.name} ${d.length()}" } } else "") + "\n" +
+            "Engine file: ${e.length()} bytes, ${java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(RetroEngines.date(core)))}\n" +
+            "BIOS: " + (if (g.system.bios.isEmpty()) "this console needs none" else g.system.bios.joinToString { b -> RetroGames.at(b)?.let { "${it.name} (${it.length()} bytes)" } ?: (b.name.substringAfterLast('/') + if (b.needed) " MISSING" else " not there, not needed") }) + "\n"
+    }.getOrElse { "" }
 
     // ---- what is done with the picture (as in play/MacScreen.kt)
 

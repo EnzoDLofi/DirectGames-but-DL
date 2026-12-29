@@ -41,7 +41,8 @@ object Logs {
         else -> File(p)
     }.let { File(it, "DirectGames/logs") }
 
-    private fun folder(game: GameEntry) = File(root, game.name.replace(Regex("[^\\p{L}\\p{N} ._-]"), "").trim(' ', '.').ifEmpty { game.id })
+    private fun folder(game: GameEntry) = folder(game.name, game.id)
+    private fun folder(name: String, id: String) = File(root, name.replace(Regex("[^\\p{L}\\p{N} ._-]"), "").trim(' ', '.').ifEmpty { id })
 
     fun begin(context: Context, game: GameEntry, info: String): Run {
         val began = System.currentTimeMillis()
@@ -133,6 +134,12 @@ object Logs {
 
     /** Games there are logs of, the last played first. */
     fun games(): List<File> = root.listFiles().orEmpty().filter { d -> d.isDirectory && d.listFiles().orEmpty().any { it.name == NOW || stamped.matches(it.name) } }.sortedByDescending { File(it, "$NOW/$INFO").lastModified() }
+
+    /** Where the logs of a game are, if there are any. */
+    fun of(name: String, id: String): File? = folder(name, id).takeIf { File(it, "$NOW/$INFO").isFile }
+
+    /** What Android has written so far, for a game that is still running. */
+    fun soFar(run: Run) { run.dir?.let { android(run.began, File(it, "android.log")) } }
 
     /** All logs of one game in one .zip. Off the main thread. */
     fun pack(context: Context, game: File): File {
