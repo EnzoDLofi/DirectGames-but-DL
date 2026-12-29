@@ -503,6 +503,15 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         rule.onNodeWithText("Check files").assertExists()
     }
 
+    @Test fun `a game that has run has its logs in its own menu`() {
+        rule.onNodeWithText("Options").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Share log").assertDoesNotExist()
+        for (g in Library.load()) File(com.directgames.core.Logs.root, "${g.name}/current/info.txt").apply { parentFile!!.mkdirs(); writeText("== App\n") }
+        rule.onAllNodesWithText("Store").onFirst().performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Game").performClick(); rule.waitForIdle(); shot("options-log")
+        rule.onNodeWithText("Share log").performScrollTo().assertIsDisplayed()
+    }
+
     @Test fun `saves, settings and downloads`() {
         val o = Shelf.owned[StoreId.GOG]!!
         Downloads.items += Downloads.Item(o[0], File("/x/a"), null, emptyList(), false).apply { state = Downloads.State.PAUSED }

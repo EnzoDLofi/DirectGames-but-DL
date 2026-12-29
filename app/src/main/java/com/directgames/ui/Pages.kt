@@ -525,6 +525,7 @@ fun GameOptions(activity: MainActivity, start: GameEntry, onClose: () -> Unit, f
                     }
                     Line("Run installer") { open = "installer" }
                     Line("Use recommended") { save { it.copy(size = null, limit = null, hz = 0, vsync = 0, shape = 0, graph = false, look = Look(), plainLimit = null, lookDriver = null, parts = emptyMap(), sync = null, windowsParts = null, presets = emptyMap(), boxed = null, directX = emptyMap(), mali = emptyMap(), layout = null, controls = emptyMap()) } }
+                    ShareLog(Logs.of(game.name, game.id))
                     Line(if (Downloads.ours(game) != null) "Uninstall" else "Remove", warn = true) { open = "remove" }
                 }
                 "Controls" -> {
@@ -566,6 +567,14 @@ fun GameOptions(activity: MainActivity, start: GameEntry, onClose: () -> Unit, f
     }
 }
 
+/** Sends the logs of one game; nothing before its first start. */
+@Composable
+internal fun ShareLog(logs: File?) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    if (logs != null) Line("Share log") { scope.launch { withContext(Dispatchers.IO) { runCatching { Logs.pack(context, logs) } }.onSuccess { Logs.share(context, it) }.onFailure { Toast.makeText(context, "That did not work", Toast.LENGTH_LONG).show() } } }
+}
+
 /** A Mac game has no Windows, so what belongs to that is left out. */
 @Composable
 private fun MacOptions(activity: MainActivity, game: GameEntry, rates: List<Float>, adding: Boolean, onClose: () -> Unit, open: (String) -> Unit, part: (PartType, String?) -> Unit, driver: () -> Unit, keep: ((GameEntry) -> GameEntry) -> Unit) {
@@ -579,6 +588,7 @@ private fun MacOptions(activity: MainActivity, game: GameEntry, rates: List<Floa
                 Line("Name", game.name) { open("name") }
                 Line("Start options", game.arguments.ifEmpty { "None" }) { open("arguments") }
                 Line("Use recommended") { keep { it.copy(size = null, limit = null, hz = 0, shape = 0, look = Look(), plainLimit = null, lookDriver = null, parts = emptyMap(), cores = null) } }
+                ShareLog(Logs.of(game.name, game.id))
                 Line(if (Downloads.ours(game) != null) "Uninstall" else "Remove", warn = true) { open("remove") }
             }
             "Controls" -> {
