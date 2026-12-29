@@ -161,10 +161,11 @@ class RetroScreen : ComponentActivity() {
             addView(buttons, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(hud.holder, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(cover, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) fit() }
+            addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) { turned(r - l, b - t); fit() } }
         })
         runCatching { startForegroundService(Intent(this, RetroService::class.java).putExtra("name", g.name)) }
         pads = Pads(this, pad).apply { connect() }
+        wide = resources.configuration.let { it.screenWidthDp > it.screenHeightDp }
         thread(name = "retro") { play() }
     }
 
@@ -182,13 +183,13 @@ class RetroScreen : ComponentActivity() {
             val file = RetroEngines.prepare(g)
             if (leaving) { ui.post { finish() }; return }
             val e = entry ?: return
-            val run = Logs.begin(this, e, "${g.system.title}\nEngine: ${core.title} (${core.id})\nFile: ${g.file}\nSettings: ${RetroGames.settings(g, core)}\n")
+            val run = Logs.begin(this, e, "${g.system.title}\nEngine: ${core.title} (${core.id})\nFile: ${g.file}\nSettings: ${chosen()}\n")
             log = run
             Paths.run.mkdirs(); running.writeText(g.name)
             began = System.currentTimeMillis(); RetroGames.played(g.id)
             Retro.load()
             run.dir?.let { d -> Retro.log(File(d, "engine.log").path); Screen.log(File(d, "screen.log").path) }
-            val set = RetroGames.settings(g, core)
+            val set = chosen()
             // A look of the driver's own is only of use to an engine that draws with Vulkan.
             val driver = Components.chosen(PartType.DRIVER, RetroGames.value(g.console, "driver"))?.takeIf { RetroGames.value(g.console, "driver") != null }?.let { Components.driverFile(it.dir)?.path }.orEmpty()
             alive = true
@@ -329,7 +330,15 @@ class RetroScreen : ComponentActivity() {
     }
     /** Whether the engine says that a change needs a new start. */
     fun later(s: Setting) = Regex("restart", RegexOption.IGNORE_CASE).containsMatchIn(s.name)
-    fun now(key: String, standard: String) = RetroGames.settings(game, core)[key] ?: standard
+    fun now(key: String, standard: String) = chosen()[key] ?: standard
+
+    private var wide = true
+    /** The two screens of a DS beside each other on a wide display, unless the user has said how. */
+    private fun chosen(): Map<String, String> {
+        val all = RetroGames.settings(game, core); if (core.id != "melondsds") return all
+        return listOf("top-bottom", "left-right").let { if (wide) it.reversed() else it }.mapIndexed { i, v -> "melonds_screen_layout${i + 1}" to v }.toMap() + all
+    }
+    private fun turned(w: Int, h: Int) { val now = w > h; if (now == wide) return; wide = now; if (alive && core.id == "melondsds") for (n in 1..2) "melonds_screen_layout$n".let { k -> chosen()[k]?.let { Retro.set(k, it) } } }
 
     private fun read() { if (alive) thread { runCatching { val t = Retro.about(); RetroGames.about(core, t); val o = JSONObject(t); ui.post { about = o } } } }
 
