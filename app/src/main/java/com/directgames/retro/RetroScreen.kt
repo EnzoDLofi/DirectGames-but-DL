@@ -331,7 +331,7 @@ class RetroScreen : PlayScreen() {
     private var shownPage by mutableIntStateOf(-1)
     /** Its own screen comes first here; what else is chosen stays with the console. */
     override var page: Int
-        get() = if (!twin) super.page else shownPage.takeIf { it >= 0 } ?: (RetroGames.value(game.console, "page")?.toIntOrNull() ?: SecondPage.GAME).also { shownPage = it }
+        get() = if (!twin) super.page else (shownPage.takeIf { it >= 0 } ?: (RetroGames.value(game.console, "page")?.toIntOrNull() ?: SecondPage.GAME).also { shownPage = it }).takeIf { it in pages } ?: SecondPage.NUMBERS
         set(v) { if (!twin) super.page = v else { shownPage = v; RetroGames.value(game.console, "page", "$v") } }
 
     /** An attachment stands above the device and a television is no touch screen: there the upper screen goes, unless the user swaps them. */
@@ -499,6 +499,7 @@ class RetroScreen : PlayScreen() {
 
     override val gameView: View get() = view
     override fun closeMenu() = close()
+    override fun pad(s: com.directgames.play.PadState?) { if (inGame || s == null) pads?.screen(s) }
     override val busy get() = loading || leaving || problem != null || editor != null
     override val art get() = game.cover.takeIf { it.isFile }
     override fun reading() = (if (working) Screen.stats().takeIf { it.frames > 0 } else null)?.takeIf { it.made }?.let { it.shown to it.slowMs } ?: (stats[1] to stats[2])

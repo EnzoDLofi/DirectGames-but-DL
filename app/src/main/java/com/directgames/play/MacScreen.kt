@@ -370,6 +370,11 @@ class MacScreen : PlayScreen() {
 
     override val gameView: View get() = view
     override fun closeMenu() = close()
+    override val deck get() = Deck.of(game?.deck)
+    override fun deck(all: List<Big>) = keep { it.copy(deck = Deck.text(all)) }
+    override fun pad(s: PadState?) { if (inGame || s == null) pads?.screen(s) }
+    override fun typeHere() = keyboard()
+    override fun point(flags: Int, x: Float, y: Float, wheel: Int) { if (alive) { arrow.used = true; input.pointer(flags, x, y, wheel) } }
     override val busy get() = loading || leaving || asked != null || editor != null
     override val art get() = game?.let { it.art.takeIf { f -> f.isFile } ?: it.picture() }
     private var fps = 0f

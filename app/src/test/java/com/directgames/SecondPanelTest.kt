@@ -64,7 +64,7 @@ class SecondPanelTest {
                             Quick("Volume", "70 %", false, {}) {}
                         }
                     }
-                    PanelBar(page, { page = it }, { done += "swap" }, twin) { done += "off" }
+                    PanelBar(page, { page = it }, { done += "swap" }, listOfNotNull(SecondPage.GAME.takeIf { twin }, SecondPage.NUMBERS, SecondPage.MENU)) { done += "off" }
                 }
                 if (sheet) Sheet("Processor cores", { sheet = false }) { Line("One") { done += "one" } }
                 Sheets(floor)
@@ -120,5 +120,56 @@ class SecondPanelTest {
         assertEquals("one", done.last())
         rule.runOnIdle { floor.pieces.last().close() }; rule.waitForIdle()
         assertTrue(!sheet && floor.pieces.isEmpty())
+    }
+
+    private var deck by mutableStateOf(com.directgames.play.Deck.START)
+    private val held = ArrayList<Set<Int>>()
+    private fun page(content: @Composable () -> Unit) {
+        val input = object : InputModeManager { override val inputMode get() = InputMode.Touch; override fun requestInputMode(inputMode: InputMode) = true }
+        rule.setContent { AppTheme { CompositionLocalProvider(LocalInputModeManager provides input, LocalFloor provides floor) {
+            Column(Modifier.fillMaxSize().background(Night).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.weight(1f)) { content() }
+                PanelBar(SecondPage.KEYS, {}, {}, listOf(SecondPage.NUMBERS, SecondPage.MENU, SecondPage.KEYS, SecondPage.BOARD, SecondPage.PAD, SecondPage.STORE), com.directgames.stores.StoreId.STEAM) {}
+            }
+            Sheets(floor)
+        } } }
+        rule.waitForIdle()
+    }
+
+    @Config(qualifiers = "w472dp-h411dp-land-420dpi") @Test fun `big buttons are held, changed, moved and kept`() {
+        val play = com.directgames.play.Deck; val act = com.directgames.play.Act
+        page { DeckPage(deck, { held += it }) { deck = it } }; shot("second-keys")
+        rule.onNodeWithText("M").performTouchInput { down(center) }; rule.waitForIdle()
+        assertEquals(setOf(0x32), held.last())
+        rule.onNodeWithText("M").performTouchInput { up() }; rule.waitForIdle()
+        assertEquals(emptySet<Int>(), held.last())
+        rule.onNodeWithContentDescription("Edit").performClick()
+        rule.onNodeWithText("＋").performClick(); shot("second-keys-edit")
+        assertEquals(play.START.size + 1, deck.size)
+        rule.onNodeWithText("‹").performClick()
+        assertEquals(play.START.last(), deck.last())
+        rule.onNodeWithText("Delete").performClick()
+        assertEquals(play.START, deck)
+        // Kept as text with the game, names as in layout files; what is broken is as if there was nothing.
+        val own = listOf(com.directgames.play.Big(listOf(0x2a, 0x32), "Map; big", 34), com.directgames.play.Big(listOf(act.LEFT)), com.directgames.play.Big(listOf(act.PAD + 3), "Y"))
+        assertEquals(own, play.of(play.text(own))); assertEquals(play.START, play.of("[{")); assertEquals(play.START, play.of(null)); assertEquals(emptyList<Any>(), play.of("[]"))
+        assertEquals("Shift + M", own[0].keys); assertEquals("Left button", own[1].name)
+        assertEquals(listOf(3, 5, 1, 2), listOf(across(9, 470f, 330f), across(9, 900f, 330f), across(1, 470f, 330f), across(4, 470f, 330f)))
+    }
+
+    @Config(qualifiers = "w472dp-h411dp-land-420dpi") @Test fun `the keyboard types, and shift stays for one key`() {
+        val sent = ArrayList<Int>()
+        page { BoardPage(com.directgames.play.Touch({ f, _, _, _ -> sent += f }, { _, _ -> }, { 1f })) { held += it } }; shot("second-board")
+        fun tap(t: String) { rule.onNodeWithText(t).performTouchInput { down(center); up() }; rule.waitForIdle() }
+        tap("Q"); assertTrue(setOf(0x10) in held); assertEquals(emptySet<Int>(), held.last())
+        held.clear(); tap("⇧"); assertEquals(setOf(0x2a), held.last()); tap("A"); assertTrue(setOf(0x2a, 0x1e) in held); assertEquals(emptySet<Int>(), held.last())
+        rule.onNodeWithText("123").performClick(); rule.waitForIdle(); shot("second-board-123"); held.clear(); tap("7"); assertTrue(setOf(0x08) in held)
+        rule.onNodeWithContentDescription("Touchpad").performTouchInput { swipe(center, center + androidx.compose.ui.geometry.Offset(120f, 0f)) }; rule.waitForIdle()
+        assertTrue(com.directgames.play.Screen.MOVE in sent)
+    }
+
+    @Config(qualifiers = "w472dp-h411dp-land-420dpi") @Test fun `a controller for who has none`() {
+        val got = ArrayList<com.directgames.play.PadState?>(); page { PadPage({ got += it }) {} }; shot("second-pad")
+        assertTrue(rule.onRoot().getUnclippedBoundsInRoot().bottom > 0.dp)
     }
 }

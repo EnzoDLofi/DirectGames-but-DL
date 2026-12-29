@@ -131,6 +131,17 @@ class PadState {
     /** Which way a stick pushes the pointer. */
     var pushX = 0f
     var pushY = 0f
+
+    /** Adds a controller's buttons among [acts]. */
+    fun press(acts: Collection<Int>) {
+        for (a in acts) when {
+            !Act.isPad(a) -> {}
+            a >= Act.CROSS -> cross = cross or (1 shl (a and 3))
+            a >= Act.STICK_L -> { val at = (if (a >= Act.STICK_R) 2 else 0) + if (a and 1 == 0) 1 else 0; axes[at] = if (a and 3 == 0 || a and 3 == 3) -1f else 1f }
+            a >= Act.TRIGGER -> axes[4 + (a and 1)] = 1f
+            else -> buttons = buttons or (1 shl (a and 0xf))
+        }
+    }
 }
 
 /**
@@ -228,13 +239,7 @@ class Fingers(controls: List<Control>, private val changed: (PadState) -> Unit, 
             }
         }
         state.buttons = 0; state.cross = 0
-        for (a in acts) when {
-            !Act.isPad(a) -> {}
-            a >= Act.CROSS -> state.cross = state.cross or (1 shl (a and 3))
-            a >= Act.STICK_L -> { val at = (if (a >= Act.STICK_R) 2 else 0) + if (a and 1 == 0) 1 else 0; state.axes[at] = if (a and 3 == 0 || a and 3 == 3) -1f else 1f }
-            a >= Act.TRIGGER -> state.axes[4 + (a and 1)] = 1f
-            else -> state.buttons = state.buttons or (1 shl (a and 0xf))
-        }
+        state.press(acts)
         for (a in acts) if (a in Act.MOVE..Act.MOVE + 3) when (a and 3) { 0 -> state.pushY = -1f; 1 -> state.pushX = 1f; 2 -> state.pushY = 1f; else -> state.pushX = -1f }
         state.keys = acts.filter { !Act.isPad(it) && it !in Act.MOVE..Act.MOVE + 3 }.toSet()
         changed(state)
