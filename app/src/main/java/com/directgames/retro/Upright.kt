@@ -26,6 +26,7 @@ class Kit(
     val left: List<Pair<Int, String>> = emptyList(), val right: List<Pair<Int, String>> = emptyList(),
     /** The stick lies where the thumb rests, the cross below it. */ val stickFirst: Boolean = false, val stick: Boolean = false, val second: Boolean = false,
     /** A second cross, up, right, down, left. */ val cross: List<Int> = emptyList(), val select: Boolean = true,
+    /** The numbers are those of a real controller's buttons (play/Controls.kt), not libretro's. */ val plain: Boolean = false,
 ) {
     private val low get() = stick || second || cross.isNotEmpty()
 
@@ -37,9 +38,9 @@ class Kit(
     /** On a screen of [w] x [h] dp whose picture ends at [top]. */
     fun controls(console: String, w: Float, h: Float, size: Float, top: Float): List<Control> {
         val s = min(scale(w, size), ((h - top) / needs).coerceAtLeast(0.4f))
-        val map = RetroPad.map(console)
+        val map = if (plain) IntArray(0).toList() else RetroPad.map(console).toList()
         // What the user has put on another button is pressed there.
-        fun act(t: Int): Int { val i = map.indexOf(t).takeIf { it >= 0 } ?: RetroPad.OURS.indices.firstOrNull { RetroPad.usual(console, it) == t } ?: 0; return if (i < 10) Act.PAD + i else if (i < 12) Act.TRIGGER + i - 10 else Act.CROSS + i - 12 }
+        fun act(t: Int): Int { if (plain) return Act.PAD or t; val i = map.indexOf(t).takeIf { it >= 0 } ?: RetroPad.OURS.indices.firstOrNull { RetroPad.usual(console, it) == t } ?: 0; return if (i < 10) Act.PAD + i else if (i < 12) Act.TRIGGER + i - 10 else Act.CROSS + i - 12 }
         fun b(t: Int, n: String, x: Float, y: Float, r: Float, wide: Float = 0f) = Control("$t", Kind.BUTTON, listOf(act(t)), x, y, r * s, wide * s, n)
         // Room that is left lifts them off the lower edge.
         val lift = (((h - top) / s - needs) * 0.5f).coerceIn(0f, 80f)
@@ -65,8 +66,10 @@ class Kit(
         val high = main - 101f * s
         for ((i, p) in left.withIndex()) out += b(p.first, p.second, (48f + i * 80f) * s, high, 18f, 18f)
         for ((i, p) in right.withIndex()) out += b(p.first, p.second, w - (48f + i * 80f) * s, high, 18f, 18f)
-        if (select) out += b(Consoles.SELECT, "Select", w / 2 - 68f * s, low(34f), 14f, 14f)
-        out += b(Consoles.START, "Start", w / 2 + 68f * s, low(34f), 14f, 14f)
+        if (select) out += b(if (plain) 6 else Consoles.SELECT, "Select", w / 2 - 68f * s, low(34f), 14f, 14f)
+        out += b(if (plain) 7 else Consoles.START, "Start", w / 2 + 68f * s, low(34f), 14f, 14f)
+        // Pressing the sticks themselves.
+        if (plain) { out += b(8, "L3", w / 2 - 128f * s, low(34f), 15f); out += b(9, "R3", w / 2 + 128f * s, low(34f), 15f) }
         return out + menu(w, h, s).copy(y = low(34f))
     }
 }
@@ -104,6 +107,11 @@ object Upright {
     )
     /** For a console that is not named here: everything. */
     private val whole = Kit(nintendo, listOf(L to "L", L2 to "L2"), listOf(R to "R", R2 to "R2"), stick = true, second = true)
+
+    /** PC games: a whole controller, the sticks where the thumbs rest. */
+    val pc = Kit(listOf(0 to "A", 1 to "B", 2 to "X", 3 to "Y"), listOf(4 to "L1", 0x10 to "L2"), listOf(5 to "R1", 0x11 to "R2"), stickFirst = true, stick = true, second = true, plain = true)
+    fun pc(top: () -> Float) = Layout(Layout.PAD, "Controller", emptyList(), built = { w, h, size -> pc.controls("", w, h, size, top()) })
+    fun pcKeys(top: () -> Float) = Layout(Layout.KEYS, "Keyboard and mouse", emptyList(), built = { w, h, size -> com.directgames.play.keysUp(w, h, size, top()) })
 
     /** The other engine of the Saturn has two buttons the other way round. */
     private val yaba = Kit(listOf(Y to "X", X to "Y", R to "Z", B to "A", A to "B", L to "C"), listOf(L2 to "L"), listOf(R2 to "R"), stick = true, select = false)

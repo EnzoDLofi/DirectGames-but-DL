@@ -104,7 +104,7 @@ fun GameOverlay(a: GameActivity) = AppTheme {
         Notes(a.notes)
         // With another screen the menu lies there.
         if (a.menu && !a.second.open) {
-            MenuBody(a, overGame(), beside = false)
+            MenuBody(a, overGame(a.upright), beside = false)
         }
     }
 }
@@ -145,7 +145,9 @@ fun MenuFrame(a: Beside, title: String, names: List<String>, tab: Int, onTab: (I
 
 /** The menu over a game: hangs from the top, so that title and tabs stay put while the lines below come and go. */
 @Composable
-internal fun BoxScope.overGame(place: Modifier = Modifier.align(Alignment.TopEnd)): Modifier {
+internal fun BoxScope.overGame(upright: Boolean = false): Modifier {
+    // Upright it lies over the buttons, and the picture stays in view.
+    val place = if (upright) Modifier.align(Alignment.BottomCenter).fillMaxHeight(0.62f).wrapContentHeight(Alignment.Bottom) else Modifier.align(Alignment.TopEnd)
     Box(Modifier.fillMaxSize().background(Color(0x88000000)))
     return place.safeDrawingPadding().padding(12.dp).widthIn(max = 470.dp).fillMaxWidth().background(Color(0xF2121828), RoundedCornerShape(24.dp)).glass(RoundedCornerShape(24.dp), 0.6f).padding(14.dp)
 }
@@ -183,7 +185,10 @@ fun MenuBody(a: GameActivity, modifier: Modifier, beside: Boolean) {
                     RefreshPick(game?.hz ?: 0, a.rates) { a.hz(it) }
                     VsyncPick(game?.vsync ?: 0) { a.vsync(it) }
                 }
-                2 -> PictureLines(game?.shape ?: 0, look, { a.shape(it) }) { a.look(it) }
+                2 -> {
+                    GameTurnPick(game?.turn) { a.turn(it) }
+                    PictureLines(game?.shape ?: 0, look, { a.shape(it) }) { a.look(it) }
+                }
                 3 -> {
                     fun changed() { a.redrawHud(); version++ }
                     HudLines(a.hudSize, { a.chooseHud(it) }, ::changed)

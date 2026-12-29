@@ -527,7 +527,10 @@ class Runner private constructor(private val process: Process, private val env: 
         /** The game has left a list of its shaders. */
         fun knowsShaders(game: GameEntry) = caches(game).listFiles().orEmpty().any { it.name.endsWith(".dxvk-cache") && it.length() > 4096 }
 
-        fun size(game: GameEntry) = game.size ?: Settings.size ?: GameEntry.DEFAULT_SIZE
+        fun size(game: GameEntry) = game.size ?: Settings.size ?: usual(game)
+        /** What suits the screen: wide, or 4:3 where a wide picture would leave much of it black. */
+        fun usual(game: GameEntry? = null) = if (Phone.square || game?.mac != true && turn(game) == "up") GameEntry.DEFAULT_TALL else GameEntry.DEFAULT_SIZE
+        fun turn(game: GameEntry?) = game?.turn ?: Settings.gameTurn
 
         private val variable = Regex("([A-Za-z_][A-Za-z0-9_]*)=(.*)")
 

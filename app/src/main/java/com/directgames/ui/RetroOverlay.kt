@@ -59,8 +59,7 @@ fun RetroOverlay(a: RetroScreen) = AppTheme {
         }
         a.editor?.let { e -> DisposableEffect(Unit) { a.menuInFront(true); onDispose { a.menuInFront(false) } }; EditorPanel(e) }
         a.note?.let { if (!a.loading) Name(it, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 24.dp).background(Color(0xE6121828), RoundedCornerShape(16.dp)).padding(horizontal = 18.dp, vertical = 10.dp), color = Color.White, maxLines = 3, textAlign = TextAlign.Center) }
-        // Upright the menu lies over the buttons, and the picture stays in view.
-        if (a.menu && problem == null && !a.second.open) RetroMenu(a, if (a.upright) overGame(Modifier.align(Alignment.BottomCenter).fillMaxHeight(0.62f).wrapContentHeight(Alignment.Bottom)) else overGame(), beside = false)
+        if (a.menu && problem == null && !a.second.open) RetroMenu(a, overGame(a.upright), beside = false)
     }
 }
 

@@ -171,6 +171,14 @@ object Settings {
         get() = data.optString("orientation").ifEmpty { "auto" }
         set(v) = set("orientation", v)
 
+    /** The same for PC games: "auto", "across" or "up"; and what is on the screen when it is held upright. */
+    var gameTurn: String
+        get() = data.optString("gameTurn").ifEmpty { "across" }
+        set(v) = set("gameTurn", v.takeIf { it != "across" })
+    var hudUp: Pair<Float, Float>?
+        get() = if (data.has("hudUpX")) data.optDouble("hudUpX").toFloat() to data.optDouble("hudUpY").toFloat() else null
+        set(v) { set("hudUpX", v?.first?.toDouble()); set("hudUpY", v?.second?.toDouble()) }
+
     /** Games may show HDR. */
     var hdr: Boolean
         get() = data.optBoolean("hdr")

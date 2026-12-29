@@ -4,10 +4,12 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.hardware.display.DisplayManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.Gravity
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -29,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.directgames.core.*
+import com.directgames.retro.Upright
 import com.directgames.stores.CloudSaves
 import com.directgames.stores.Engine
 import com.directgames.stores.Launch
@@ -106,6 +109,7 @@ class GameActivity : PlayScreen() {
         if (entry == null) { finish(); return }
         game = entry
         Handling.now = Handling.of(entry)
+        turnTo()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         window.setDecorFitsSystemWindows(false)
         view = GameView(this).apply {
@@ -128,11 +132,12 @@ class GameActivity : PlayScreen() {
         }
         buttons = OnScreen(this, { s -> if (inGame && buttons.layout.pad) pads?.screen(s) }, finger, { relative || Handling.now.touchpad || !buttons.layout.pad }, { keyboard() }) { pads?.release(); buttons.release(); menu = true }
         buttons.layout = Layout.of(entry.layout)
+        buttons.other = { layout(if (buttons.layout.pad) Layout.KEYS else Layout.PAD) }
         buttons.visibility = View.GONE
         val counter = Hud(this, Phone.current.shortName, Components.chosen(PartType.WINE, entry.parts[PartType.WINE])?.name ?: "", entry.hudPlace ?: Settings.hudPlace) { x, y ->
             // Each game keeps its own place; a new game starts with the last one.
-            Settings.hudPlace = x to y
-            keep { it.copy(hudPlace = x to y) }
+            if (upright) Settings.hudUp = x to y
+            else { Settings.hudPlace = x to y; keep { it.copy(hudPlace = x to y) } }
         }
         counter.holder.visibility = View.GONE
         hud = counter
@@ -140,10 +145,11 @@ class GameActivity : PlayScreen() {
             addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(buttons, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(counter.holder, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) { stood(r - l, b - t); post { fit() } } }
         }) { GameOverlay(this) }
         view.requestFocus()
 
-        val (w, h) = Runner.size(entry).split('x').map { it.toInt() }
+        val (w, h) = points
         modes = readModes()
         val hz = rates.max()
         if (!Screen.start(Runner.SOCKET, w, h, hz, Hdr.nits(this))) { problem = "The screen could not be started"; loading = false; return }
@@ -330,6 +336,51 @@ class GameActivity : PlayScreen() {
             tasks().sumOf { it.memory }, s.ramUsedBytes shr 20, s.ramTotalBytes shr 20,
         )
     }
+    // ---- held upright: the picture at the top, the buttons below it (as in retro/RetroScreen.kt)
+
+    var upright by mutableStateOf(false); private set
+    /** The size the game was started with. */
+    private val points by lazy { Runner.size(game!!).split('x').map { it.toInt() }.let { it[0] to it[1] } }
+    private val dp get() = resources.displayMetrics.density
+    /** Where the picture ends, in dp. */
+    private var end = 0f
+    private var hudAt = -1f
+
+    fun turn(v: String?) { keep { it.copy(turn = v) }; turnTo() }
+    private fun turnTo() { requestedOrientation = when (Runner.turn(game)) { "auto" -> ActivityInfo.SCREEN_ORIENTATION_FULL_USER; "up" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT; else -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE } }
+
+    private fun buttonsNow(): Layout = if (!upright) Layout.of(game?.layout) else when (val l = game?.layoutUp) { null, Layout.PAD -> Upright.pc { end }; Layout.KEYS -> Upright.pcKeys { end }; else -> Layout.of(l).takeIf { it.own } ?: Upright.pc { end } }
+
+    private fun stood(w: Int, h: Int) {
+        val now = h > w; if (now == upright) return
+        upright = now
+        pads?.release(); buttons.release(); pads?.screen(null)
+        buttons.layout = buttonsNow()
+        buttons.picture = if (now) view else null
+        hudAt = -1f
+        if (!now) hud?.turn(game?.hudPlace ?: Settings.hudPlace) else Settings.hudUp?.let { hud?.turn(it) }
+    }
+
+    private fun fit() {
+        val w = stage.width; val h = stage.height
+        if (w <= 0 || h <= 0) return
+        val p = view.layoutParams as FrameLayout.LayoutParams
+        if (!upright) { if (p.width != MATCH_PARENT) { view.layoutParams = p.apply { width = MATCH_PARENT; height = MATCH_PARENT; topMargin = 0; gravity = Gravity.NO_GRAVITY } }; return }
+        val top = stage.rootWindowInsets?.displayCutout?.safeInsetTop ?: 0
+        // A controller needs no room; on the screen the buttons get theirs first.
+        val size = Handling.now.touchSize / 100f
+        val room = if (buttons.visibility == View.VISIBLE) ((if (buttons.layout.pad) Upright.pc.room(w / dp, size) else keysUpRoom(w / dp, size)) * dp).roundToInt() else 0
+        val free = (h - top - room).coerceAtLeast(h / 3)
+        val whole = (w.toLong() * points.second / points.first).toInt()
+        val high = if (game?.shape == 0) minOf(whole, free) else free
+        val wide = if (game?.shape == 0 && whole > free) (free.toLong() * points.first / points.second).toInt() else w
+        if (p.width != wide || p.height != high || p.topMargin != top) view.layoutParams = p.apply { width = wide; height = high; topMargin = top; gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL }
+        val low = (top + high) / dp
+        if (low != end) { end = low; buttons.build() }
+        // Its own place upright: below the picture where the buttons leave room, else in the corner.
+        if (Settings.hudUp == null) { val y = if (h - top - high - room > 84 * dp) top + high + 8 * dp else top + 4 * dp; if (y != hudAt) { hudAt = y; hud?.turn(4 * dp to y) } }
+    }
+
     // ---- the other screen
 
     override fun closeMenu() { menu = false }
@@ -614,7 +665,7 @@ class GameActivity : PlayScreen() {
 
     var adding by mutableStateOf(false); private set
 
-    fun shape(v: Int) { keep { it.copy(shape = v) }; Screen.shape(v) }
+    fun shape(v: Int) { keep { it.copy(shape = v) }; Screen.shape(v); fit() }
 
     /** The running game draws with OpenGL. */
     var openGl by mutableStateOf(false); private set
@@ -641,16 +692,18 @@ class GameActivity : PlayScreen() {
         if (want != (buttons.visibility == View.VISIBLE)) {
             if (!want) buttons.release()
             buttons.visibility = if (want) View.VISIBLE else View.GONE
+            // While the menu is open the picture stays as it is.
+            if (upright && !menu) fit()
         }
         val used = want || menu && touching && Handling.now.touchButtons != "off"
         if (used != touching) { touching = used; if (!used) pads?.screen(null) }
     }
 
-    fun redrawButtons() = buttons.build()
+    fun redrawButtons() { if (upright) fit(); buttons.build() }
 
     /** Which buttons are on the screen in this game. */
-    val layout get() = game?.layout
-    fun layout(id: String?) { buttons.release(); pads?.screen(null); keep { it.copy(layout = id) }; buttons.layout = Layout.of(id) }
+    val layout get() = if (upright) game?.layoutUp ?: Layout.PAD else game?.layout
+    fun layout(id: String?) { buttons.release(); pads?.screen(null); keep { if (upright) it.copy(layoutUp = id) else it.copy(layout = id) }; buttons.layout = buttonsNow(); if (upright) fit() }
 
     /** The buttons are being changed. */
     var editor by mutableStateOf<LayoutEditor?>(null); private set
@@ -742,7 +795,7 @@ class GameActivity : PlayScreen() {
     fun editLayout() {
         menu = false
         val (w, h) = buttons.sizeDp
-        val l = Layout.of(game?.layout)
+        val l = buttons.layout
         if (!l.own && w > 0) layout(Layout.copy(l, w, h).id)
         editor = LayoutEditor(buttons) { editor = null; showButtons() }
         showButtons()
