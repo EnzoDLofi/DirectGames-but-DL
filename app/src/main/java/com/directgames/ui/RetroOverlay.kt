@@ -123,7 +123,7 @@ private fun BoxScope.Menu(a: RetroScreen) {
                             }
                             2 -> {
                                 RetroPadLines(game.system, a.about, { a.device(it) }, { keys = true }, { n, v -> a.value(n, v); version++ }) { port, id -> a.device(port, id); version++ }
-                                ControlLines(Handling.now, a.layout, true, version, { version++ }, { a.redrawButtons() }, { a.editLayout() }) { a.layout(it) }
+                                ControlLines(Handling.now, a.layout, true, version, { version++ }, { a.redrawButtons() }, { a.editLayout() }, keys = false) { a.layout(it) }
                             }
                             3 -> {
                                 ForPick(a)
