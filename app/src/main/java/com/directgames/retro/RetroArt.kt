@@ -14,6 +14,8 @@ import java.net.URLEncoder
 /** Covers from the libretro pictures (thumbnails.libretro.com), which are named after the games' files. */
 object RetroArt {
     private const val HOME = "https://thumbnails.libretro.com/"
+    /** The same collection where it is made; it has some pictures the server lacks. */
+    private const val SOURCE = "https://raw.githubusercontent.com/libretro-thumbnails/"
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
     /** Signs a file name there cannot have. */
     internal fun safe(s: String) = s.replace(Regex("[&*/:`<>?\\\\|\"]"), "_")
@@ -26,7 +28,7 @@ object RetroArt {
 
     /** One picture. Many are only a line with another one's name. */
     private fun picture(art: String, kind: String, name: String, left: Int = 2): ByteArray? {
-        val b = get("$HOME${enc(art)}/$kind/${enc(name)}") ?: return null
+        val b = get("$HOME${enc(art)}/$kind/${enc(name)}") ?: get("$SOURCE${enc(art.replace(' ', '_'))}/master/$kind/${enc(name)}") ?: return null
         if (b.size > 400) return b
         val other = String(b).trim()
         return if (left > 0 && other.endsWith(".png") && '/' !in other) picture(art, kind, other, left - 1) else null
@@ -42,7 +44,7 @@ object RetroArt {
         return all
     }
 
-    private fun words(s: String) = s.replace(Regex("\\s*[(\\[][^)\\]]*[)\\]]"), "").lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+    private fun words(s: String) = s.replace(Regex("\\s*[(\\[][^)\\]]*[)\\]]"), "").lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), "")
 
     /** The best of [all] for a game's file name: the same title, then the same region, then the plainest. */
     internal fun best(file: String, all: List<String>): String? = ranked(file, all).firstOrNull()

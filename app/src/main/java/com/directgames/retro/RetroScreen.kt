@@ -165,7 +165,6 @@ class RetroScreen : ComponentActivity() {
         })
         runCatching { startForegroundService(Intent(this, RetroService::class.java).putExtra("name", g.name)) }
         pads = Pads(this, pad).apply { connect() }
-        wide = resources.configuration.let { it.screenWidthDp > it.screenHeightDp }
         thread(name = "retro") { play() }
     }
 
@@ -223,7 +222,7 @@ class RetroScreen : ComponentActivity() {
         hud.holder.visibility = View.GONE
         if (!alive) { ui.postDelayed({ end() }, 200); return }
         thread(name = "retro-quit") {
-            if (saves && RetroGames.value(game.console, "resume") == "on") { Retro.order(Retro.RESUME, 0f, ""); store(AUTO) }
+            if (saves) store(AUTO)
             Retro.stop()
             val until = System.currentTimeMillis() + 6000
             while (!over && System.currentTimeMillis() < until) Thread.sleep(30)
@@ -455,12 +454,16 @@ class RetroScreen : ComponentActivity() {
     /** The console stands still while the menu is open or another app is in front. */
     private fun settle() { if (alive) Retro.order(if (front && !menu && editor == null) Retro.RESUME else Retro.PAUSE, 0f, "") }
 
+    private var keeping: Thread? = null
+    /** Android may end the game while another app is in front, so where it stands is saved first. */
+    override fun onStop() { super.onStop(); if (alive && saves && !leaving) keeping = thread(name = "retro-keep") { store(AUTO) } }
+
     override fun onDestroy() {
         ui.removeCallbacks(tick)
         runCatching { getSystemService(DisplayManager::class.java).unregisterDisplayListener(watcher) }
         pads?.close()
         super.onDestroy()
-        if (isFinishing && !leaving && !over && alive) { Retro.stop(); val until = System.currentTimeMillis() + 2500; while (!over && System.currentTimeMillis() < until) Thread.sleep(20); running.delete(); Process.killProcess(Process.myPid()) }
+        if (isFinishing && !leaving && !over && alive) { keeping?.join(4000); Retro.stop(); val until = System.currentTimeMillis() + 2500; while (!over && System.currentTimeMillis() < until) Thread.sleep(20); running.delete(); Process.killProcess(Process.myPid()) }
     }
     override fun onWindowFocusChanged(focus: Boolean) { super.onWindowFocusChanged(focus); if (focus) window.whole() }
 

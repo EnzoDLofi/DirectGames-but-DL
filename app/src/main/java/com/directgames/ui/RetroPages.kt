@@ -65,7 +65,7 @@ internal fun RetroPage(activity: MainActivity, view: RetroView, search: String, 
         withContext(Dispatchers.IO) { RetroGames.open(activity); RetroGames.look() }
         thread(name = "retro-art") { RetroArt.all(view.console) }
         // Left over: the last game did not come to its end.
-        if (RetroScreen.running.isFile && !activity.runs(":retro")) { val n = RetroScreen.running.readText(); RetroScreen.running.delete(); Toast.makeText(activity, Words.of("{} has crashed", n), Toast.LENGTH_LONG).show() }
+        if (RetroScreen.running.isFile && !activity.runs(":retro")) { val n = RetroScreen.running.readText(); RetroScreen.running.delete(); if (activity.crashed(":retro")) Toast.makeText(activity, Words.of("{} has crashed", n), Toast.LENGTH_LONG).show() }
     }
     var adding by remember { mutableStateOf(false) }
     var settings by remember { mutableStateOf<Console?>(null) }
@@ -279,4 +279,6 @@ private fun RetroOptions(g: RetroGame, onClose: () -> Unit, onPlay: () -> Unit, 
 }
 
 /** Whether one of the app's other processes is there. */
+/** Whether it ended by a fault of its own, not by the user's or Android's hand. */
+private fun MainActivity.crashed(name: String) = getSystemService(android.app.ActivityManager::class.java).getHistoricalProcessExitReasons(null, 0, 16).firstOrNull { it.processName.endsWith(name) }?.reason in setOf(android.app.ApplicationExitInfo.REASON_CRASH, android.app.ApplicationExitInfo.REASON_CRASH_NATIVE, android.app.ApplicationExitInfo.REASON_ANR, android.app.ApplicationExitInfo.REASON_INITIALIZATION_FAILURE)
 private fun MainActivity.runs(name: String) = getSystemService(android.app.ActivityManager::class.java).runningAppProcesses.orEmpty().any { it.processName.endsWith(name) }

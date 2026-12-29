@@ -15,6 +15,7 @@
 #include <thread>
 #include <chrono>
 #include <unordered_map>
+#include <zlib.h>
 
 using Clock = std::chrono::steady_clock;
 
@@ -334,6 +335,20 @@ bool write(const std::string& file, const void* data, size_t n) {
 }
 std::vector<uint8_t> read(const std::string& file) { std::ifstream f(file, std::ios::binary); return {std::istreambuf_iterator<char>(f), {}}; }
 
+/** Saved states, up to 180 MB, mostly empty: made small, and never half written over a good one. */
+bool pack(const std::string& file, const void* data, size_t n) {
+    const auto next = file + ".new"; gzFile f = gzopen(next.c_str(), "wb1"); if (!f) return false;
+    gzbuffer(f, 1 << 20); bool ok = true; auto p = static_cast<const uint8_t*>(data);
+    for (size_t at = 0; ok && at < n;) { const unsigned k = unsigned(std::min<size_t>(n - at, 1u << 24)); ok = gzwrite(f, p + at, k) == int(k); at += k; }
+    ok = gzclose(f) == Z_OK && ok; if (!ok) { remove(next.c_str()); return false; }
+    return rename(next.c_str(), file.c_str()) == 0;
+}
+std::vector<uint8_t> unpack(const std::string& file) {
+    std::vector<uint8_t> b; gzFile f = gzopen(file.c_str(), "rb"); if (!f) return b;
+    gzbuffer(f, 1 << 20); size_t n = 0; for (;;) { b.resize(n + (1u << 24)); const int k = gzread(f, b.data() + n, 1u << 24); if (k <= 0) { if (k < 0) n = 0; break; } n += size_t(k); }
+    gzclose(f); b.resize(n); return b;
+}
+
 /** The memory of a cartridge with a battery. Engines of disc systems keep their cards themselves. */
 bool keep() {
     auto d = static_cast<uint8_t*>(S->core.retro_get_memory_data(RETRO_MEMORY_SAVE_RAM)); const size_t n = S->core.retro_get_memory_size(RETRO_MEMORY_SAVE_RAM);
@@ -354,8 +369,8 @@ bool perform(const State::Task& t) {
         case host::LATENCY: S->audio.latency = std::clamp<int>(int(t.number), 20, 256); return true;
         case host::LOOK: S->look = int(t.number); S->dirty = true; return true;
         case host::KEEP: return keep();
-        case host::SAVE: { const size_t n = c.retro_serialize_size(); if (!n) return false; std::vector<uint8_t> b(n); return c.retro_serialize(b.data(), n) && write(t.text, b.data(), n); }
-        case host::LOAD: { auto b = read(t.text); return !b.empty() && c.retro_unserialize(b.data(), b.size()); }
+        case host::SAVE: { const size_t n = c.retro_serialize_size(); if (!n) return false; std::vector<uint8_t> b(n); return c.retro_serialize(b.data(), n) && pack(t.text, b.data(), n); }
+        case host::LOAD: { auto b = unpack(t.text); return !b.empty() && c.retro_unserialize(b.data(), b.size()); }
         case host::SHOT: { S->gl.mine(); const bool ok = S->shown && S->gl.shot(S->shown, S->shownW, S->shownH, S->texW, S->texH, S->below, S->rotation, t.text.c_str()); if (S->hardware && !S->vulkan) S->gl.engines(); return ok; }
         case host::DEVICE: { const int port = int(t.number); const unsigned d = unsigned(strtoul(t.text.c_str(), nullptr, 10)); if (port < 0 || port > 3) return false; S->devices[port] = int(d); c.retro_set_controller_port_device(port, d); return true; }
         case host::DISC: {
