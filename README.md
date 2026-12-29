@@ -1,6 +1,6 @@
 ![DirectGames](docs/logo/logo.png)
 
-DirectGames is an Android app that plays Windows games, and games for Macs with Apple's own chips. It brings everything they need, connects to your game stores, and shows each game's picture directly on the display, without the Linux desktop system that apps of this kind usually put in between.
+DirectGames is an Android app that plays Windows games, games for Macs with Apple's own chips, and your own games of old consoles. It brings everything they need, connects to your game stores, and shows each game's picture directly on the display, without the Linux desktop system that apps of this kind usually put in between.
 
 > **A side project and an experiment.** DirectGames is an attempt at a lightweight emulator that is simple for everyone: new users can pick a game and play, advanced users can still change what they like, and it stays easy on the device's storage. It is developed next to other projects, so expect rough edges and changes.
 
@@ -41,6 +41,7 @@ Some phones give full speed only to games and test programs they know by name. T
 - **Mac games.** Games for Apple's own chips run without Windows, on [Machlator](https://github.com/K1rAQu/Machlator): from Steam, GOG and Epic Games, or a .app or .dmg of your own. This part is young.
 - **Aiming by moving the phone.** Gyro works as the right stick or the mouse, and the app fits it to each game by watching how the picture turns.
 - **Recomps, an experiment.** Fans have rebuilt some PC games to run directly on Android. A page lists these ports, your own games first, and sets them up with the files of your own copy. So far it was tried with several of the developer's own games, not thoroughly beyond that.
+- **Retro: old consoles, from the Atari 2600 to the PlayStation 2 and Wii.** Point the app at your folder with games and each of 34 consoles gets its place, with covers and its own settings. The engines are those of RetroArch, made by the emulators' own authors, and are loaded when you first need one. DirectGames brings no games and no BIOS files; you use those of your own consoles.
 - **Steam games offline.** After one start online a game also starts without Steam's servers, even with no internet.
 - **33 languages**, chosen at the first start.
 - **Updates inside the app**, with a few lines about what is new, read from this page's releases.
@@ -72,6 +73,15 @@ Some phones give full speed only to games and test programs they know by name. T
 - Mac games stand in the same library, with the same menu, HUD, controls, upscaling and backups (Android 12 and newer, Adreno 7xx and 8xx). Where a store has both versions, you choose Windows or Mac when installing; a .dmg is unpacked with percentage and pause, and a game that is unpacked already is added from its folder
 - Installers, mod loaders beside a game, which see the same folder path as on a PC, and a Windows desktop for when you need one
 - What a game expects to find in Windows is fetched by itself at its first start, once for all games: Microsoft's DirectX and Visual C++ files, .NET and XNA, and NVIDIA PhysX for older games. A game's options > Windows components shows them and switches them on or off
+
+**Retro**
+- Add one folder with all your games, or the folder of a single console; games, BIOS files and covers are found by themselves, also in .zip and .7z files
+- Each console as a tile, its games behind it; what was played, search, upright and sideways
+- Settings for each console and each game, before and while playing: a short list first, everything the engine offers one step further
+- The menu, HUD, upscaling, effects and frame generation of the other games; frame generation leaves out pictures a console shows twice
+- Saved states with pictures, the last place kept when you leave, fast forward (Select + R1), cheats, changing discs
+- Buttons to assign for each console, the controller that is plugged in (such as Wii Remote with Nunchuk), touch for the Nintendo DS
+- Looks for the picture: sharp, smooth, tube TV, handheld display, old TV cable
 
 **Picture**
 - Picture sizes from 640x480 to 1920x1080, 4:3 among them, or any size you type yourself, for all games or just one
