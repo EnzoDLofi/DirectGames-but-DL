@@ -10,9 +10,9 @@ class Bios(val name: String, vararg val sums: String, val needed: Boolean = true
  * 0 = as it likes. [parts]: files it brings along, as an archive. [start]: settings that differ from its own standard.
  * [main]: the settings most people want, the others are one step further.
  */
-class Core(val id: String, val title: String, val main: List<String>, val draws: Int = 0, val parts: String? = null, start: Map<String, String> = emptyMap(), val licence: String = "GPL-2.0", /** On top of the others with a strong graphics chip: a sharper picture. */ internal val strong: Map<String, String> = emptyMap()) {
+class Core(val id: String, val title: String, val main: List<String>, val draws: Int = 0, val parts: String? = null, start: Map<String, String> = emptyMap(), val licence: String = "GPL-2.0", /** On top of the others with a strong graphics chip: a sharper picture. */ internal val strong: Map<String, String> = emptyMap(), /** With Qualcomm's graphics chips. */ internal val adreno: Map<String, String> = emptyMap()) {
     /** What we start with where that is not the engine's own choice. */
-    val start: Map<String, String> by lazy { if (Phone.current.strong) start + strong else start }
+    val start: Map<String, String> by lazy { start + (if (Phone.current.strong) strong else emptyMap()) + if (Phone.current.family == Phone.Family.ADRENO) adreno else emptyMap() }
 }
 
 enum class Maker(val title: String) { NINTENDO("Nintendo"), SEGA("Sega"), SONY("Sony"), OTHER("Other") }
@@ -90,7 +90,7 @@ object Consoles {
     fun named(folder: String): Console? = plain(folder).let { p -> byFolder[p] ?: byFolder[p.removeSuffix("roms").removeSuffix("games").removePrefix("roms")] }
 
     val cores: Map<String, Core> = listOf(
-        Core("pcsx2", "LRPS2", listOf("pcsx2_upscale_multiplier", "pcsx2_widescreen_hint", "pcsx2_uncapped_framerate_hint", "pcsx2_renderer", "pcsx2_blending_accuracy", "pcsx2_texture_filtering", "pcsx2_anisotropic_filtering", "pcsx2_deinterlace_mode", "pcsx2_ee_cycle_rate", "pcsx2_ee_cycle_skip", "pcsx2_fastboot", "pcsx2_fastcdvd", "pcsx2_enable_cheats"), 2, "LRPS2", mapOf("pcsx2_renderer" to "Vulkan", "pcsx2_analog_mode1" to "enabled"), "GPL-3.0", strong = mapOf("pcsx2_upscale_multiplier" to "2x")),
+        Core("pcsx2", "LRPS2", listOf("pcsx2_upscale_multiplier", "pcsx2_widescreen_hint", "pcsx2_uncapped_framerate_hint", "pcsx2_renderer", "pcsx2_blending_accuracy", "pcsx2_texture_filtering", "pcsx2_anisotropic_filtering", "pcsx2_deinterlace_mode", "pcsx2_ee_cycle_rate", "pcsx2_ee_cycle_skip", "pcsx2_fastboot", "pcsx2_fastcdvd", "pcsx2_enable_cheats"), 2, "LRPS2", mapOf("pcsx2_renderer" to "Vulkan", "pcsx2_analog_mode1" to "enabled"), "GPL-3.0", /* Higher ones need a barrier for every such draw there (native/retro/vk.h): right, but a third slower. */ adreno = mapOf("pcsx2_blending_accuracy" to "Minimum"), strong = mapOf("pcsx2_upscale_multiplier" to "2x")),
         Core("armsx2", "ARMSX2", listOf("armsx2_upscale", "armsx2_renderer", "armsx2_widescreen_patches", "armsx2_no_interlacing_patches", "armsx2_blending_accuracy", "armsx2_texture_filtering", "armsx2_ee_cycle_rate", "armsx2_ee_cycle_skip", "armsx2_fast_boot"), 2, "LRPS2", licence = "GPL-3.0"),
         Core("swanstation", "SwanStation", listOf("swanstation_GPU_ResolutionScale", "swanstation_GPU_PGXPEnable", "swanstation_GPU_WidescreenHack", "swanstation_GPU_TextureFilter", "swanstation_GPU_TrueColor", "swanstation_GPU_MSAA", "swanstation_Display_AspectRatio", "swanstation_CPU_Overclock", "swanstation_CDROM_ReadSpeedup", "swanstation_BIOS_PatchFastBoot", "swanstation_Controller1_ForceAnalog", "swanstation_GPU_Renderer"), 0, null, mapOf("swanstation_Controller1_ForceAnalog" to "false"), "GPL-3.0", strong = mapOf("swanstation_GPU_ResolutionScale" to "4")),
         Core("pcsx_rearmed", "PCSX ReARMed", listOf("pcsx_rearmed_neon_enhancement_enable", "pcsx_rearmed_gpu_thread_rendering", "pcsx_rearmed_psxclock", "pcsx_rearmed_dithering", "pcsx_rearmed_frameskip_type")),

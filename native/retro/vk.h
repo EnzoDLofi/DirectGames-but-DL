@@ -90,6 +90,26 @@ class Vk {
         if (make(instance, &i, nullptr, &surface) != VK_SUCCESS) surface = VK_NULL_HANDLE;
     }
 
+    // Qualcomm's own driver mixes up what engines read of the picture they are drawing (VK_EXT_rasterization_order_attachment_access):
+    // Need for Speed Underground 2 had a black car and blocks beside it. Without that extension they put a barrier in between, which is right.
+    static inline PFN_vkGetInstanceProcAddr real = nullptr; static inline PFN_vkEnumerateDeviceExtensionProperties realList = nullptr; static inline PFN_vkGetPhysicalDeviceProperties realAbout = nullptr;
+    static VKAPI_ATTR VkResult VKAPI_CALL list(VkPhysicalDevice g, const char* layer, uint32_t* n, VkExtensionProperties* out) {
+        uint32_t k = 0; if (VkResult r = realList(g, layer, &k, nullptr); r != VK_SUCCESS) return r;
+        std::vector<VkExtensionProperties> e(k); if (VkResult r = realList(g, layer, &k, e.data()); r < 0) return r;
+        e.resize(k); VkPhysicalDeviceProperties p; realAbout(g, &p);
+        if (p.vendorID == 0x5143) std::erase_if(e, [](auto& x) { return !strcmp(x.extensionName, "VK_EXT_rasterization_order_attachment_access") || !strcmp(x.extensionName, "VK_ARM_rasterization_order_attachment_access"); });
+        if (!out) { *n = uint32_t(e.size()); return VK_SUCCESS; }
+        const uint32_t some = std::min<uint32_t>(*n, uint32_t(e.size())); std::copy_n(e.begin(), some, out); *n = some; return some < e.size() ? VK_INCOMPLETE : VK_SUCCESS;
+    }
+    static VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL door(VkInstance i, const char* name) {
+        if (i && !strcmp(name, "vkEnumerateDeviceExtensionProperties")) {
+            realList = reinterpret_cast<PFN_vkEnumerateDeviceExtensionProperties>(real(i, name)); realAbout = reinterpret_cast<PFN_vkGetPhysicalDeviceProperties>(real(i, "vkGetPhysicalDeviceProperties"));
+            return realList && realAbout ? reinterpret_cast<PFN_vkVoidFunction>(&list) : nullptr;
+        }
+        if (!strcmp(name, "vkGetInstanceProcAddr")) return reinterpret_cast<PFN_vkVoidFunction>(&door);
+        return real(i, name);
+    }
+
     bool drop(const char* why) { say("vulkan: %s", why); return false; }
 
     bool make(Target& t, int w, int h) {
@@ -138,6 +158,8 @@ public:
         }
         if (!gipa) { void* l = dlopen("libvulkan.so", RTLD_NOW); if (l) gipa = reinterpret_cast<PFN_vkGetInstanceProcAddr>(dlsym(l, "vkGetInstanceProcAddr")); }
         if (!gipa) return drop("not there");
+        // A driver the user has chosen is another one.
+        if (!library) { real = gipa; gipa = door; }
         const VkApplicationInfo* app = deal && deal->get_application_info ? deal->get_application_info() : nullptr;
         VkApplicationInfo mine{VK_STRUCTURE_TYPE_APPLICATION_INFO}; mine.pApplicationName = "DirectGames"; mine.apiVersion = VK_API_VERSION_1_1;
         if (!app) app = &mine;
