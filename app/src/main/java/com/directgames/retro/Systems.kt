@@ -37,6 +37,11 @@ object Consoles {
     private val dc = listOf(Bios("dc/dc_boot.bin", "e10c53c2f8b90bab96ead2d368858623", "d407fcf70b56acb84b8c77c93b0e5327", "93a9766f14159b403178ac77417c6b68", needed = false), Bios("dc/dc_flash.bin", "0a93f7940c455905bea6e392dfde92a4", "d6e11a23f1fa01cddb5dfccf7e4cc8d7", needed = false))
     private val segaCd = listOf(Bios("bios_CD_U.bin", "2efd74e3232ff260e371b99f84024f7f", "854b9150240a198070150e4566ae1290"), Bios("bios_CD_E.bin", "e66fa1dc5820d254611fdcdba0662372", needed = false), Bios("bios_CD_J.bin", "278a9397d192149e84e820ac621a8edd", "bdeb4c47da613946d422d97d98b21cda", needed = false))
 
+    /** When each came out, in the country that had it first. */
+    val years = mapOf("ps2" to 2000, "psx" to 1994, "psp" to 2004, "gamecube" to 2001, "wii" to 2006, "n64" to 1996, "snes" to 1990, "nes" to 1983, "fds" to 1986, "gb" to 1989, "gbc" to 1998, "gba" to 2001, "nds" to 2004, "virtualboy" to 1995,
+        "dreamcast" to 1998, "saturn" to 1994, "genesis" to 1988, "mastersystem" to 1985, "gamegear" to 1990, "segacd" to 1991, "sega32x" to 1994, "sg1000" to 1983, "neogeo" to 1990, "ngpc" to 1999, "pcengine" to 1987, "pcenginecd" to 1988,
+        "atari2600" to 1977, "atari7800" to 1986, "lynx" to 1989, "jaguar" to 1993, "colecovision" to 1982, "3do" to 1993, "wonderswan" to 1999)
+
     val all: List<Console> = listOf(
         Console("ps2", "PlayStation 2", Maker.SONY, 0xFF1B3FA0, "Sony - PlayStation 2", listOf("ps2", "playstation2", "sonyplaystation2"), disc + setOf("cso", "gz", "zso"), listOf("pcsx2", "armsx2"), listOf(Bios("pcsx2/bios/*", needed = true, size = 4194304)), zipped = false, short = "PS2"),
         Console("psx", "PlayStation", Maker.SONY, 0xFF5B6472, "Sony - PlayStation", listOf("psx", "ps1", "playstation", "playstation1", "sonyplaystation"), disc + setOf("pbp", "img"), listOf("swanstation", "pcsx_rearmed"),
