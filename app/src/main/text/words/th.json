@@ -955,6 +955,7 @@
 "Saves of the app may not fit the PC version. A backup is made first": "เซฟของแอปอาจใช้กับเวอร์ชัน PC ไม่ได้ จะสำรองไว้ก่อน",
 "Setup": "ตั้งค่า",
 "Something is loading into this folder": "มีบางอย่างกำลังโหลดลงโฟลเดอร์นี้",
+"{} sign-in": "ลงชื่อเข้าใช้ {}",
 "Steam sign-in": "ลงชื่อเข้าใช้ Steam",
 "Stop copying": "หยุดคัดลอก",
 "Sync now": "ซิงค์ตอนนี้",

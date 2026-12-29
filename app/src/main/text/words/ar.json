@@ -955,6 +955,7 @@
 "Saves of the app may not fit the PC version. A backup is made first": "قد لا تتوافق ملفات حفظ التطبيق مع نسخة الكمبيوتر. تُنشأ نسخة احتياطية أولًا",
 "Setup": "الإعداد",
 "Something is loading into this folder": "يجري تحميل شيء إلى هذا المجلد",
+"{} sign-in": "تسجيل الدخول إلى {}",
 "Steam sign-in": "تسجيل الدخول إلى Steam",
 "Stop copying": "إيقاف النسخ",
 "Sync now": "زامن الآن",

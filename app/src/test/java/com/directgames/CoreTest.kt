@@ -1283,6 +1283,9 @@ class CoreTest {
         assertTrue(com.directgames.stores.Ea.on(game("nfs/bin/a.exe", steam)))
         // Added by hand: no sign-in, also after the same program was seen as a Steam game.
         assertFalse(com.directgames.stores.Ea.on(game("nfs/b.exe", null)) || com.directgames.stores.Ea.on(game("nfs/bin/a.exe", null)))
+        // Unless its user wants it. A game from another store than Steam goes that store's way.
+        assertTrue(com.directgames.stores.Ea.on(game("nfs/b.exe", null).copy(account = true)))
+        assertFalse(com.directgames.stores.Ea.on(game("nfs/c.exe", com.directgames.stores.StoreId.EPIC).copy(account = true)) || com.directgames.stores.Ea.on(game("other/a.exe", null).copy(account = true)))
         assertFalse(com.directgames.stores.Ea.on(game("nfs/c.exe", com.directgames.stores.StoreId.EPIC)))
         // No Steam client in between.
         assertEquals("exe", com.directgames.stores.Ea.plain(game("nfs/b.exe", steam).origin!!).options["start"])
@@ -1483,6 +1486,7 @@ class CoreTest {
         assertTrue(on("a", "upc_r2_loader64.dll") && on("b", "uplay_r1_loader.dll") && on("c", "ubiorbitapi_r2_loader64.dll")); assertFalse(on("d", "steam_api64.dll") || on("e", null) || on("f", "uplay_r1.dll"))
         // Added by hand: no sign-in.
         assertFalse(com.directgames.stores.Ubisoft.on(game("a", null).copy(origin = null)) || com.directgames.stores.Ubisoft.on(game("g", "upc_r2_loader64.dll").copy(origin = null)))
+        assertTrue(com.directgames.stores.Ubisoft.on(game("a", null).copy(origin = null, account = true))); assertFalse(com.directgames.stores.Ubisoft.on(game("d", null).copy(origin = null, account = true)))
         assertEquals("exe", com.directgames.stores.Ubisoft.plain(game("a", null).origin!!).options["start"])
         assertEquals(listOf("-windowed", "/x"), com.directgames.stores.Ubisoft.own(listOf("-upc_steam_free_package_id", "62710", "-uplay_steam_mode", "-windowed", "-upc_ucs_mode", "/x")))
     }

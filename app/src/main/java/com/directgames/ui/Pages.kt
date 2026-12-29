@@ -26,7 +26,9 @@ import com.directgames.play.GameActivity
 import com.directgames.play.Hud
 import com.directgames.stores.CloudSaves
 import com.directgames.stores.Downloads
+import com.directgames.stores.Ea
 import com.directgames.stores.StoreId
+import com.directgames.stores.Ubisoft
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -517,6 +519,10 @@ fun GameOptions(activity: MainActivity, start: GameEntry, onClose: () -> Unit, f
                     Line("Saves") { open = "saves" }
                     Line("Name", game.name) { open = "name" }
                     Line("Start options", game.arguments.ifEmpty { "None" }) { open = "arguments" }
+                    // Only for a game added by hand that has Ubisoft's or EA's part in it.
+                    remember(game.exe, game.origin == null) { if (game.origin != null) null else if (Ea.there(game)) StoreId.EA else if (Ubisoft.there(game)) StoreId.UBISOFT else null }?.let { s ->
+                        Line("${s.title} sign-in", onOff(game.account)) { keep { it.copy(account = !it.account) } }
+                    }
                     Line("Run installer") { open = "installer" }
                     Line("Use recommended") { save { it.copy(size = null, limit = null, hz = 0, vsync = 0, shape = 0, graph = false, look = Look(), plainLimit = null, lookDriver = null, parts = emptyMap(), sync = null, windowsParts = null, presets = emptyMap(), boxed = null, directX = emptyMap(), mali = emptyMap(), layout = null, controls = emptyMap()) } }
                     Line(if (Downloads.ours(game) != null) "Uninstall" else "Remove", warn = true) { open = "remove" }

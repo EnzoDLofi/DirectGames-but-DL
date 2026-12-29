@@ -955,6 +955,7 @@
 "Saves of the app may not fit the PC version. A backup is made first": "Сохранения приложения могут не подойти ПК-версии. Сначала будет создана копия",
 "Setup": "Настройка",
 "Something is loading into this folder": "В эту папку что-то загружается",
+"{} sign-in": "Вход в {}",
 "Steam sign-in": "Вход в Steam",
 "Stop copying": "Остановить копирование",
 "Sync now": "Синхронизировать сейчас",

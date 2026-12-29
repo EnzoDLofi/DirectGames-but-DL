@@ -439,6 +439,35 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
             while (app.nextStartedActivity != null) Unit
             rule.onNodeWithText("Play").performClick(); rule.waitForIdle()
             assertEquals("com.directgames.play.GameActivity", app.nextStartedActivity?.component?.className)
+            // The switch is off until its user wants it; then Play asks. EA goes first where both are found.
+            for (s in listOf("EA", "Ubisoft")) {
+                scene.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); scene.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); rule.waitForIdle()
+                rule.onNodeWithText("Options").performClick(); rule.waitForIdle()
+                rule.onNodeWithText("$s sign-in").performScrollTo().performClick(); rule.waitForIdle(); shot("sign-in-$s")
+                assertTrue(Library.load().first { it.id == "g1" }.account)
+                rule.onNodeWithText("$s sign-in").performClick(); rule.waitForIdle()
+                assertEquals(false, Library.load().first { it.id == "g1" }.account)
+                rule.onNodeWithText(if (s == "EA") "Ubisoft sign-in" else "EA sign-in").assertDoesNotExist()
+                rule.onNodeWithText("✕").performClick(); rule.waitForIdle()
+                // The next time only Ubisoft's part is there, in a game of another name.
+                val other = File(Paths.files, "crew/bin/a.exe").apply { parentFile!!.mkdirs(); writeText("x") }
+                File(other.parentFile, "upc_r2_loader64.dll").writeText("x"); File(exe.parentFile, "__Installer").deleteRecursively()
+                Library.change("g1") { it.copy(exe = other.path) }
+            }
+            Library.change("g1") { it.copy(account = true) }
+            scene.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); scene.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); rule.waitForIdle()
+            Thread.sleep(300); rule.waitForIdle()
+            rule.onNodeWithText("Play").performClick(); rule.waitForIdle()
+            assertEquals(null, app.nextStartedActivity)
+            shot("sign-in-asked")
+            rule.onAllNodesWithText("✕").onFirst().performClick(); rule.waitForIdle()
+            // A game without such a part has no such line.
+            val plain = File(Paths.files, "crew/plain/b.exe").apply { parentFile!!.mkdirs(); writeText("x") }
+            Library.change("g1") { it.copy(exe = plain.path, account = false) }
+            scene.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); scene.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); rule.waitForIdle()
+            rule.onNodeWithText("Options").performClick(); rule.waitForIdle()
+            rule.onNodeWithText("Start options").assertExists()
+            for (s in listOf("EA", "Ubisoft")) rule.onNodeWithText("$s sign-in").assertDoesNotExist()
         } finally { known.forEach { (s, a) -> a?.let { Shelf.accounts[s] = it } }; exe.parentFile!!.deleteRecursively() }
     }
 

@@ -955,6 +955,7 @@
 "Saves of the app may not fit the PC version. A backup is made first": "Sovelluksen tallennukset eivät ehkä sovi PC-versioon. Ensin tehdään varmuuskopio",
 "Setup": "Asetus",
 "Something is loading into this folder": "Jokin lataa parhaillaan tähän kansioon",
+"{} sign-in": "{}-kirjautuminen",
 "Steam sign-in": "Steam-kirjautuminen",
 "Stop copying": "Lopeta kopiointi",
 "Sync now": "Synkronoi nyt",
