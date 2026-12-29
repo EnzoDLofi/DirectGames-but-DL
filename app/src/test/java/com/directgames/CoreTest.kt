@@ -1783,6 +1783,15 @@ class CoreTest {
         }
     }
 
+    @Test fun `a file of the Linux Wine is replaced once`() {
+        val f = File.createTempFile("nsi", null).apply { writeText("old!") }
+        EasyAntiCheat.renew(f, "new!".toByteArray())
+        assertEquals("new!", f.readText())
+        assertTrue(!File(f.path + ".new").exists())
+        f.setLastModified(1000); EasyAntiCheat.renew(f, "new!".toByteArray())
+        assertEquals(1000L, f.lastModified()); f.delete()
+    }
+
     @Test fun `a Linux program is told where names are looked up`() {
         assertEquals("nameserver 192.168.1.1\nnameserver fe80::1%wlan0\nnameserver 1.1.1.1\noptions timeout:2 attempts:2\n", Net.resolver(listOf("192.168.1.1", "fe80::1%wlan0", "192.168.1.2"), false))
         assertEquals("nameserver 1.1.1.1\nnameserver 8.8.8.8\noptions timeout:2 attempts:2 no-aaaa\n", Net.resolver(emptyList(), true))
