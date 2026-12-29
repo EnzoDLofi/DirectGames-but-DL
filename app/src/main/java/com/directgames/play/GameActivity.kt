@@ -214,6 +214,7 @@ class GameActivity : PlayScreen() {
     /** What Steam has to say while the game runs. */
     val notes = androidx.compose.runtime.mutableStateListOf<Note>()
     val steam by lazy { SteamPlace(store = game?.origin?.store ?: StoreId.STEAM) }
+    override val shop get() = game?.takeIf { !desktop && (it.origin?.store == StoreId.STEAM || it.origin?.store == StoreId.GOG) }?.let { com.directgames.ui.StorePage(steam, it.origin!!.app, it.name) }
     private fun chime() {
         runCatching { android.media.MediaPlayer.create(this, com.directgames.R.raw.unlocked, android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build(), 0)?.apply { setVolume(0.6f, 0.6f); setOnCompletionListener { it.release() }; start() } }
     }

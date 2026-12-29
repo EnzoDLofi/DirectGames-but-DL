@@ -2,6 +2,15 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-29 4:40 PM EST — Steam and GOG on the second screen (main)
+- Why: owner, 4:13 PM, after mock-ups: "go ahead, steam and gog games". Friends, guides and achievements were only one tab of the menu there.
+- A button of its own in the second screen's bar for games from Steam and GOG (`SecondPage.STORE`, ui/SteamPages.kt `StoreBeside`). At the top the guide read last ("Go on where you stopped"), below it friends (how many are online), achievements (how many are earned), guides. GOG: friends and achievements only.
+- A guide remembers how far it was read, also after leaving the page and after a new start of the game (the newest 30, core/Settings.kt `guide`), and the size of its letters (A-, A+), in the menu without a second screen as well.
+- 1f093a02 on top of feat/ds-two (74dccb6a), run 52615468750 green, three new tests (StoreBesideTest).
+- Shown on two hidden displays of the Red Magic (1280x720 and 1240x1080) with the test program entered as a Steam game: list of guides, one guide read, letters bigger with the place kept, away to the numbers and back, the game started again: same guide, same place. Without an account friends and achievements say "Sign in to Steam again".
+- Joint build with Nintendo DS caf1f6b0 (run 52618928653 green) installed on the Odin and the Red Magic. Owner, 4:49 PM: "merge". Backup main-before-steam-beside.
+- Owed: friends and achievements with an account on a second screen, a GOG game there.
+
 ## 2026-12-29 4:20 PM EST — Nintendo DS on two displays, 4:3 and 16:9 in the menu (main)
 - Owner, 3:58 PM: "merge and make ds"; 4:07 PM: an aspect ratio in the in-game menu, as in portrait.
 - native/retro: a second window (`Retro.other`) and the order SPLIT: the engine goes on drawing both screens as one tall picture, and each window gets its half. Only the first window waits for its display. Upscaling and frame generation count for the upper screen.
