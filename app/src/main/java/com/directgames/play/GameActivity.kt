@@ -386,7 +386,7 @@ class GameActivity : PlayScreen() {
         val low = (top + high) / dp
         if (low != end) { end = low; buttons.build() }
         // Its own place upright: below the picture where the buttons leave room, else in the corner.
-        if (Settings.hudUp == null) { val y = if (h - top - high - room > 84 * dp) top + high + 8 * dp else top + 4 * dp; if (y != hudAt) { hudAt = y; hud?.turn(4 * dp to y) } }
+        if (Settings.hudUp == null) { val shown = buttons.visibility == View.VISIBLE; val y = if ((!shown || buttons.layout.pad) && Upright.gap((h - top - high - room) / dp, shown) > 84) top + high + 8 * dp else top + 4 * dp; if (y != hudAt) { hudAt = y; hud?.turn(4 * dp to y) } }
     }
 
     // ---- the other screen

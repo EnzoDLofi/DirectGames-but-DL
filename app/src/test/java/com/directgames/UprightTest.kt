@@ -148,6 +148,15 @@ class UprightTest {
         finger(400f, 160f); assertEquals(listOf(400f, 100f), sent.first().drop(1))
     }
 
+    @Test fun `the HUD finds room below the picture only where no button moves up into it`() {
+        for ((w, h) in listOf(411f to 891f, 360f to 640f, 540f to 960f)) for (high in listOf(w * 9 / 16, w * 3 / 4)) {
+            val left = h - high - Upright.pc.room(w, 1f); if (left < 0) continue
+            val first = Upright.pc.controls("", w, h, 1f, high).minOf { it.y - it.r }
+            assertTrue("$w x $h, $high: ${Upright.gap(left, true)} free, the first button at $first", high + Upright.gap(left, true) <= first + 12)
+        }
+        assertEquals(200f, Upright.gap(200f, false))
+    }
+
     @Test fun `a picture can be pressed into 4 to 3 and 16 to 9, and that is kept with the game`() {
         val g = com.directgames.core.GameEntry; assertEquals(listOf(null, null, null, 4f / 3, 16f / 9), g.SHAPES.indices.map { g.ratio(it) })
         assertEquals("4:3" to "16:9", g.SHAPES[3] to g.SHAPES[4])
