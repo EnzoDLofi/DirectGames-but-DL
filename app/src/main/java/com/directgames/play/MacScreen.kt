@@ -18,6 +18,7 @@ import android.view.MotionEvent
 import android.view.PointerIcon
 import android.view.Surface
 import android.view.SurfaceHolder
+import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -123,12 +124,24 @@ class MacScreen : ComponentActivity() {
             holder.setFixedSize(points.first, points.second)
             holder.addCallback(object : SurfaceHolder.Callback {
                 override fun surfaceCreated(h: SurfaceHolder) = synchronized(way) { surface = h.surface; if (!started) begin(entry, h.surface) else show() }
-                override fun surfaceChanged(h: SurfaceHolder, format: Int, width: Int, height: Int) = synchronized(way) { surface = h.surface; if (lens != null) Screen.surface(h.surface, width, height) }
-                override fun surfaceDestroyed(h: SurfaceHolder) = synchronized(way) { surface = null; if (lens != null) Screen.surface(null, 0, 0) else if (alive) MachlatorJni.nativeSurfaceLost(); Unit }
+                override fun surfaceChanged(h: SurfaceHolder, format: Int, width: Int, height: Int) = synchronized(way) { surface = h.surface }
+                override fun surfaceDestroyed(h: SurfaceHolder) = synchronized(way) { surface = null; if (lens == null && alive) MachlatorJni.nativeSurfaceLost(); Unit }
             })
             setOnTouchListener { _, e -> touch(e); true }
             setOnGenericMotionListener { _, e -> mouse(e) }
             setOnCapturedPointerListener { _, e -> captured(e); true }
+        }
+        glass = SurfaceView(this).apply {
+            visibility = View.GONE
+            setZOrderMediaOverlay(true)
+            holder.addCallback(object : SurfaceHolder.Callback {
+                override fun surfaceCreated(h: SurfaceHolder) {}
+                override fun surfaceChanged(h: SurfaceHolder, format: Int, width: Int, height: Int) {
+                    val waits = synchronized(way) { pane = Pane(h.surface, width, height); if (lens != null) Screen.surface(h.surface, width, height); lens == null }
+                    if (waits) route()
+                }
+                override fun surfaceDestroyed(h: SurfaceHolder) = synchronized(way) { pane = null; if (lens != null) Screen.surface(null, 0, 0) }
+            })
         }
         arrow = Arrow(this)
         input = MacInput({ view.width to view.height }, points) { x, y -> arrow.at(view.x + x * view.width, view.y + y * view.height) }
@@ -146,6 +159,7 @@ class MacScreen : ComponentActivity() {
         setContentView(FrameLayout(this).apply {
             setBackgroundColor(android.graphics.Color.BLACK)
             addView(view, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, android.view.Gravity.CENTER))
+            addView(glass, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, android.view.Gravity.CENTER))
             addView(arrow, FrameLayout.LayoutParams(arrow.side, arrow.side))
             addView(buttons, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(UiForms.host(this@MacScreen) { on -> if (on) { menu = false; release() }; showButtons() }, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
@@ -166,7 +180,7 @@ class MacScreen : ComponentActivity() {
         val (a, b) = w.toFloat() / pw to h.toFloat() / ph
         val k = when (game?.shape) { 1 -> null; 2 -> maxOf(a, b); else -> minOf(a, b) }
         val to = if (k == null) w to h else (pw * k).roundToInt() to (ph * k).roundToInt()
-        view.layoutParams = view.layoutParams.apply { width = to.first; height = to.second }
+        for (v in listOf(view, glass)) v.layoutParams = v.layoutParams.apply { width = to.first; height = to.second }
     }
     fun shape(v: Int) { keep { it.copy(shape = v) }; (view.parent as View).let { fit(it.width, it.height) } }
 
@@ -274,6 +288,13 @@ class MacScreen : ComponentActivity() {
     private val way = Any()
     private var surface: Surface? = null
     private var lens: Surface? = null
+    private class Pane(val surface: Surface, val width: Int, val height: Int)
+    /**
+     * Where our own part draws, in the display's full size: a view of its own over the game's. The game's one is
+     * enlarged by Android from the game's size and stays so while nobody draws into it, which enlarged ours twice.
+     */
+    private lateinit var glass: SurfaceView
+    private var pane: Pane? = null
     @Volatile private var working = false
 
     /** Hands the engine the surface it is to draw on. */
@@ -283,20 +304,18 @@ class MacScreen : ComponentActivity() {
         val g = game ?: return
         val l = g.look
         val hz = display?.refreshRate ?: 60f
-        val (w, h) = view.width to view.height
         val shown = shown
         runCatching { worker.execute { synchronized(way) {
             if (!alive || loading) return@synchronized
             if (l.idle || leaving) { straight(); return@synchronized }
             if (lens == null) {
                 val (pw, ph) = points
-                val s = surface ?: return@synchronized
+                // It says so when it is there.
+                val to = pane ?: run { ui.post { glass.visibility = View.VISIBLE }; return@synchronized }
                 MachlatorJni.nativeSurfaceLost()
                 lens = if (Screen.start(SOCKET, pw, ph, hz, Hdr.nits(this))) Screen.video(SOCKET, pw, ph) else null
                 if (lens == null) { Screen.stop(); show(); return@synchronized }
-                // Now it is our own part that draws there, in the display's full size.
-                ui.post { view.holder.setSizeFromLayout() }
-                Screen.surface(s, w, h)
+                Screen.surface(to.surface, to.width, to.height)
                 working = true
                 show()
             }
@@ -307,13 +326,13 @@ class MacScreen : ComponentActivity() {
     }
 
     private fun straight() {
+        ui.post { if (lens == null) glass.visibility = View.GONE }
         val old = lens ?: return
         MachlatorJni.nativeSurfaceLost()
         lens = null; working = false
         Screen.surface(null, 0, 0); Screen.endVideo(); Screen.stop()
         old.release()
-        // A changed size makes Android say once more what the surface is; the engine gets it either way.
-        ui.post { view.holder.setFixedSize(points.first, points.second); worker.execute { synchronized(way) { if (lens == null) show() } } }
+        show()
     }
 
     // ---- choices, kept with the game
