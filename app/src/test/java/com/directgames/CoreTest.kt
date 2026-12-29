@@ -1570,6 +1570,8 @@ class CoreTest {
         assertEquals("The screen did not answer", Runner.why(up + up + deaf, ea)); assertEquals("The screen did not answer", Runner.why(deaf, null))
         assertEquals("This game uses EA's anti-cheat, which does not work here", Runner.why(up + deaf + up, ea))
         assertTrue(Runner.why("import_dll Library foo.dll (which is needed by x)", ea).startsWith("The game needs foo.dll"))
+        assertEquals("The game needs oo2core_5_win64.dll\nThe game's files are missing", Runner.why("import_dll Library oo2core_5_win64.dll (which is needed by x)\nimport_dll Library steam_api64.dll (which is needed by x)", null))
+        assertEquals("The game needs steam_api64.dll\nThe game's files are missing", Runner.why("import_dll Library foo.dll (which is needed by x)\nimport_dll Library steam_api64.dll (which is needed by x)", null))
         assertEquals("The game needs steam_api.dll\nThe game's files are missing", Runner.why("import_dll Library steam_api.dll (which is needed by x)", null))
     }
 
