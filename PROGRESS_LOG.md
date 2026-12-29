@@ -2,7 +2,7 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
-## 2026-12-29 5:00 PM EST — Playing from the other screen: big buttons, touchpad and keyboard, a controller (feat/second-keys, not merged)
+## 2026-12-29 5:00 PM EST — Playing from the other screen: big buttons, touchpad and keyboard, a controller (main)
 - Owner's mock-ups 3 and 4 of 2:09 PM ("I want it all"). Three more pages there; `Beside.pages` says which a game has.
 - Big buttons (play/Deck.kt, ui/DeckPages.kt), for PC and Mac games: up to 20, each with an action (keys, mouse, controller, several at once), an own label and one of the built-in pictures; the pencil changes, adds, moves and deletes them. Kept with the game (`deck`); the first nine are keys many games use. Held as long as the finger is on them.
 - Touchpad and keyboard: letters, "123" for numbers, signs and arrows; Shift and Ctrl stay for one key; a key that is held goes on typing.
