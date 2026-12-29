@@ -2,6 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 7:18 PM EST: Easy Anti-Cheat WITHOUT ROOT, cause of 256 found (feat/eac, app build running)
+- DroidDeck (org main ea28ca75) passes Rocket League's current module on the Odin without root (301). A kernel recording of both showed why: EAC reads comm/cmdline/status of the game's PARENT. Ours had ended, so the parent was the hidden process 1. My reading "it wants to see process 1" was wrong; root and the phone's debugging access only worked because process 1 is visible there.
+- Fix: native/extra/parent.c (child subreaper, stays alive) + DroidDeck's 0029. Test as DirectGames' own user without root: 301, 2 of 2; without 0029: 261, 2 of 2. rooted.c, ns.c and the question for root are gone.
+- Not tested yet: the app build, online play this way, a phone with enforcing SELinux and the app system call filter.
+
 ## 2026-12-28 6:15 PM EST: Rocket League online with Easy Anti-Cheat, real players (owner, 6:08-6:12 PM; feat/eac 8502c7ad, rooted Odin 3 Portal)
 - The game's log: TryToPlayOnlineWithAntiCheat, a server in US-East (casual, Knock Out), "EAC: Beginning protected session", about two minutes, left by the player, "Ended protected session". No kick, no violation. About 119 frames a second.
 - The phone reached Android's heat stage "emergency" at 120 frames a second while charging.

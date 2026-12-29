@@ -1,4 +1,4 @@
-# x86-64 Linux programs, for Easy Anti-Cheat (attempt, not in the app)
+# x86-64 Linux programs, for Easy Anti-Cheat
 
 Easy Anti-Cheat lets a game in under Wine when the game's maker has switched that on. Valve's "Proton
 EasyAntiCheat Runtime" then hands over to a library for x86-64 Linux, and its starter looks into the game's
@@ -6,16 +6,14 @@ process (ptrace). Box64 has no complete ptrace, FEX with the changes below has.
 
 FEX runs in its Linux mode with DroidDeck's changes (`droiddeck/`; the ones for anti-cheat are by StonkGuy and maxjivi05).
 
-Tried on 2026-12-28 with Rocket League (Odin 3 Portal):
-- With Android's /proc as it is, Easy Anti-Cheat stops with launch error 261: it is mounted with `hidepid`, so an app
-  sees only its own processes, and Easy Anti-Cheat wants to see all there are.
-- With root, a new /proc without `hidepid` in mounts of the game's own (`ns.c`): "Easy Anti-Cheat successfully loaded".
-
-- Without root (the same day, Rocket League's module of 2026-12-18): launch error 256. It wants to look at process 1,
-  which Android hides from apps.
-
-So this is for phones with root: the game gets a real /proc, and Easy Anti-Cheat sees what there is to see. Nothing is
-answered for it. On a phone without root it says no, and that stays so.
+What it took for Rocket League (2026-12-28, its module of 2026-12-18), as an ordinary app without root:
+- Easy Anti-Cheat reads the name, command and state of the game's parent. Windows programs start each other and end;
+  Linux then gives the game to process 1, which Android hides from apps, and the answer was launch error 256. Our
+  starter `native/extra/parent.c` takes such children itself and stays until the last one has ended.
+- Android mounts /proc with `hidepid`, and Easy Anti-Cheat stops at that with launch error 261. DroidDeck's `0029`
+  shows the mount without that word: all of the game's own processes are there, other apps' stay hidden, as from
+  inside a container on a PC.
+- With both: "Easy Anti-Cheat successfully loaded".
 
 `patches/tracer-as-it-is.patch` is ours: a program that asks whether it is being traced gets the kernel's answer.
 What stays different from a PC, because it belongs to translating one kind of processor into another: the processor

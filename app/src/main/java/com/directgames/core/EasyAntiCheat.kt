@@ -11,12 +11,11 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Easy Anti-Cheat the way its makers and Valve meant it for systems like this one: Valve's "Proton
- * EasyAntiCheat Runtime" and a game whose maker has switched it on for Linux. Nothing of it is changed and
- * nothing is answered for it. It wants to see every process there is; Android shows an app only its own, so
- * this works with root alone (native/extra/rooted.c), and without it such a game says no.
+ * EasyAntiCheat Runtime" and a game whose maker has switched it on for Linux. Nothing of it is changed.
  *
  * Its starter looks into the game's process as only a real Linux can be asked to; so the game runs in x86-64
- * Wine for Linux with a small Linux around it, translated by FEX (native/fexlinux).
+ * Wine for Linux with a small Linux around it, translated by FEX (native/fexlinux). It also looks at the game's
+ * parent, so our own starter (native/extra/parent.c) stays until everything has ended.
  */
 object EasyAntiCheat {
     /** This file lies in the folder of a Wine that is made for Linux. */
@@ -28,31 +27,18 @@ object EasyAntiCheat {
     private val ready get() = File(runtime, "v2/lib64/easyanticheat_x64.so").isFile
     private val wine get() = Components.list(PartType.WINE).firstOrNull { it.kind == Kind.LINUX }
 
-    /** The places root is asked for at; see native/extra/rooted.c. */
-    val rooted by lazy { listOf("/system/bin", "/product/bin", "/system/xbin", "/sbin", "/debug_ramdisk", "/system_ext/bin", "/vendor/bin").any { File(it, "su").exists() } }
-
     private val seen = ConcurrentHashMap<String, Boolean>()
     /** Whether the game brings it: its folder lies beside the program or in one of the three folders above. */
     fun there(game: GameEntry): Boolean = game.app == null && game.exe.isNotEmpty() && seen.getOrPut(game.exe) {
         generateSequence(File(game.exe).parentFile) { it.parentFile }.take(4).any { File(it, "EasyAntiCheat/Settings.json").isFile }
     }
 
-    fun on(game: GameEntry): Boolean = there(game) && rooted && wine != null && File(linux, "fex/bin/FEX").isFile
+    fun on(game: GameEntry): Boolean = there(game) && wine != null && File(linux, "fex/bin/FEX").isFile
 
     fun with(game: GameEntry): GameEntry = if (on(game)) game.copy(parts = game.parts + (PartType.WINE to wine!!.name)) else game
 
-    /** Whether root lets this app do it. Newer versions of Magisk do not ask, they just say no. */
-    private fun allowed(): Boolean = runCatching {
-        val b = ProcessBuilder(File(Paths.libraries, "libdgrooted.so").path, "/system/bin/true").redirectErrorStream(true).redirectOutput(File("/dev/null"))
-        b.environment()["TMPDIR"] = File(Paths.run, "tmp").apply { mkdirs() }.path
-        val p = b.start()
-        // Where it does ask, the user needs a moment.
-        if (!p.waitFor(40, java.util.concurrent.TimeUnit.SECONDS)) { p.destroy(); false } else p.exitValue() == 0
-    }.getOrDefault(false)
-
     /** Gets the runtime from Steam, as Steam itself would; it is looked after every few days. */
     fun bring(online: Boolean, at: (String, Float) -> Unit) {
-        if (!allowed()) throw IOException("DirectGames needs root for this game\nAllow it in Magisk > Superuser")
         val note = File(runtime, ".directgames.json")
         if (ready && (!online || System.currentTimeMillis() - note.lastModified() < 3 * 86_400_000L)) return
         val steam = Shelf.store(StoreId.STEAM)
@@ -70,8 +56,8 @@ object EasyAntiCheat {
         if (!ready) throw IOException("Easy Anti-Cheat could not be loaded: Steam")
     }
 
-    /** A Linux program of [path] by root, which gives itself up before the program begins. */
-    fun start(before: List<String>, path: String): List<String> = listOf(File(Paths.libraries, "libdgrooted.so").path) + before + File(linux, "fex/bin/FEX").path + path
+    /** A program for x86-64 Linux at [path], with a parent that stays. */
+    fun start(before: List<String>, path: String): List<String> = listOf(File(Paths.libraries, "libdgparent.so").path) + before + File(linux, "fex/bin/FEX").path + path
 
     /**
      * Sound: Wine for Linux cannot reach Android's. Its driver hands everything to this helper
