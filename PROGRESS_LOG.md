@@ -2,7 +2,7 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
-## 2026-12-29 3:50 PM EST — The second screen everywhere, PC games in portrait, 4:3 handhelds (feat/two-everywhere, not merged)
+## 2026-12-29 3:50 PM EST — The second screen everywhere, PC games in portrait, 4:3 handhelds (main)
 - Owner, 3:22 PM: old consoles, Mac games and streams on the second screen as well, and PC games in portrait.
 - play/PlayScreen.kt: the base of all four screens with a running game (second screen, HUD, whose keys they are, the display's modes). ui: `Beside` is what the other screen asks of a game, `MenuFrame` the one frame of all menus. Old consoles: the first switch is the speed instead of the frame limit. On a television the buttons on the screen stay away, nobody can touch them there.
 - PC games upright (Options > Picture > Orientation, Settings > Game orientation, or in the running game): the picture at the top, below it a whole controller (retro/Upright.kt, `pc`) or a touchpad with mouse buttons, six keys and the way to the phone's keyboard (play/Controls.kt, `keysUp`); a button there goes back to the controller. Own layout and HUD place upright are kept apart from the wide ones. Mock-ups: owner, 3:00 PM ("all 3").
