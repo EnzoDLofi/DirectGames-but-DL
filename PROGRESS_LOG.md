@@ -6,7 +6,9 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 - Why: a tester's The Crew 2 (added by hand, no store mark on its page) got Ubisoft's login page at Play; from the desktop it started. Owner's rule: only games from Steam that need it, or games from a store, may ask.
 - Built: Ubisoft.on needs a store, Ea.on needs Steam. Tests: CoreTest (both), HomeTest (Play opens the game while nobody is signed in).
 - With it our stand-ins for Ubisoft and EA are off for games added by hand, also for people who are signed in.
-- Next: CI, Odin, then main on the owner's word; part of the coming release.
+- Then (owner, 9:48 PM): a switch "Ubisoft sign-in" / "EA sign-in" in Options > Game, off, shown only for a game added by hand that has that part (GameEntry.account; 6b3ccc19, run 52436107749 green, all languages).
+- Odin, 6b3ccc19: The Crew 2 (added by hand) starts without our stand-in and shows its world after 40 s; the switch is there and off. That Play asks while nobody is signed in and the switch is on: in HomeTest only.
+- Next: main on the owner's word; part of the coming release.
 
 ## 2026-12-28 9:37 PM EST: Easy Anti-Cheat, Mac picture and more ON MAIN (owner's order; tested code 7baa4662, run 52433957264 green)
 - Rocket League online as a new user on the Odin without root (owner, 9:31 PM, app e5b52e9c): question, download, fresh Windows, Epic sign-in, match with 7 real players, no kick.
