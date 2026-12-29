@@ -393,6 +393,10 @@ class GameActivity : PlayScreen() {
     // ---- the other screen
 
     override fun closeMenu() { menu = false }
+    override val deck get() = Deck.of(game?.deck)
+    override fun deck(all: List<Big>) = keep { it.copy(deck = Deck.text(all)) }
+    override fun pad(s: PadState?) { if (inGame || s == null) pads?.screen(s) }
+    override fun typeHere() = keyboard()
     override val busy get() = loading || problem != null || editor != null || tuner != null
     override val halted get() = paused
     override fun goOn() = resume()
