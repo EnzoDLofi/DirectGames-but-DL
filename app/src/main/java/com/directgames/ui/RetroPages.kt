@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.testTag
 import com.directgames.core.Slot
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -185,7 +186,7 @@ private fun ConsoleShelf(view: RetroView, all: List<Pair<Console, Int>>, first: 
         LazyRow(Modifier.testTag("consoles"), view.row, PaddingValues(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             itemsIndexed(all, key = { _, x -> x.first.id }) { i, (x, k) ->
                 // A touch brings a console to the front, the next one opens it.
-                ConsoleTile(x, k, Modifier.width(card), if (i == at) first else null, { view.front = x.id; onSettings(x) }, { view.front = x.id }, onShelf = true) { if (i == at) onOpen(x) else view.front = x.id }
+                ConsoleTile(x, k, Modifier.width(card), if (i == at) first else null, { view.front = x.id; onSettings(x) }, { view.front = x.id }, onShelf = true, chosen = i == at) { if (i == at) onOpen(x) else view.front = x.id }
             }
         }
     }
@@ -210,21 +211,21 @@ internal fun RetroScene(view: RetroView, search: String, wide: Boolean) {
             if (picture != null) Image(picture, null, part.floating(deep, -16f, 1.6f, 1.12f), contentScale = ContentScale.Crop)
             else {
                 val colour = Color(x.colour)
-                Box(part.drawBehind { drawRect(Brush.radialGradient(listOf(colour.copy(alpha = 0.95f), colour.copy(alpha = 0.55f), Color.Transparent), Offset(size.width * if (wide) 0.72f else 0.5f, size.height * 0.36f), size.maxDimension * if (wide) 0.72f else 0.8f)) })
-                consolePicture(id)?.let { Image(it, null, part.wrapContentSize(BiasAlignment(if (wide) 0.62f else 0f, if (wide) -0.72f else 0f)).fillMaxWidth(if (wide) 0.42f else 0.7f).fillMaxHeight(if (wide) 0.66f else 0.62f).floating(deep, 9f, 5f), contentScale = ContentScale.Fit) }
+                Box(part.drawBehind { drawRect(Brush.radialGradient(listOf(colour.copy(alpha = 0.95f), colour.copy(alpha = 0.55f), Color.Transparent), Offset(size.width * if (wide) 0.75f else 0.5f, size.height * 0.36f), size.maxDimension * if (wide) 0.72f else 0.8f)) })
+                consolePicture(id)?.let { Image(it, null, part.wrapContentSize(BiasAlignment(if (wide) 0.86f else 0f, if (wide) -0.72f else 0f)).fillMaxWidth(if (wide) 0.42f else 0.7f).fillMaxHeight(if (wide) 0.66f else 0.62f).floating(deep, 9f, 5f), contentScale = ContentScale.Fit) }
             }
         }
     }
     if (wide) Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Night.copy(alpha = 0.7f), 0.5f to Night.copy(alpha = 0.1f), 1f to Color.Transparent)))
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Night.copy(alpha = 0.35f), 0.2f to Color.Transparent, 0.4f to Night.copy(alpha = 0.08f), (if (wide) 0.72f else 0.58f) to Night.copy(alpha = 0.86f), 1f to Night)))
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Night.copy(alpha = 0.35f), 0.2f to Color.Transparent, 0.4f to Night.copy(alpha = 0.08f), (if (wide) 0.72f else 0.55f) to Night.copy(alpha = 0.86f), (if (wide) 1f else 0.62f) to Night, 1f to Night)))
 }
 
 @Composable
-internal fun ConsoleTile(c: Console, games: Int, modifier: Modifier, focus: FocusRequester?, onLong: () -> Unit, onFocus: () -> Unit = {}, onShelf: Boolean = false, onClick: () -> Unit) {
+internal fun ConsoleTile(c: Console, games: Int, modifier: Modifier, focus: FocusRequester?, onLong: () -> Unit, onFocus: () -> Unit = {}, onShelf: Boolean = false, chosen: Boolean = false, onClick: () -> Unit) {
     val colour = Color(c.colour)
     val lacks = RetroGames.missing(c).isNotEmpty()
     val own = rememberPicture(RetroArt.own(c.id, Slot.COVER), 400, RetroGames.art)
-    Column(modifier.choice(RoundedCornerShape(14.dp), 1.04f, focus, onFocus, onLong, onClick = onClick).background(if (onShelf) Color(0xFF151C2E) else Color.White.copy(alpha = 0.05f))) {
+    Column(modifier.choice(RoundedCornerShape(14.dp), 1.04f, focus, onFocus, onLong, onClick = onClick).background(if (onShelf) Color(0xFF151C2E) else Color.White.copy(alpha = 0.05f)).then(if (chosen) Modifier.border(2.5.dp, Brush.linearGradient(listOf(Cyan, Indigo)), RoundedCornerShape(14.dp)) else Modifier)) {
         Box(Modifier.fillMaxWidth().aspectRatio(0.92f).background(Brush.radialGradient(listOf(colour, colour.copy(alpha = 0.35f)))), contentAlignment = Alignment.Center) {
             if (own != null) Image(own, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else consolePicture(c.id)?.let { Image(it, null, Modifier.fillMaxSize(0.74f), contentScale = ContentScale.Fit) } ?: Text(c.short, color = Color.White, fontWeight = FontWeight.Black)
