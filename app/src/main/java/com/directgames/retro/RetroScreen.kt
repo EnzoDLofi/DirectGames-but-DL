@@ -441,7 +441,7 @@ class RetroScreen : PlayScreen() {
         val low = (top + to.second) / dp
         if (upright && low != end) { end = low; buttons.build() } else end = low
         // Its own place upright: below the picture where the buttons leave room, else in the corner.
-        if (upright && hudUp == null) { val y = if (box.height - top - to.second - room > 84 * dp) top + to.second + 8 * dp else top + 4 * dp; if (y != hudAt) { hudAt = y; hud?.turn(4 * dp to y) } }
+        if (upright && hudUp == null) { val y = if (Upright.gap((box.height - top - to.second - room) / dp, buttons.visibility == View.VISIBLE) > 84) top + to.second + 8 * dp else top + 4 * dp; if (y != hudAt) { hudAt = y; hud?.turn(4 * dp to y) } }
     }
 
     // ---- choices

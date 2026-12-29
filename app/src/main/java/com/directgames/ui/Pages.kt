@@ -181,6 +181,14 @@ internal fun SizePick(now: String?, usual: String, onCustom: () -> Unit, set: (S
     )
 }
 
+/** The same in a running game, with the sheet for an own size. */
+@Composable
+internal fun SizeLine(game: GameEntry, set: (String?) -> Unit) {
+    var own by remember { mutableStateOf(false) }
+    SizePick(game.size, Settings.size ?: Runner.usual(game), { own = true }, set)
+    if (own) SizeSheet(Runner.size(game), { own = false }) { own = false; set(it) }
+}
+
 @Composable
 internal fun SizeSheet(start: String, onClose: () -> Unit, onDone: (String) -> Unit) {
     var width by remember { mutableStateOf(start.substringBefore('x')) }
