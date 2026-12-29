@@ -1176,6 +1176,19 @@ class CoreTest {
         assertNull(p("readme.txt")); assertNull(p("drive_c/users/../../x")); assertNull(p("drive_c/windows/system.ini"))
     }
 
+    @Test fun `logs of old consoles lie by console and game`() {
+        val was = Settings.logPlace; val at = temp.newFolder("logs-here"); Settings.logPlace = at.path
+        try {
+            fun put(path: String, start: String) = File(Logs.root, "$path/current/info.txt").apply { parentFile!!.mkdirs(); writeText("== App\n\n== Start\n$start\nEngine: x\n") }
+            put("Okami", "PlayStation 2"); put("Portal 2", "DirectGames 0.8.1"); File(Logs.root, "Okami/2026-12-29_07-00-00").mkdirs()
+            Logs.sort(setOf("PlayStation 2", "NES")); Logs.sort(setOf("PlayStation 2", "NES"))
+            assertTrue(File(Logs.root, "Retro/PlayStation 2/Okami/current/info.txt").isFile); assertTrue(File(Logs.root, "Retro/PlayStation 2/Okami/2026-12-29_07-00-00").isDirectory)
+            assertFalse(File(Logs.root, "Okami").exists()); assertTrue(File(Logs.root, "Portal 2/current/info.txt").isFile)
+            assertEquals(File(Logs.root, "Retro/PlayStation 2/Okami"), Logs.of("Okami", "x", "PlayStation 2")); assertNull(Logs.of("Okami", "x"))
+            assertEquals(setOf("Okami", "Portal 2"), Logs.games().map { it.name }.toSet())
+        } finally { Settings.logPlace = was }
+    }
+
     @Test fun `logs keep five starts and no secrets`() {
         val d = java.nio.file.Files.createTempDirectory("logs").toFile()
         for (i in 1..7) java.io.File(d, "2026-12-2${i}_10-00-00").apply { mkdirs() }.resolve("wine.log").writeText("x")

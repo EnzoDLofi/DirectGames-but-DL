@@ -362,7 +362,7 @@ private fun RetroOptions(g: RetroGame, onClose: () -> Unit, onPlay: () -> Unit, 
             if (RetroGames.settings(g.id, core).isNotEmpty()) Line("Own settings of this game", "Remove", warn = true) { RetroGames.reset(g.id, core); version++ }
             Line("Choose a cover") { picture = true }
             Line("Find the cover again") { g.cover.delete(); RetroGames.art++; scope.launch(Dispatchers.IO) { val ok = runCatching { RetroArt.find(g) }.getOrDefault(false); if (ok) RetroGames.art++; withContext(Dispatchers.Main) { if (!ok) Toast.makeText(context, Words.of("No cover found"), Toast.LENGTH_SHORT).show() } } }
-            com.directgames.core.Logs.of(g.name, g.id)?.let { d -> Line("Share log") { scope.launch { withContext(Dispatchers.IO) { runCatching { com.directgames.core.Logs.pack(context, d) } }.onSuccess { com.directgames.core.Logs.share(context, it) }.onFailure { Toast.makeText(context, "That did not work", Toast.LENGTH_LONG).show() } } } }
+            com.directgames.core.Logs.of(g.name, g.id, g.system.title)?.let { d -> Line("Share log") { scope.launch { withContext(Dispatchers.IO) { runCatching { com.directgames.core.Logs.pack(context, d) } }.onSuccess { com.directgames.core.Logs.share(context, it) }.onFailure { Toast.makeText(context, "That did not work", Toast.LENGTH_LONG).show() } } } }
             Line("File", note = g.file) {}
             if (g.discs.size > 1) Line("Discs", "${g.discs.size}") {}
         }

@@ -184,7 +184,8 @@ class RetroScreen : ComponentActivity() {
             val file = RetroEngines.prepare(g)
             if (leaving) { ui.post { finish() }; return }
             val e = entry ?: return
-            val run = Logs.begin(this, e, "${g.system.title}\nEngine: ${core.title} (${core.id})\nFile: ${g.file}\nSettings: ${chosen()}\n" + about(g, file))
+            Logs.sort(Consoles.all.map { it.title }.toSet())
+            val run = Logs.begin(this, e, "${g.system.title}\nEngine: ${core.title} (${core.id})\nFile: ${g.file}\nSettings: ${chosen()}\n" + about(g, file), g.system.title)
             log = run
             Paths.run.mkdirs(); running.writeText(g.name)
             began = System.currentTimeMillis(); RetroGames.played(g.id)

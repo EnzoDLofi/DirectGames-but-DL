@@ -427,7 +427,7 @@ fun SettingsPage(activity: MainActivity, files: (() -> Unit) -> Unit) {
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp))
                 else {
                     if (games.isEmpty()) Text("No game logs yet", Modifier.padding(12.dp), color = Color.White)
-                    for (g in games) Line(g.name, day(File(g, "current/info.txt").lastModified())) {
+                    for (g in games) Line(g.name + if (g.parentFile?.parentFile?.name == Logs.RETRO) "  ·  ${g.parentFile!!.name}" else "", day(File(g, "current/info.txt").lastModified())) {
                         send { Logs.pack(activity, g) }
                     }
                     Line("The app itself") { send { Logs.packApp(activity) } }
