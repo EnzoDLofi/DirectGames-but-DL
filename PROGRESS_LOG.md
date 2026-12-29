@@ -2,6 +2,10 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-29 7:12 AM EST — Pull request #15 merged after a test on the Red Magic (owner, 6:33 AM: "if good have it merge")
+- #15 (poyrazmuhasebe, issue #10): the on-screen controller is there from the start of a game. Red Magic 12 Pro, Adreno 850, its test app beside main, own test program that asks XInput at its start: main = no controller, it comes 0.7 s later (2 of 2); #15 = there at once (3 of 3), the on-screen A arrives on the same controller. On-screen buttons Off = not there. A real controller, plugged in before or after the start, is the same first controller. Horizon Zero Dawn: D-pad and A of the screen work in its menu. No crash.
+- Not tried: Ys X itself (not at hand), steering with a keyboard and mouse connected. Backup refs/backup/20261229/main-before-pr15. Not released.
+
 ## 2026-12-29 6:47 AM EST — Tasks > Performance no longer springs back up (main)
 - Mali tester (Telegram, 0.8.0, Mali-G720, video): the page went back to the top by itself. Cause: moved by a finger a list came to rest at the nearest top of a line; with the tall processor card at the top that was the card's own top, also from the very end of the list. Fix: the end of a list is a resting place too (`ListPlace.nearest`), for all menus.
 - Proof: `a page moved to its end with a finger stays there` fails without the fix (run 52513393466) and passes with it (run 52513389272, all jobs green). A first version of the test passed without the fix: the test menu counts as moved by a controller, so touch has to be said. NOT device-tested.
