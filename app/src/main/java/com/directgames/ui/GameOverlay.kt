@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.directgames.core.GameEntry
 import com.directgames.core.Look
@@ -31,7 +32,6 @@ import com.directgames.core.Pace
 import com.directgames.core.Settings
 import com.directgames.play.GameActivity
 import com.directgames.play.Hud
-import com.directgames.play.SecondScreen
 import com.directgames.stores.CloudSaves
 import com.directgames.stores.StoreId
 
@@ -104,28 +104,15 @@ fun GameOverlay(a: GameActivity) = AppTheme {
         Notes(a.notes)
         // With another screen the menu lies there.
         if (a.menu && !a.second.open) {
-            Box(Modifier.fillMaxSize().background(Color(0x88000000)))
-            // Hangs from the top, so that title and tabs stay put while the lines below come and go.
-            MenuBody(a, Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(12.dp).widthIn(max = 470.dp).fillMaxWidth()
-                .background(Color(0xF2121828), RoundedCornerShape(24.dp)).glass(RoundedCornerShape(24.dp), 0.6f).padding(14.dp), beside = false)
+            MenuBody(a, overGame(a.upright), beside = false)
         }
     }
 }
 
 /** The menu's title, tabs and lines. [beside] a game, on the other screen, it is there all the time and used by touch, until the controller is sent to it. */
 @Composable
-fun MenuBody(a: GameActivity, modifier: Modifier, beside: Boolean) {
-    val game = a.game
-    val names = listOf("Game", "Frames", "Picture", "HUD", "Controls", "Tasks") + (game?.origin?.store?.takeIf { (it == StoreId.STEAM || it == StoreId.GOG) && !a.desktop }?.let { listOf(it.short) } ?: emptyList())
-    var tab by remember { mutableIntStateOf(Settings.menuTab.coerceIn(names.indices)) }
-    fun go(to: Int) { tab = to; Settings.menuTab = to; a.picks.open = null }
-    // Settings are no Compose state; reading this redraws the lines after a change. They stay the
-    // same lines, so the controller keeps its place.
-    var version by remember { mutableIntStateOf(0) }
+fun MenuFrame(a: Beside, title: String, names: List<String>, tab: Int, onTab: (Int) -> Unit, modifier: Modifier, beside: Boolean, side: Dp = 18.dp, corner: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
     val list = remember { FocusRequester() }
-    val look = game?.look ?: Look()
-    var picking by remember { mutableStateOf(false) }
-    if (picking) LosslessPicker({ picking = false }) { f -> picking = false; a.lossless(f) { it?.let { w -> Toast.makeText(a, w, Toast.LENGTH_LONG).show() } } }
     if (a.menu) {
         FocusFirst(list, tab to a.lost, a.lines[tab].focus)
         DisposableEffect(Unit) { a.menuInFront(true); onDispose { a.menuInFront(false) } }
@@ -134,7 +121,7 @@ fun MenuBody(a: GameActivity, modifier: Modifier, beside: Boolean) {
         modifier
             .onPreviewKeyEvent { e ->
                 val step = shoulder(e)
-                if (step != 0 && e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) go((tab + step + names.size) % names.size)
+                if (step != 0 && e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) onTab((tab + step + names.size) % names.size)
                 step != 0
             }
             .onFocusChanged { if (a.menu) a.selected = it.hasFocus },
@@ -143,59 +130,86 @@ fun MenuBody(a: GameActivity, modifier: Modifier, beside: Boolean) {
         // The keyboard leaves little room; what one types into and what comes back need it.
         val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
         if (!typing && !beside) Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(game?.name ?: "", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 6.dp))
-            Box(Modifier.size(48.dp).choice(RoundedCornerShape(50)) { a.menu = false }, contentAlignment = Alignment.Center) { Text("✕", color = Color.White) }
+            Name(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 6.dp))
+            corner()
+            Box(Modifier.size(48.dp).choice(RoundedCornerShape(50)) { a.closeMenu() }, contentAlignment = Alignment.Center) { Text("✕", color = Color.White) }
         }
-        if (!typing) TabRow(names, tab, keys = 1) { go(it) }
+        if (!typing) TabRow(names, tab, keys = 1, side = side) { onTab(it) }
         key(tab) {
             CompositionLocalProvider(LocalPicks provides a.picks, LocalLines provides a.lines[tab]) {
-                Lines(a.places[tab], Modifier.weight(1f, fill = false).focusRequester(list).focusRestorer().focusGroup()) {
-                    version.let {
-                        when (tab) {
-                            0 -> {
-                                if (a.menu) Line("Resume") { a.menu = false }
-                                Line("Pause") { a.pause() }
-                                Line("Keyboard") { a.keyboard() }
-                                if (a.second.there) Pick("Second screen", listOf(Option("Automatic", SecondScreen.AUTO), Option("On", SecondScreen.ON), Option("Off", SecondScreen.OFF)), Settings.second) { a.second.choose(it) }
-                                if (a.second.open) Line("Swap screens") { a.second.swap() }
-                                Line(if (a.desktop) "Close desktop" else "Quit game", warn = true) { a.quit() }
-                            }
-                            1 -> {
-                                LimitPick(a.limit, null, look, game?.hz ?: 0, a.rates) { a.choose(it ?: 0) }
-                                // Found when something changes, so that no line comes and goes by itself.
-                                val best = remember(look, a.limit, game?.hz) { if (look.making) Pace.suggest(a.reach.best, a.rates) else null }
-                                best?.let { s ->
-                                    if (s != Pace.step(a.limit, look.times, a.rates)) Line("Suggested", s.full) { a.take(s) }
-                                }
-                                MadeLines(look, a.adding, { picking = true }) { a.look(it) }
-                                RefreshPick(game?.hz ?: 0, a.rates) { a.hz(it) }
-                                VsyncPick(game?.vsync ?: 0) { a.vsync(it) }
-                            }
-                            2 -> PictureLines(game?.shape ?: 0, look, { a.shape(it) }) { a.look(it) }
-                            3 -> {
-                                fun changed() { a.redrawHud(); version++ }
-                                HudLines(a.hudSize, { a.chooseHud(it) }, ::changed)
-                                if (a.openGl) Line("OpenGL FPS graph", onOff(game?.graph == true)) { a.graph(game?.graph != true) }
-                            }
-                            4 -> {
-                                ControlLines(com.directgames.core.Handling.now, a.layout, true, version, { version++ }, { a.redrawButtons() }, { a.editLayout() }, { a.measureGyro() }) { a.layout(it) }
-                            }
-                            5 -> {
-                                TaskTabs(listOf("Programs", "Performance", "Details"), a.taskPage) { a.taskPage = it; a.picks.open = null }
-                                when (a.taskPage) {
-                                    0 -> TaskLines(game?.exe?.let { java.io.File(it).parentFile }, { a.tasks() }, { a.end(it) }) { a.start(it) }
-                                    1 -> {
-                                        var choosing by remember { mutableStateOf(false) }
-                                        if (choosing) CoresSheet(a.game?.cores, a.game?.coresSeen ?: Settings.coresSeen, remember { a.automaticCores() }, { choosing = false }, { a.cores(it) }) { a.cores(it) }
-                                        LoadPage(coresSay(a.game?.cores), a.coresUsed, { choosing = true }) { a.load() }
-                                    }
-                                    else -> FactLines(remember { a.facts() })
-                                }
-                            }
-                            else -> SteamLines(game?.origin?.app, a.steam)
+                Lines(a.places[tab], Modifier.weight(1f, fill = false).focusRequester(list).focusRestorer().focusGroup()) { content() }
+            }
+        }
+    }
+}
+
+/** The menu over a game: hangs from the top, so that title and tabs stay put while the lines below come and go. */
+@Composable
+internal fun BoxScope.overGame(upright: Boolean = false): Modifier {
+    // Upright it lies over the buttons, and the picture stays in view.
+    val place = if (upright) Modifier.align(Alignment.BottomCenter).fillMaxHeight(0.62f).wrapContentHeight(Alignment.Bottom) else Modifier.align(Alignment.TopEnd)
+    Box(Modifier.fillMaxSize().background(Color(0x88000000)))
+    return place.safeDrawingPadding().padding(12.dp).widthIn(max = 470.dp).fillMaxWidth().background(Color(0xF2121828), RoundedCornerShape(24.dp)).glass(RoundedCornerShape(24.dp), 0.6f).padding(14.dp)
+}
+
+/** The menu of a Windows game. */
+@Composable
+fun MenuBody(a: GameActivity, modifier: Modifier, beside: Boolean) {
+    val game = a.game
+    val names = listOf("Game", "Frames", "Picture", "HUD", "Controls", "Tasks") + (game?.origin?.store?.takeIf { (it == StoreId.STEAM || it == StoreId.GOG) && !a.desktop }?.let { listOf(it.short) } ?: emptyList())
+    var tab by remember { mutableIntStateOf(Settings.menuTab.coerceIn(names.indices)) }
+    // Settings are no Compose state; reading this redraws the lines after a change. They stay the
+    // same lines, so the controller keeps its place.
+    var version by remember { mutableIntStateOf(0) }
+    val look = game?.look ?: Look()
+    var picking by remember { mutableStateOf(false) }
+    if (picking) LosslessPicker({ picking = false }) { f -> picking = false; a.lossless(f) { it?.let { w -> Toast.makeText(a, w, Toast.LENGTH_LONG).show() } } }
+    MenuFrame(a, game?.name ?: "", names, tab, { tab = it; Settings.menuTab = it; a.picks.open = null }, modifier, beside) {
+        version.let {
+            when (tab) {
+                0 -> {
+                    if (a.menu) Line("Resume") { a.menu = false }
+                    Line("Pause") { a.pause() }
+                    Line("Keyboard") { a.keyboard() }
+                    SecondLines(a)
+                    Line(if (a.desktop) "Close desktop" else "Quit game", warn = true) { a.quit() }
+                }
+                1 -> {
+                    LimitPick(a.limit, null, look, game?.hz ?: 0, a.rates) { a.choose(it ?: 0) }
+                    // Found when something changes, so that no line comes and goes by itself.
+                    val best = remember(look, a.limit, game?.hz) { if (look.making) Pace.suggest(a.reach.best, a.rates) else null }
+                    best?.let { s ->
+                        if (s != Pace.step(a.limit, look.times, a.rates)) Line("Suggested", s.full) { a.take(s) }
+                    }
+                    MadeLines(look, a.adding, { picking = true }) { a.look(it) }
+                    RefreshPick(game?.hz ?: 0, a.rates) { a.hz(it) }
+                    VsyncPick(game?.vsync ?: 0) { a.vsync(it) }
+                }
+                2 -> {
+                    GameTurnPick(game?.turn) { a.turn(it) }
+                    PictureLines(game?.shape ?: 0, look, { a.shape(it) }) { a.look(it) }
+                }
+                3 -> {
+                    fun changed() { a.redrawHud(); version++ }
+                    HudLines(a.hudSize, { a.chooseHud(it) }, ::changed)
+                    if (a.openGl) Line("OpenGL FPS graph", onOff(game?.graph == true)) { a.graph(game?.graph != true) }
+                }
+                4 -> {
+                    ControlLines(com.directgames.core.Handling.now, a.layout, true, version, { version++ }, { a.redrawButtons() }, { a.editLayout() }, { a.measureGyro() }) { a.layout(it) }
+                }
+                5 -> {
+                    TaskTabs(listOf("Programs", "Performance", "Details"), a.taskPage) { a.taskPage = it; a.picks.open = null }
+                    when (a.taskPage) {
+                        0 -> TaskLines(game?.exe?.let { java.io.File(it).parentFile }, { a.tasks() }, { a.end(it) }) { a.start(it) }
+                        1 -> {
+                            var choosing by remember { mutableStateOf(false) }
+                            if (choosing) CoresSheet(a.game?.cores, a.game?.coresSeen ?: Settings.coresSeen, remember { a.automaticCores() }, { choosing = false }, { a.cores(it) }) { a.cores(it) }
+                            LoadPage(coresSay(a.game?.cores), a.coresUsed, { choosing = true }) { a.load() }
                         }
+                        else -> FactLines(remember { a.facts() })
                     }
                 }
+                else -> SteamLines(game?.origin?.app, a.steam)
             }
         }
     }

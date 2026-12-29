@@ -97,6 +97,67 @@ class UprightTest {
         }
     }
 
+    /** Nothing beside the display or on each other, and nothing on the picture. */
+    private fun apart(what: String, all: List<com.directgames.play.Control>, w: Float, h: Float, top: Float) {
+        for (b in all) assertTrue("$what: ${b.id} at ${b.x} ${b.y}", b.x - b.r - b.wide >= -0.5f && b.x + b.r + b.wide <= w + 0.5f && b.y + b.r <= h + 0.5f && b.y - b.r >= top - 0.5f)
+        for (i in all.indices) for (j in 0 until i) {
+            val p = all[i]; val q = all[j]
+            // Bars are boxes, so that is what is looked at.
+            assertTrue("$what: ${p.id} on ${q.id}", max(abs(p.x - q.x) - p.wide - q.wide - p.r - q.r, abs(p.y - q.y) - p.r - q.r) >= -0.5f || hypot(max(abs(p.x - q.x) - p.wide - q.wide, 0f), p.y - q.y) >= p.r + q.r - 0.5f)
+        }
+        assertEquals(what, all.size, all.map { it.id }.toSet().size)
+    }
+
+    @Test fun `a PC game upright has a whole controller, or a touchpad and keys`() {
+        for ((w, h) in listOf(411f to 891f, 360f to 640f, 540f to 960f, 480f to 853f, 673f to 841f)) for (size in listOf(0.7f, 1f, 1.2f)) {
+            val top = max(h - Upright.pc.room(w, size), h / 3); apart("pad $w x $h, $size", Upright.pc.controls("", w, h, size, top), w, h, top)
+            val low = max(h - com.directgames.play.keysUpRoom(w, size), h / 3); apart("keys $w x $h, $size", com.directgames.play.keysUp(w, h, size, low), w, h, low)
+        }
+        var s = PadState()
+        val f = Fingers(Upright.pc.controls("", 411f, 891f, 1f, 400f), { s = it })
+        fun press(id: String): PadState { val b = f.controls.first { it.id == id }; assertTrue(f.down(1, b.x, b.y)); return s }
+        for ((id, bit) in listOf("0" to 0, "1" to 1, "2" to 2, "3" to 3, "4" to 4, "5" to 5, "6" to 6, "7" to 7, "8" to 8, "9" to 9)) { assertEquals(id, 1 shl bit, press(id).buttons); f.up(1) }
+        assertEquals(1f, press("16").axes[4]); f.up(1); assertEquals(1f, press("17").axes[5]); f.up(1)
+        // The touchpad is no button: a finger there is a mouse's.
+        val k = Fingers(com.directgames.play.keysUp(411f, 891f, 1f, 400f), { s = it }); val pad = k.controls.first { it.area }
+        assertFalse(k.down(1, pad.x, pad.y))
+        val left = k.controls.first { it.id == "left" }; assertTrue(k.down(1, left.x, left.y)); assertEquals(setOf(Act.LEFT), s.keys); k.up(1)
+        // A picture of 4:3 leaves both all the room they want.
+        assertTrue(411f * 3 / 4 + Upright.pc.room(411f, 1f) < 891f && 411f * 3 / 4 + com.directgames.play.keysUpRoom(411f, 1f) < 891f)
+        val screen = OnScreen(a, {}, Touch({ _, _, _, _ -> }, { _, _ -> }), { false }) {}
+        val d = a.resources.displayMetrics.density; val w = (411 * d).toInt(); val h = (891 * d).toInt(); Settings.touchOpacity = 100
+        fun lay() { screen.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY)); screen.layout(0, 0, w, h) }
+        a.setContentView(screen); lay(); shadowOf(android.os.Looper.getMainLooper()).idle()
+        for ((name, l) in listOf("pc" to Upright.pc { 308f }, "pc-keys" to Upright.pcKeys { 308f })) {
+            screen.layout = l; lay()
+            assertEquals(name == "pc", l.pad)
+            val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            Canvas(b).apply { drawColor(Color.BLACK); drawRect(0f, 0f, w.toFloat(), 308 * d, Paint().apply { color = 0xFF4A6072.toInt() }); screen.draw(this) }
+            File("build/shots").apply { mkdirs() }.resolve("upright-$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) }
+        }
+    }
+
+    @Test fun `beside the picture a finger is no mouse, on it it counts from its corner`() {
+        val sent = ArrayList<List<Float>>(); val d = a.resources.displayMetrics.density
+        val screen = OnScreen(a, {}, Touch({ f, x, y, _ -> sent += listOf(f.toFloat(), x, y) }, { _, _ -> }), { false }) {}
+        screen.measure(MeasureSpec.makeMeasureSpec(822, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(1782, MeasureSpec.EXACTLY)); screen.layout(0, 0, 822, 1782)
+        val picture = android.view.View(a).apply { layout(0, 60, 822, 676) }
+        screen.layout = Upright.pc { 676 / d }; screen.picture = picture
+        fun finger(x: Float, y: Float) { for (e in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) screen.onTouchEvent(MotionEvent.obtain(0, 10, e, x, y, 0)) }
+        finger(400f, 20f); assertTrue("above the picture", sent.isEmpty())
+        finger(400f, 160f); assertEquals(listOf(400f, 100f), sent.first().drop(1))
+    }
+
+    @Test fun `the recommended size follows the screen and how it is held`() {
+        val game = com.directgames.core.GameEntry("x", "X", "/x.exe"); val run = com.directgames.core.Runner; val phone = com.directgames.core.Phone
+        // AYANEO Pocket Vert, Retroid Pocket Classic, Anbernic RG 406V; a usual phone, a tablet of 3:2.
+        assertEquals(listOf(true, true, true, false, false), listOf(1600 to 1440, 1240 to 1080, 960 to 720, 1080 to 1920, 2160 to 1440).map { (w, h) -> phone.square(w, h) })
+        assertEquals("1280x720", run.size(game)); assertEquals("1024x768", run.size(game.copy(turn = "up"))); assertEquals("1280x720", run.size(game.copy(turn = "auto")))
+        try { phone.square = true; assertEquals("1024x768", run.size(game)); assertEquals("1920x1080", run.size(game.copy(size = "1920x1080"))) } finally { phone.square = false }
+        Settings.gameTurn = "up"; assertEquals("1024x768", run.size(game)); assertEquals("1280x720", run.size(game.copy(turn = "across"))); assertEquals("a Mac game is never held upright", "1280x720", run.size(game.copy(mac = true)))
+        Settings.gameTurn = "across"
+    }
+
     @Test fun `a layout of the user's own keeps the console's names`() {
         val mine = Layout.copy(Upright.layout("ps2", "") { 400f }, 411f, 891f)
         try {

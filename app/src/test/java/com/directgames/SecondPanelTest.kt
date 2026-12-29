@@ -56,7 +56,7 @@ class SecondPanelTest {
             AppTheme { CompositionLocalProvider(LocalInputModeManager provides input, LocalFloor provides floor) {
                 Column(Modifier.fillMaxSize().background(Night).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(Modifier.weight(1f)) {
-                        Numbers(58f, 51, List(80) { if (it == 60) 31f else 56f + it % 5 }, 0.46f, 61, 0.93f, 58, 6041, 7680, 71, 9.3f, false) {
+                        NumbersView(58f, 51, List(80) { if (it == 60) 31f else 56f + it % 5 }, Numbers(0.46f, 61, 0.93f, 58, 6041, 7680, 71, 9.3f, false)) {
                             Quick("Frame limit", "60", true, { done += "more" }) { done += "limit" }
                             Quick("Frame generation", "LSFG ×2", true, {}) {}
                             Quick("Upscaling", "Off", false, {}) {}

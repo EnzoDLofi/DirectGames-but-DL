@@ -2,6 +2,14 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-29 3:50 PM EST — The second screen everywhere, PC games in portrait, 4:3 handhelds (feat/two-everywhere, not merged)
+- Owner, 3:22 PM: old consoles, Mac games and streams on the second screen as well, and PC games in portrait.
+- play/PlayScreen.kt: the base of all four screens with a running game (second screen, HUD, whose keys they are, the display's modes). ui: `Beside` is what the other screen asks of a game, `MenuFrame` the one frame of all menus. Old consoles: the first switch is the speed instead of the frame limit. On a television the buttons on the screen stay away, nobody can touch them there.
+- PC games upright (Options > Picture > Orientation, Settings > Game orientation, or in the running game): the picture at the top, below it a whole controller (retro/Upright.kt, `pc`) or a touchpad with mouse buttons, six keys and the way to the phone's keyboard (play/Controls.kt, `keysUp`); a button there goes back to the controller. Own layout and HUD place upright are kept apart from the wide ones. Mock-ups: owner, 3:00 PM ("all 3").
+- "Recommended" picture size: 1024x768 instead of 1280x720 upright and on displays about as high as wide (below 1.42:1): Retroid Pocket Classic 1240x1080, Anbernic RG 406V 960x720, RG 477V 1280x960, AYANEO Pocket Vert 1600x1440. Those have their buttons below the display and show pictures across; portrait is not for them.
+- Shown on hidden displays (Odin: upright 720x1280, 4:3 960x720, Super Mario World on two; Red Magic: DEFCON for Mac on two): both kinds of buttons, the switch between them, the pointer, the menu below the picture, swapping, a screen taken away while the game is on it. All 60 FPS as before.
+- Owed: a stream on two screens, a phone turned by hand (Auto), a real 4:3 handheld, the layout editor upright. Next: Nintendo DS on both screens.
+
 ## 2026-12-29 3:15 PM EST — A second screen: AYN Thor, Retroid Pocket Duo, the attachment for handhelds (main)
 - Why: owner, 2:09 and 2:19 PM: six mock-ups ("I want it all but yes 1 and 2 for starters"), and it has to work with Retroid's screen attachment, too.
 - play/SecondScreen.kt: a window on the other display that never takes the keys, so the controller stays with the game. Everything of the game's picture (`stage`: surface, buttons, HUD) goes over as a whole when the two are swapped, also while the game runs. ui/SecondPanel.kt: the numbers with four quick switches (a long touch opens the menu there), the menu, swap, and dark until touched. The controller's menu button opens the menu on that screen; keys are handed over.
