@@ -20,13 +20,14 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
-import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.Modifier
 import com.directgames.core.*
 import com.directgames.stores.CloudSaves
 import com.directgames.stores.Engine
@@ -37,21 +38,21 @@ import com.directgames.stores.Ea
 import com.directgames.stores.Rockstar
 import com.directgames.stores.StoreId
 import com.directgames.stores.Ubisoft
-import com.directgames.ui.AppTheme
 import com.directgames.ui.GameOverlay
 import com.directgames.ui.LineMemory
 import com.directgames.ui.ListPlace
 import com.directgames.ui.Note
 import com.directgames.ui.Picks
-import com.directgames.ui.SecondPage
-import com.directgames.ui.SecondPanel
-import com.directgames.ui.Sheets
+import com.directgames.ui.LimitQuick
+import com.directgames.ui.LookQuicks
+import com.directgames.ui.MenuBody
+import com.directgames.ui.Numbers
 import com.directgames.ui.SteamPlace
 import kotlin.concurrent.thread
 import kotlin.math.roundToInt
 
 /** One running game, full screen. */
-class GameActivity : ComponentActivity() {
+class GameActivity : PlayScreen() {
     companion object {
         private const val CLOSING = "Closing the game"
 
@@ -62,13 +63,13 @@ class GameActivity : ComponentActivity() {
 
     var game by mutableStateOf<GameEntry?>(null); private set
     var loading by mutableStateOf(true); private set
-    var menu by mutableStateOf(false)
+    override var menu by mutableStateOf(false)
     /** The menu opens again as it was left. */
-    val picks = Picks()
+    override val picks = Picks()
     /** Of the Tasks tab: programs, performance or details. */
     var taskPage by mutableIntStateOf(0)
-    val lines = List(7) { t -> LineMemory(Settings.menuLine(t)) }
-    val places = List(7) { ListPlace() }
+    override val lines = List(7) { t -> LineMemory(Settings.menuLine(t)) }
+    override val places = List(7) { ListPlace() }
     var problem by mutableStateOf<String?>(null); private set
     var hudSize by mutableStateOf(Settings.hud); private set
     var limit by mutableStateOf(0); private set
@@ -77,19 +78,8 @@ class GameActivity : ComponentActivity() {
     val desktop get() = intent.getBooleanExtra("desktop", false)
 
     private lateinit var view: GameView
-    private var hud: Hud? = null
-    /** The other screen, where there is one. */
-    lateinit var second: SecondScreen; private set
-    /** All that belongs to the game's picture; it goes from screen to screen as a whole. */
-    private lateinit var stage: FrameLayout
-    private val typist by lazy { TypingView(this) }
-    /** What has the keys while the game is played. */
-    private val hand: View get() = if (second.swapped) typist else view
-    private val writes: Typist get() = hand as Typist
-    /** Where the menu is. */
-    private val front: View get() = second.ear ?: cover
+    override val gameView: View get() = view
     @Volatile private var engine: String? = null
-    private lateinit var cover: ComposeView
     private lateinit var buttons: OnScreen
     private var pads: Pads? = null
     @Volatile private var runner: Runner? = null
@@ -139,28 +129,18 @@ class GameActivity : ComponentActivity() {
         buttons = OnScreen(this, { s -> if (inGame && buttons.layout.pad) pads?.screen(s) }, finger, { relative || Handling.now.touchpad || !buttons.layout.pad }, { keyboard() }) { pads?.release(); buttons.release(); menu = true }
         buttons.layout = Layout.of(entry.layout)
         buttons.visibility = View.GONE
-        cover = ComposeView(this)
         val counter = Hud(this, Phone.current.shortName, Components.chosen(PartType.WINE, entry.parts[PartType.WINE])?.name ?: "", entry.hudPlace ?: Settings.hudPlace) { x, y ->
             // Each game keeps its own place; a new game starts with the last one.
             Settings.hudPlace = x to y
             keep { it.copy(hudPlace = x to y) }
         }
+        counter.holder.visibility = View.GONE
         hud = counter
-        dress()
-        stage = FrameLayout(this).apply {
+        lay(FrameLayout(this).apply {
             addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(buttons, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(counter.holder, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        }
-        val home = FrameLayout(this).apply {
-            addView(stage, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            addView(typist, FrameLayout.LayoutParams(1, 1))
-            addView(cover, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        }
-        typist.isFocusable = false
-        second = SecondScreen(this, home, stage, { AppTheme { SecondPanel(this); Sheets(second.floor) } }, ::moved)
-        cover.setContent { GameOverlay(this) }
-        setContentView(home)
+        }) { GameOverlay(this) }
         view.requestFocus()
 
         val (w, h) = Runner.size(entry).split('x').map { it.toInt() }
@@ -350,17 +330,27 @@ class GameActivity : ComponentActivity() {
             tasks().sumOf { it.memory }, s.ramUsedBytes shr 20, s.ramTotalBytes shr 20,
         )
     }
-    /** For the other screen: what the HUD says, too. */
-    class Numbers(val load: com.directgames.core.Load, val battery: Int?, val watts: Float, val charging: Boolean)
-    fun numbers(): Numbers { val s = metrics.snapshot(); val b = s.battery; return Numbers(load(s), b.percent, kotlin.math.abs(b.watts), b.charging) }
+    // ---- the other screen
+
+    override fun closeMenu() { menu = false }
+    override val busy get() = loading || problem != null || editor != null || tuner != null
+    override val halted get() = paused
+    override fun goOn() = resume()
+    override val art get() = game?.let { it.art.takeIf { f -> f.isFile } ?: it.picture() }
+    override fun reading() = Screen.stats().let { (if (it.made) it.shown else it.fps) to it.slowMs }
+    override fun numbers(): Numbers { val s = metrics.snapshot(); return Numbers.of(s, load(s).busy) }
+    @Composable override fun MenuHere(modifier: Modifier) = MenuBody(this, modifier, beside = true)
+    @Composable override fun Switches(row: RowScope, more: (String) -> Unit) = with(row) {
+        LimitQuick(limits(), allowed, { more("Frames") }) { choose(it) }
+        LookQuicks(game?.look ?: Look(), more) { look(it) }
+    }
+
     /** The frame limits that make sense now, "none" first where there may be none. */
     fun limits(): List<Int> {
         val g = game ?: return listOf(0)
         val usable = rates.filter { it.roundToInt() == g.hz }.ifEmpty { rates }
         return if (g.look.making) Pace.steps(g.look.times, usable).map { it.fps } else listOf(0) + Pace.limits(usable)
     }
-    /** The limit in force, 0 = none. */
-    val limited get() = allowed
 
     /** The cores the running game is on, null = all. */
     var coresUsed by mutableStateOf<List<Int>?>(null); private set
@@ -467,9 +457,7 @@ class GameActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        if (game == null) return
-        second.stop()
-        if (isFinishing) return
+        if (isFinishing || game == null) return
         away = true
         pause()
         covered = paused
@@ -477,8 +465,6 @@ class GameActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        if (game == null) return
-        second.start()
         if (!away) return
         away = false
         // Android puts an app that comes back on all cores again.
@@ -499,8 +485,8 @@ class GameActivity : ComponentActivity() {
     private fun exchange(s: Screen.Stats) {
         if (s.typing != typing) {
             typing = s.typing
-            if (typing > 0) { if (Handling.now.autoKeyboard && inGame && !writes.typing && !hasKeys() && System.currentTimeMillis() - pressedAt < 1500) { keyboard(); called = true } }
-            else if (called) { called = false; writes.typing = false; getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(hand.windowToken, 0) }
+            if (typing > 0) { if (Handling.now.autoKeyboard && inGame && writes?.typing != true && !hasKeys() && System.currentTimeMillis() - pressedAt < 1500) { keyboard(); called = true } }
+            else if (called) { called = false; writes?.typing = false; getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(hand.windowToken, 0) }
         }
         if (s.wanted != wanted) { wanted = s.wanted; clip.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.let { Screen.paste(it.toString()) } }
         if (s.copies != copies) {
@@ -565,25 +551,12 @@ class GameActivity : ComponentActivity() {
         game?.let(::applyLook)
     }
 
-    /** The HUD belongs over the game now. It stays away while the other screen shows the same numbers. */
-    private var hudOn = false
-        set(v) { field = v; dress() }
-    private fun dress() {
-        val to = if (hudOn && !(second.open && !second.dark && !menu && Settings.secondPage == SecondPage.NUMBERS)) View.VISIBLE else View.GONE
-        hud?.holder?.let { if (it.visibility != to) it.visibility = to }
-    }
-
-    /** The game is on another screen than before. */
-    private fun moved() {
+    override fun moved() {
+        super.moved()
         modes = readModes()
         pace()
-        hud?.again(second.swapped)
-        dress()
-        if (writes.typing) writes.typing = false
-        if (inGame) menuInFront(false) else if (menu) { front.requestFocus(); lost++ }
+        if (inGame) menuInFront(false) else if (menu) { menuPlace.requestFocus(); lost++ }
     }
-
-    private fun readModes(): List<Display.Mode> { val now = second.display?.mode; return second.display?.supportedModes.orEmpty().filter { it.physicalWidth == now?.physicalWidth && it.physicalHeight == now.physicalHeight } }
 
     private var modes = emptyList<Display.Mode>()
     val rates get() = modes.map { it.refreshRate }.ifEmpty { listOf(60f) }
@@ -603,9 +576,7 @@ class GameActivity : ComponentActivity() {
         allowed = fps
         Screen.limit(fps.toFloat())
         val want = Pace.refresh(shown, usable)
-        val there = second.gameWindow
-        if (there !== window && window.attributes.preferredDisplayModeId != 0) window.attributes = window.attributes.apply { preferredDisplayModeId = 0 }
-        there.attributes = there.attributes.apply { preferredDisplayModeId = modes.firstOrNull { it.refreshRate == want }?.modeId ?: 0 }
+        prefer(modes.firstOrNull { it.refreshRate == want }?.modeId ?: 0)
         this.shown = shown
         Screen.refresh(second.display?.refreshRate ?: want, shown.toFloat())
     }
@@ -781,7 +752,7 @@ class GameActivity : ComponentActivity() {
         menu = false
         menuInFront(false)
         hand.requestFocus()
-        writes.typing = true
+        writes?.typing = true
         called = false
         getSystemService(InputMethodManager::class.java).let { it.restartInput(hand); it.showSoftInput(hand, 0) }
     }
@@ -839,7 +810,6 @@ class GameActivity : ComponentActivity() {
         question?.answer?.complete(CloudSaves.Side.NEITHER)
         runner?.let { r -> thread { r.stop() } }
         getSystemService(DisplayManager::class.java).unregisterDisplayListener(watcher)
-        if (game != null) second.close()
         clip.removePrimaryClipChangedListener(clipChanged)
         if (game != null) Screen.stop()
         stopService(Intent(this, PlayService::class.java))
@@ -857,18 +827,17 @@ class GameActivity : ComponentActivity() {
     private val inGame get() = !menu && !paused && problem == null && editor == null && tuner == null && !loading
 
     /** Something in the menu is selected; [lost] goes up when a button finds nothing selected. */
-    var selected = false
-    var lost by mutableIntStateOf(0); private set
+    override var selected = false
+    override var lost by mutableIntStateOf(0); private set
 
     /**
      * While the menu is open the game's view must not take the buttons: after a screenshot or a
      * touch Android gives them to the first view that wants them.
      */
-    fun menuInFront(open: Boolean) {
-        for (v in listOf(view, typist)) { v.isFocusable = !open && v === hand; v.isFocusableInTouchMode = v.isFocusable }
-        if (open) front.requestFocus() else {
+    override fun menuInFront(open: Boolean) {
+        keysTo(open)
+        if (!open) {
             selected = false
-            hand.requestFocus()
             lines.forEachIndexed { t, l -> l.last?.let { if (it != Settings.menuLine(t)) Settings.setMenuLine(t, it) } }
         }
     }
@@ -910,8 +879,7 @@ class GameActivity : ComponentActivity() {
                 return true
             }
             editor?.let { ed -> if (e.keyCode == KeyEvent.KEYCODE_BACK || e.keyCode == KeyEvent.KEYCODE_BUTTON_B) { if (e.action == KeyEvent.ACTION_UP) ed.done(); return true } }
-            // A sheet on the other screen has no window that would get the keys by itself.
-            if (menu && second.ear != null && second.floor.pieces.isNotEmpty()) return second.press(e)
+            if (sheetThere) return second.press(e)
             if (menu && down && e.repeatCount == 0 && (e.keyCode == KeyEvent.KEYCODE_BUTTON_B || e.keyCode == KeyEvent.KEYCODE_BACK || e.keyCode == KeyEvent.KEYCODE_ESCAPE)) {
                 if (picks.open != null) picks.open = null else { menu = false; hand.requestFocus() }
                 return true
@@ -919,10 +887,10 @@ class GameActivity : ComponentActivity() {
             if (paused && (e.keyCode == KeyEvent.KEYCODE_BACK || e.keyCode == KeyEvent.KEYCODE_BUTTON_B)) { if (e.action == KeyEvent.ACTION_UP) resume(); return true }
             // A touch or a screenshot takes the selection away; the next button brings it back to the same line.
             if (!selected && Pads.isPad(e.device)) {
-                if (down && e.repeatCount == 0) { front.requestFocus(); lost++ }
+                if (down && e.repeatCount == 0) { menuPlace.requestFocus(); lost++ }
                 return true
             }
-            if (menu && second.ear != null && e.keyCode != KeyEvent.KEYCODE_VOLUME_UP && e.keyCode != KeyEvent.KEYCODE_VOLUME_DOWN) return second.press(e)
+            if (menuThere(e)) return second.press(e)
             return super.dispatchKeyEvent(e)
         }
         when (e.keyCode) {

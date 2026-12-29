@@ -22,13 +22,19 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowManager
 import android.widget.FrameLayout
-import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.directgames.play.PlayScreen
+import com.directgames.ui.LookQuicks
+import com.directgames.ui.Numbers
+import com.directgames.ui.Quick
+import com.directgames.ui.RetroMenu
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.ComposeView
 import com.directgames.core.Components
 import com.directgames.core.GameEntry
 import com.directgames.core.Handling
@@ -65,7 +71,7 @@ import kotlin.concurrent.thread
 import kotlin.math.roundToInt
 
 /** A game for an old console, in a process of its own that ends with it: engines are not made to be started twice. */
-class RetroScreen : ComponentActivity() {
+class RetroScreen : PlayScreen() {
     companion object {
         fun open(c: Context, game: RetroGame) = c.startActivity(Intent(c, RetroScreen::class.java).putExtra("game", game.id))
         private val SOCKET get() = Paths.name + ".retro"
@@ -88,16 +94,16 @@ class RetroScreen : ComponentActivity() {
     var progress by mutableFloatStateOf(0f); private set
     var problem by mutableStateOf<String?>(null); private set
     var leaving by mutableStateOf(false); private set
-    var menu by mutableStateOf(false); private set
+    override var menu by mutableStateOf(false); private set
     /** Changes are for all games of the console, not only for this one. */
     var whole by mutableStateOf(false)
-    val picks = Picks()
-    val lines = List(TABS) { LineMemory(null) }
-    val places = List(TABS) { ListPlace() }
+    override val picks = Picks()
+    override val lines = List(TABS) { LineMemory(null) }
+    override val places = List(TABS) { ListPlace() }
     var tab by mutableIntStateOf(0)
     var hudSize by mutableStateOf(Settings.hud); private set
-    var selected = false
-    var lost by mutableIntStateOf(0); private set
+    override var selected = false
+    override var lost by mutableIntStateOf(0); private set
     var editor by mutableStateOf<LayoutEditor?>(null); private set
     /** What the engine says about itself: settings, discs, buttons. */
     var about by mutableStateOf<JSONObject?>(null); private set
@@ -109,9 +115,7 @@ class RetroScreen : ComponentActivity() {
 
     private lateinit var view: GameView
     private lateinit var glass: SurfaceView
-    private lateinit var hud: Hud
     private lateinit var buttons: OnScreen
-    private lateinit var cover: ComposeView
     private lateinit var pad: RetroPad
     private var pads: Pads? = null
     private val ui = Handler(Looper.getMainLooper())
@@ -156,20 +160,16 @@ class RetroScreen : ComponentActivity() {
         buttons = OnScreen(this, { s -> if (inGame && buttons.layout.pad) pads?.screen(s) }, finger, { !buttons.layout.pad }, {}) { open() }
         buttons.layout = Layout.of(e.layout); buttons.visibility = View.GONE
         buttons.direct = { x, y, down -> point(x - view.left, y - view.top, down) }
-        cover = ComposeView(this).apply { setContent { RetroOverlay(this@RetroScreen) } }
-        hud = Hud(this, Phone.current.shortName, g.system.title, e.hudPlace ?: Settings.hudPlace) { x, y -> if (upright) RetroGames.value("app", "hudUp", "$x $y") else { Settings.hudPlace = x to y; keep { it.copy(hudPlace = x to y) } } }
-        hud.holder.visibility = View.GONE
-        val now = display?.mode
-        modes = display?.supportedModes.orEmpty().filter { it.physicalWidth == now?.physicalWidth && it.physicalHeight == now.physicalHeight }
+        val counter = Hud(this, Phone.current.shortName, g.system.title, e.hudPlace ?: Settings.hudPlace) { x, y -> if (upright) RetroGames.value("app", "hudUp", "$x $y") else { Settings.hudPlace = x to y; keep { it.copy(hudPlace = x to y) } } }
+        counter.holder.visibility = View.GONE; hud = counter
         getSystemService(DisplayManager::class.java).registerDisplayListener(watcher, ui)
-        setContentView(FrameLayout(this).apply {
-            setBackgroundColor(android.graphics.Color.BLACK)
+        lay(FrameLayout(this).apply {
             for (v in listOf(view, glass)) addView(v, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, android.view.Gravity.CENTER))
             addView(buttons, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            addView(hud.holder, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            addView(cover, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            addView(counter.holder, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) { stood(r - l, b - t); turned(r - l, b - t); post { fit(); post { if (working) route() } } } }
-        })
+        }) { RetroOverlay(this) }
+        modes = readModes()
         runCatching { startForegroundService(Intent(this, RetroService::class.java).putExtra("name", g.name)) }
         pads = Pads(this, pad).apply { connect() }
         thread(name = "retro") { play() }
@@ -217,7 +217,7 @@ class RetroScreen : ComponentActivity() {
         log?.let { runCatching { Logs.end(this, it, entry!!, stats[3].toLong(), why ?: if (leaving) "closed by the user" else "by itself") } }
         ui.post {
             stopService(Intent(this, RetroService::class.java))
-            hud.holder.visibility = View.GONE
+            hudOn = false
             if (why != null && !leaving) { step = ""; loading = false; problem = why } else end()
         }
     }
@@ -227,7 +227,7 @@ class RetroScreen : ComponentActivity() {
     fun quit() {
         if (leaving) return
         release(); menu = false; leaving = true
-        hud.holder.visibility = View.GONE
+        hudOn = false
         if (!alive) { ui.postDelayed({ end() }, 200); return }
         thread(name = "retro-quit") {
             if (saves) store(AUTO)
@@ -278,7 +278,7 @@ class RetroScreen : ComponentActivity() {
 
     private fun route(first: Boolean = false) {
         val l = entry?.look ?: return
-        val hz = display?.refreshRate ?: 60f
+        val hz = second.display?.refreshRate ?: 60f
         val shown = shown
         runCatching { worker.execute { synchronized(way) {
             if (!alive) return@synchronized
@@ -338,7 +338,7 @@ class RetroScreen : ComponentActivity() {
         upright = now; release(); pads?.screen(null)
         buttons.layout = buttonsNow()
         hudAt = -1f
-        if (!now) hud.turn(entry?.hudPlace ?: Settings.hudPlace) else hudUp?.let { hud.turn(it) }
+        if (!now) hud?.turn(entry?.hudPlace ?: Settings.hudPlace) else hudUp?.let { hud?.turn(it) }
     }
 
     private fun fit() {
@@ -361,7 +361,7 @@ class RetroScreen : ComponentActivity() {
         val low = (top + to.second) / dp
         if (upright && low != end) { end = low; buttons.build() } else end = low
         // Its own place upright: below the picture where the buttons leave room, else in the corner.
-        if (upright && hudUp == null) { val y = if (box.height - top - to.second - room > 84 * dp) top + to.second + 8 * dp else top + 4 * dp; if (y != hudAt) { hudAt = y; hud.turn(4 * dp to y) } }
+        if (upright && hudUp == null) { val y = if (box.height - top - to.second - room > 84 * dp) top + to.second + 8 * dp else top + 4 * dp; if (y != hudAt) { hudAt = y; hud?.turn(4 * dp to y) } }
     }
 
     // ---- choices
@@ -376,8 +376,8 @@ class RetroScreen : ComponentActivity() {
 
     var adding by mutableStateOf(false); private set
     fun lossless(file: File, then: (String?) -> Unit) { adding = true; thread(name = "lossless") { val wrong = Lossless.add(file); ui.post { adding = false; then(wrong); if (wrong == null) { pace(); route() } } } }
-    fun chooseHud(size: String) { hudSize = size; Settings.hud = size; hud.apply() }
-    fun redrawHud() = hud.apply()
+    fun chooseHud(size: String) { hudSize = size; Settings.hud = size; hud?.apply() }
+    fun redrawHud() = hud?.apply()
 
     /** A setting of the engine, while it runs. Null: as it was. */
     fun set(s: Setting, v: String?) {
@@ -411,13 +411,36 @@ class RetroScreen : ComponentActivity() {
         shown = fps * if (e.look.making) e.look.times else 1
         val usable = modes.filter { it.refreshRate.roundToInt() == e.hz }.map { it.refreshRate }.ifEmpty { rates }
         val want = usable.filter { r -> (r / shown).let { it > 0.98f && kotlin.math.abs(it - it.roundToInt()) < 0.02f } }.minOrNull() ?: usable.filter { it > shown * 0.98f }.maxOrNull() ?: usable.max()
-        window.attributes = window.attributes.apply { preferredDisplayModeId = modes.firstOrNull { it.refreshRate == want }?.modeId ?: 0 }
+        prefer(modes.firstOrNull { it.refreshRate == want }?.modeId ?: 0)
+    }
+
+    // ---- the other screen (PlayScreen.kt)
+
+    override val gameView: View get() = view
+    override fun closeMenu() = close()
+    override val busy get() = loading || leaving || problem != null || editor != null
+    override val art get() = game.cover.takeIf { it.isFile }
+    override fun reading() = (if (working) Screen.stats().takeIf { it.frames > 0 } else null)?.takeIf { it.made }?.let { it.shown to it.slowMs } ?: (stats[1] to stats[2])
+    private val metrics by lazy { com.winlator.star.widget.HudMetrics(applicationContext) }
+    override fun numbers() = Numbers.of(metrics.snapshot())
+    override fun leaf(tab: String) { this.tab = when (tab) { "Frames" -> 3; "Picture" -> 4; else -> 0 } }
+    @Composable override fun MenuHere(modifier: Modifier) = RetroMenu(this, modifier, beside = true)
+    @Composable override fun Switches(row: RowScope, more: (String) -> Unit) = with(row) {
+        Quick("Speed", if (speed == 1f) "Normal" else "${if (speed % 1 == 0f) "${speed.toInt()}" else "$speed"}x", speed != 1f, { more("Game") }) { fast() }
+        LookQuicks(entry?.look ?: Look(), more) { look(it) }
+    }
+    override fun moved() {
+        super.moved()
+        modes = readModes()
+        pace()
+        if (working) { second.display?.let { Screen.turn(it.rotation) }; route() }
+        if (inGame) menuInFront(false) else if (menu) { menuPlace.requestFocus(); lost++ }
     }
 
     private val watcher = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(id: Int) {}
         override fun onDisplayRemoved(id: Int) {}
-        override fun onDisplayChanged(id: Int) { val d = this@RetroScreen.display?.takeIf { it.displayId == id } ?: return; if (working) { Screen.refresh(d.refreshRate, shown); Screen.turn(d.rotation) } }
+        override fun onDisplayChanged(id: Int) { val d = second.display?.takeIf { it.displayId == id } ?: return; if (working) { Screen.refresh(d.refreshRate, shown); Screen.turn(d.rotation) } }
     }
 
     // ---- saved states
@@ -486,7 +509,7 @@ class RetroScreen : ComponentActivity() {
         if (stats[0] == 0f) return
         if (stats[6] > 0.1f && kotlin.math.abs(stats[6] - shape) > 0.002f) { shape = stats[6]; fit(); if (working) route() }
         if (loading && stats[8] > 2) {
-            loading = false; hud.holder.visibility = View.VISIBLE
+            loading = false; hudOn = true
             pace(); route(); Retro.order(Retro.LOOK, lookNow.toFloat(), ""); Retro.order(Retro.VOLUME, volumeNow / 100f, "")
             for (p in 1..3) device(p).takeIf { it != 1 }?.let { Retro.order(Retro.DEVICE, p.toFloat(), "$it") }
             if (cheatsNow.isNotEmpty()) Retro.order(Retro.CHEATS, 0f, cheatsNow)
@@ -496,9 +519,10 @@ class RetroScreen : ComponentActivity() {
         if (round++ % 2 == 0) {
             val made = if (working) Screen.stats().takeIf { it.frames > 0 } else null
             // How fast the console runs; how many different pictures a second it draws is the engine's affair.
-            hud.read(made?.takeIf { it.made } ?: Screen.Stats(FloatArray(21).also { it[1] = 1f; it[2] = stats[1]; it[3] = stats[2]; it[4] = stats[3]; it[5] = stats[4]; it[6] = stats[5]; it[10] = stats[2]; it[11] = stats[2]; it[12] = stats[1] }))
+            hud?.read(made?.takeIf { it.made } ?: Screen.Stats(FloatArray(21).also { it[1] = 1f; it[2] = stats[1]; it[3] = stats[2]; it[4] = stats[3]; it[5] = stats[4]; it[6] = stats[5]; it[10] = stats[2]; it[11] = stats[2]; it[12] = stats[1] }))
             val l = when (stats[10].toInt()) { 2 -> "Vulkan"; 1 -> "OpenGL"; else -> core.title } + if (made?.made == true) " + ${Look.MADE[entry?.look?.made ?: 0]}" else ""
-            if (l != label) { label = l; hud.engine(l) }
+            if (l != label) { label = l; hud?.engine(l) }
+            dress()
             Retro.message()?.let { if (it.length < 160) tell(it) }
             showButtons()
         }
@@ -533,7 +557,7 @@ class RetroScreen : ComponentActivity() {
     private fun release() { pads?.release(); if (::buttons.isInitialized) buttons.release(); if (alive) Retro.pointer(0f, 0f, false) }
     fun open() { release(); menu = true; read(); settle() }
     fun close() { picks.open = null; menu = false; settle() }
-    fun menuInFront(open: Boolean) { view.isFocusable = !open; view.isFocusableInTouchMode = !open; if (open) cover.requestFocus() else { selected = false; view.requestFocus() } }
+    override fun menuInFront(open: Boolean) { keysTo(open); if (!open) selected = false }
 
     private fun showButtons() {
         val want = editor != null || inGame && when (Handling.now.touchButtons) { "on" -> true; "off" -> false; else -> InputDevice.getDeviceIds().none { Pads.isPad(InputDevice.getDevice(it)) } }
@@ -565,11 +589,13 @@ class RetroScreen : ComponentActivity() {
         if (e.keyCode == KeyEvent.KEYCODE_BUTTON_MODE) { if (!down) { if (inGame) open() else if (menu) close() }; return true }
         if (!inGame) {
             editor?.let { ed -> if (e.keyCode == KeyEvent.KEYCODE_BACK || e.keyCode == KeyEvent.KEYCODE_BUTTON_B) { if (!down) ed.done(); return true } }
+            if (sheetThere) return second.press(e)
             if (e.keyCode == KeyEvent.KEYCODE_BACK || e.keyCode == KeyEvent.KEYCODE_BUTTON_B || menu && e.keyCode == KeyEvent.KEYCODE_ESCAPE) {
                 if (!down) { if (menu) { if (picks.open != null) picks.open = null else close() } else if (problem != null) end() else quit() }
                 return true
             }
-            if (!selected && Pads.isPad(e.device)) { if (down && e.repeatCount == 0) { cover.requestFocus(); lost++ }; return true }
+            if (!selected && Pads.isPad(e.device)) { if (down && e.repeatCount == 0) { menuPlace.requestFocus(); lost++ }; return true }
+            if (menuThere(e)) return second.press(e)
             return super.dispatchKeyEvent(e)
         }
         when (e.keyCode) {

@@ -37,12 +37,13 @@ import com.directgames.R
 import com.directgames.core.Look
 import com.directgames.core.Lossless
 import com.directgames.core.Settings
-import com.directgames.play.GameActivity
-import com.directgames.play.Screen
+import com.directgames.play.SecondScreen
+import com.winlator.star.widget.HudMetrics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -52,33 +53,77 @@ object SecondPage { const val NUMBERS = 0; const val MENU = 1 }
 private val CARD = RoundedCornerShape(14.dp)
 private val GAP = 8.dp
 
+/** What the other screen asks of a running game (play/PlayScreen.kt). */
+interface Beside {
+    val second: SecondScreen
+    /** The menu has the controller. */
+    val menu: Boolean
+    fun closeMenu()
+    val picks: Picks
+    val lines: List<LineMemory>
+    val places: List<ListPlace>
+    /** Something in the menu is selected; [lost] goes up when a button finds nothing selected. */
+    var selected: Boolean
+    val lost: Int
+    fun menuInFront(open: Boolean)
+    /** The first screen says what is going on: the start, the end, a question. */
+    val busy: Boolean
+    val halted: Boolean get() = false
+    fun goOn() {}
+    val art: File?
+    /** Pictures a second, and how long the slowest of a hundred took. */
+    fun reading(): Pair<Float, Float>
+    fun numbers(): Numbers
+    @Composable fun MenuHere(modifier: Modifier)
+    /** The tab of the menu that opens next. */
+    fun leaf(tab: String) { Settings.menuTab = when (tab) { "Frames" -> 1; "Picture" -> 2; else -> 0 } }
+    /** What can be changed with one touch, beside the volume; [more] opens a tab of the menu. */
+    @Composable fun Switches(row: RowScope, more: (String) -> Unit)
+}
+
+/** What the HUD says, too; shares from 0 to 1, memory in MB. */
+class Numbers(val busy: Float?, val heat: Int?, val chip: Float?, val chipHeat: Int?, val used: Long, val total: Long, val battery: Int?, val watts: Float, val charging: Boolean) {
+    companion object {
+        fun of(s: HudMetrics.Snapshot, busy: Float? = null) = Numbers(
+            busy ?: s.cpuPercent?.let { it / 100f }, s.cpuTempC, s.gpuPercent?.let { it / 100f }, s.gpuTempC, s.ramUsedBytes shr 20, s.ramTotalBytes shr 20,
+            s.battery.percent, kotlin.math.abs(s.battery.watts), s.battery.charging,
+        )
+    }
+}
+
 /** What the screen without the game shows (play/SecondScreen.kt). */
 @Composable
-fun SecondPanel(a: GameActivity) = Box(Modifier.fillMaxSize().background(Night)) {
+fun SecondPanel(a: Beside) = Box(Modifier.fillMaxSize().background(Night)) {
     val asleep = a.second.dark && !a.menu
     SideEffect { a.second.light(!asleep) }
-    val busy = a.loading || a.problem != null
     when {
         asleep -> Box(Modifier.fillMaxSize().background(Color.Black).clickable(remember { MutableInteractionSource() }, null) { a.second.sleep(false) })
         // The first screen says what is going on.
-        busy || a.paused || a.editor != null || a.tuner != null -> {
-            Backdrop(a.game?.art?.takeIf { it.isFile } ?: a.game?.picture())
-            if (a.paused && !a.second.swapped) Box(Modifier.align(Alignment.Center)) { PillButton("Resume", main = true) { a.resume() } }
+        a.busy || a.halted -> {
+            Backdrop(a.art)
+            if (a.halted && !a.second.swapped) Box(Modifier.align(Alignment.Center)) { PillButton("Resume", main = true) { a.goOn() } }
         }
         else -> {
             Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Indigo.copy(alpha = 0.22f), Color.Transparent, Indigo.copy(alpha = 0.12f)))))
             // The controller opened the menu: it is shown, and afterwards what was there before.
             val page = if (a.menu) SecondPage.MENU else Settings.secondPage
-            fun go(to: Int) { if (to != SecondPage.MENU) a.menu = false; a.picks.open = null; Settings.secondPage = to }
+            fun go(to: Int) { if (to != SecondPage.MENU && a.menu) a.closeMenu(); a.picks.open = null; Settings.secondPage = to }
             Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    if (page == SecondPage.MENU) MenuBody(a, Modifier.fillMaxSize(), beside = true)
-                    else NumbersPage(a) { tab -> Settings.menuTab = tab; go(SecondPage.MENU) }
+                    if (page == SecondPage.MENU) a.MenuHere(Modifier.fillMaxSize())
+                    else NumbersPage(a) { tab -> a.leaf(tab); go(SecondPage.MENU) }
                 }
-                PanelBar(page, { go(it) }, { a.second.swap() }) { a.menu = false; a.second.sleep(true) }
+                PanelBar(page, { go(it) }, { a.second.swap() }) { if (a.menu) a.closeMenu(); a.second.sleep(true) }
             }
         }
     }
+}
+
+/** In every menu, once there is another screen. */
+@Composable
+fun SecondLines(a: Beside) {
+    if (a.second.there) Pick("Second screen", listOf(Option("Automatic", SecondScreen.AUTO), Option("On", SecondScreen.ON), Option("Off", SecondScreen.OFF)), Settings.second) { a.second.choose(it) }
+    if (a.second.open) Line("Swap screens") { a.second.swap() }
 }
 
 @Composable
@@ -99,46 +144,47 @@ internal fun PanelBar(page: Int, onPage: (Int) -> Unit, onSwap: () -> Unit, onSl
 
 /** How a game runs: read again and again, but only while it is looked at. */
 @Composable
-private fun NumbersPage(a: GameActivity, onMore: (Int) -> Unit) {
-    var now by remember { mutableStateOf<GameActivity.Numbers?>(null) }
+private fun NumbersPage(a: Beside, onMore: (String) -> Unit) {
+    var now by remember { mutableStateOf<Numbers?>(null) }
     var fps by remember { mutableFloatStateOf(0f) }
     var low by remember { mutableIntStateOf(0) }
     val past = remember { mutableStateListOf<Float>() }
     LaunchedEffect(Unit) { while (isActive) { now = withContext(Dispatchers.IO) { runCatching { a.numbers() }.getOrNull() } ?: now; delay(1000) } }
     LaunchedEffect(Unit) {
         while (isActive) {
-            val s = Screen.stats()
-            fps = if (s.made) s.shown else s.fps
-            low = if (s.slowMs > 0) (1000 / s.slowMs).roundToInt() else 0
+            val (f, slow) = a.reading()
+            fps = f
+            low = if (slow > 0) (1000 / slow).roundToInt() else 0
             past += fps
             while (past.size > PAST) past.removeAt(0)
             delay(500)
         }
     }
-    val look = a.game?.look ?: Look()
-    // What was on last comes back with the next touch.
+    NumbersView(fps, low, past, now) { a.Switches(this, onMore); Volume() }
+}
+
+@Composable
+fun RowScope.LimitQuick(limits: List<Int>, now: Int, onMore: () -> Unit, set: (Int) -> Unit) =
+    Quick("Frame limit", if (now == 0) "Off" else "$now", now != 0, onMore) { if (limits.isNotEmpty()) set(limits[(limits.indexOf(now) + 1) % limits.size]) }
+
+/** Frame generation and the upscaler, on and off; what was on last comes back. */
+@Composable
+fun RowScope.LookQuicks(look: Look, onMore: (String) -> Unit, set: (Look) -> Unit) {
     var made by remember { mutableIntStateOf(0) }
     var scaling by remember { mutableIntStateOf(0) }
     if (look.made != 0) SideEffect { made = look.made }
     if (look.scaling != 0) SideEffect { scaling = look.scaling }
-    Numbers(
-        fps, low, past, now?.load?.busy, now?.load?.heat, now?.load?.chipBusy, now?.load?.chipHeat, now?.load?.used ?: 0, now?.load?.total ?: 0, now?.battery, now?.watts ?: 0f, now?.charging == true,
-    ) {
-        val limits = a.limits()
-        Quick("Frame limit", if (a.limited == 0) "Off" else "${a.limited}", a.limited != 0, { onMore(1) }) { a.choose(limits[(limits.indexOf(a.limited) + 1) % limits.size]) }
-        Quick("Frame generation", if (look.made == 0) "Off" else "${Look.MADE[look.made]} ×${look.times}", look.made != 0, { onMore(1) }) {
-            a.look(look.copy(made = if (look.made != 0) 0 else if (made != 0) made else if (Lossless.there) Look.LSFG else Look.WFG))
-        }
-        Quick("Upscaling", Look.SCALING[look.scaling] ?: "Off", look.scaling != 0, { onMore(2) }) { a.look(look.copy(scaling = if (look.scaling != 0) 0 else if (scaling != 0) scaling else 3)) }
-        Volume()
+    Quick("Frame generation", if (look.made == 0) "Off" else "${Look.MADE[look.made]} ×${look.times}", look.made != 0, { onMore("Frames") }) {
+        set(look.copy(made = if (look.made != 0) 0 else if (made != 0) made else if (Lossless.there) Look.LSFG else Look.WFG))
     }
+    Quick("Upscaling", Look.SCALING[look.scaling] ?: "Off", look.scaling != 0, { onMore("Picture") }) { set(look.copy(scaling = if (look.scaling != 0) 0 else if (scaling != 0) scaling else 3)) }
 }
 
 private const val PAST = 80
 
 /** The page itself; everything takes its share of whatever size the screen has. */
 @Composable
-internal fun Numbers(fps: Float, low: Int, past: List<Float>, busy: Float?, heat: Int?, chip: Float?, chipHeat: Int?, used: Long, total: Long, battery: Int?, watts: Float, charging: Boolean, quick: @Composable RowScope.() -> Unit) =
+internal fun NumbersView(fps: Float, low: Int, past: List<Float>, n: Numbers?, quick: @Composable RowScope.() -> Unit) =
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(GAP)) {
         Row(Modifier.weight(1.25f).fillMaxWidth().card(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(Modifier.widthIn(min = 104.dp)) {
@@ -148,12 +194,13 @@ internal fun Numbers(fps: Float, low: Int, past: List<Float>, busy: Float?, heat
             Graph(past, Modifier.weight(1f).fillMaxHeight().padding(vertical = 4.dp))
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(GAP)) {
-            Tile("Processor", busy?.let(::percent) ?: "–", heat?.let { "$it °C" }, busy)
-            Tile("Graphics", chip?.let(::percent) ?: "–", chipHeat?.let { "$it °C" }, chip, full = false)
+            Tile("Processor", n?.busy?.let(::percent) ?: "–", n?.heat?.let { "$it °C" }, n?.busy)
+            Tile("Graphics", n?.chip?.let(::percent) ?: "–", n?.chipHeat?.let { "$it °C" }, n?.chip, full = false)
         }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(GAP)) {
-            Tile("Memory", if (total > 0) "${gb(used)} GB" else "–", if (total > 0) "/ ${gb(total)}" else null, if (total > 0) used.toFloat() / total else null)
-            Tile("Battery", battery?.let { "$it %" } ?: "–", if (watts > 0.05f) (if (charging) "+" else "") + String.format(Locale.getDefault(), "%.1f W", watts) else null, battery?.let { it / 100f }, full = false)
+            val total = n?.total ?: 0
+            Tile("Memory", if (n != null && total > 0) "${gb(n.used)} GB" else "–", if (total > 0) "/ ${gb(total)}" else null, if (n != null && total > 0) n.used.toFloat() / total else null)
+            Tile("Battery", n?.battery?.let { "$it %" } ?: "–", n?.takeIf { it.watts > 0.05f }?.let { (if (it.charging) "+" else "") + String.format(Locale.getDefault(), "%.1f W", it.watts) }, n?.battery?.let { it / 100f }, full = false)
         }
         Row(Modifier.weight(0.95f), horizontalArrangement = Arrangement.spacedBy(GAP), content = quick)
     }
