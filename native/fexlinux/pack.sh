@@ -7,7 +7,7 @@ here=$(cd "$(dirname "$0")" && pwd); version=$1
 rm -rf tree out; mkdir -p tree/fex tree/root out
 
 # ---- Wine: without what other parts of the app bring, or no game of this kind has asked for so far.
-w=tree/Linux-11.0-19.12-x86_64; mv proton/*/files "$w"; mv proton/*/LICENSE* proton/*/PATENTS* "$w/" 2>/dev/null || true
+w=tree/Wine-11.0-19.12-Linux; mv proton/*/files "$w"; mv proton/*/LICENSE* proton/*/PATENTS* "$w/" 2>/dev/null || true
 ( cd "$w"
   rm -rf share/{fonts,default_pfx,soundfonts,espeak-ng-data,libtashkeel_model.ort,xalia,vkbasalt,steam-overlay-wayland,pyroveil,openxr,media,low_latency_layer,hdr-colorspace,dxvk-nvapi-vkreflex-layer,X11} \
     share/wine/{mono,gecko} lib/{cmake,pkgconfig,x86_64-w64-mingw32,i386-w64-mingw32,vkd3d} lib/wine/{d7vk,dxvk,vkd3d-proton,nvapi,igdext,discord-rpc-bridge,icu} bin/{msidb,xrandr}
@@ -50,7 +50,7 @@ for l in libvulkan_freedreno.so libvulkan.so.1; do
 
 cat > tree/READ-ME.txt <<T
 What DirectGames fetches for games with Easy Anti-Cheat; nothing here is to be installed by hand.
-  Linux-11.0-19.12-x86_64  Wine (LGPL-2.1-or-later), DroidDeck-Proton 11.0-19.12: github.com/The412Banner/proton-wine
+  Wine-11.0-19.12-Linux    Wine (LGPL-2.1-or-later), DroidDeck-Proton 11.0-19.12: github.com/The412Banner/proton-wine
   root                     libraries of Debian trixie, with their own licences (debian.org)
   fex                      FEX (MIT) with DroidDeck's changes (GPL-3.0), glibc (LGPL-2.1-or-later), Mesa's Turnip (MIT)
   libdgvk, libdgpads, libdgroom, winedirect: DirectGames (GPL-3.0-or-later), github.com/The412Banner/DirectGames, native/fexlinux

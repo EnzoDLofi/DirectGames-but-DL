@@ -31,7 +31,7 @@ object EasyAntiCheat {
     private const val SUM = "@SUM@"
     /** Bytes to fetch. */
     const val SIZE = 1L
-    private const val FOLDER = "Linux-11.0-19.12-x86_64"
+    private const val FOLDER = "Wine-11.0-19.12-Linux"
     /** Under this name a game has it; it stands in no list to pick from. */
     const val WINE = "DroidDeck-Proton 11-19.12 x86-64 Linux"
     val here get() = runCatching { File(linux, "version").readText().trim() == VERSION }.getOrDefault(false)
