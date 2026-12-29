@@ -578,6 +578,15 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         assertEquals(1, Library.load().size)
     }
 
+    @Test fun `changes to the list of games wait for each other`() {
+        val played = Library.load().first { it.id == "g1" }.lastPlayed
+        val at = (0 until 8).map { n -> kotlin.concurrent.thread { repeat(5) { Library.change("g1") { g -> g.copy(lastPlayed = g.lastPlayed + 1) }; Library.add(File("/x/$n-$it.exe"), "N") } } }
+        at.forEach { it.join() }
+        assertEquals(40, Library.load().count { it.name == "N" })
+        assertEquals(played + 40, Library.load().first { it.id == "g1" }.lastPlayed)
+        assertEquals("the same in the copy", Paths.library.readText(), File(Paths.library.path + ".bak").readText())
+    }
+
     @Test fun `a game has controls of its own`() {
         rule.onNodeWithText("Options").performClick(); rule.waitForIdle()
         rule.onAllNodesWithText("Controls").onFirst().performClick(); rule.waitForIdle(); shot("options-controls")

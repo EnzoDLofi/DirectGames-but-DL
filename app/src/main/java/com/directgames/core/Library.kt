@@ -116,6 +116,22 @@ object Library {
     /** Is there once the list could not be read: its copy may lack a game, so a folder without a name is then no leftover. */
     private val lost get() = File(Paths.library.path + ".lost")
 
+    private var held = 0
+    /** One change at a time, in all processes of the app: a Mac game has its own and changes its entry, too. */
+    private inline fun <T> alone(what: () -> T): T = synchronized(this) {
+        if (held > 0) return what()
+        val file = runCatching { java.io.RandomAccessFile(File(Paths.library.path + ".lock"), "rw") }.getOrNull()
+        val lock = file?.let { turn(it.channel) }
+        held++
+        try { what() } finally { held--; runCatching { lock?.release() }; runCatching { file?.close() } }
+    }
+
+    /** A change takes milliseconds; one that still holds it after two seconds is not waited for. */
+    private fun turn(c: java.nio.channels.FileChannel): java.nio.channels.FileLock? {
+        repeat(200) { runCatching { c.tryLock() }.getOrElse { return null }?.let { return it }; Thread.sleep(10) }
+        return null
+    }
+
     /** Null when the list in [f] cannot be read. */
     private fun list(f: File): List<GameEntry>? = runCatching {
         val a = JSONArray(f.readText())
@@ -161,17 +177,19 @@ object Library {
         val a = JSONArray()
         for (g in games) a.put(toJson(g))
         if (list(Paths.library) == null && Paths.games.list().orEmpty().isNotEmpty()) lost.writeText("")
-        write(Paths.library, a.toString())
-        runCatching { write(copy, a.toString()) }.onFailure { android.util.Log.w("DirectGames", "library", it) }
+        // Really on the disk before it takes the old one's place, so a phone that goes off cannot empty the library; its
+        // new name as well, or an older list could be back.
+        write(Paths.library, a.toString(), sync = true)
+        runCatching { java.nio.channels.FileChannel.open(Paths.library.parentFile!!.toPath(), java.nio.file.StandardOpenOption.READ).use { it.force(true) } }
+        // The copy need not be waited for: the list itself is safe by now.
+        runCatching { write(copy, a.toString(), sync = false) }.onFailure { android.util.Log.w("DirectGames", "library", it) }
     }
 
-    /** Written beside the old file first, so a full disk cannot empty the library; and really on the disk before it takes its place, so a phone that goes off cannot either. */
-    private fun write(f: File, text: String) {
+    /** Written beside the old file first, so a full disk cannot empty it. */
+    private fun write(f: File, text: String, sync: Boolean) {
         val next = File(f.path + ".new")
-        next.outputStream().use { it.write(text.toByteArray()); it.fd.sync() }
-        if (!next.renameTo(f)) throw java.io.IOException("The list of games could not be written")
-        // The new name as well, or an older list could be back after the phone went off.
-        runCatching { java.nio.channels.FileChannel.open(f.parentFile!!.toPath(), java.nio.file.StandardOpenOption.READ).use { it.force(true) } }
+        next.outputStream().use { it.write(text.toByteArray()); if (sync) it.fd.sync() }
+        if (!next.renameTo(f)) throw java.io.IOException("That did not work")
     }
 
     fun toJson(g: GameEntry): JSONObject =
@@ -186,23 +204,23 @@ object Library {
                 .put("artDate", g.artDate).put("ownArt", g.ownArt.joinToString(" ") { it.name })
                 .put("parts", JSONObject().apply { g.parts.forEach { (t, n) -> put(t.name, n) } })
 
-    @Synchronized fun put(game: GameEntry) = save(load().filter { it.id != game.id } + game)
+    fun put(game: GameEntry) = alone { save(load().filter { it.id != game.id } + game) }
 
     /** Changes one entry as it is now on disk, so that two changes at once do not undo each other. */
-    @Synchronized fun change(id: String, how: (GameEntry) -> GameEntry): GameEntry? = load().firstOrNull { it.id == id }?.let(how)?.also { put(it) }
+    fun change(id: String, how: (GameEntry) -> GameEntry): GameEntry? = alone { load().firstOrNull { it.id == id }?.let(how)?.also { put(it) } }
 
-    @Synchronized fun add(exe: File, name: String, mac: Boolean = false): GameEntry {
+    fun add(exe: File, name: String, mac: Boolean = false): GameEntry = alone {
         load().firstOrNull { it.exe == exe.path }?.let { return it }
         val g = GameEntry("g" + System.currentTimeMillis().toString(36) + (exe.path.hashCode() and 0xffff).toString(36), name, exe.path, mac = mac)
         put(g)
-        return g
+        g
     }
 
-    @Synchronized fun add(app: AndroidGames.App): GameEntry {
+    fun add(app: AndroidGames.App): GameEntry = alone {
         load().firstOrNull { it.app == app.id }?.let { return it }
         val g = GameEntry("a" + System.currentTimeMillis().toString(36) + (app.id.hashCode() and 0xffff).toString(36), app.name, "", app = app.id)
         put(g)
-        return g
+        g
     }
 
     /**
@@ -212,7 +230,7 @@ object Library {
      */
     fun remove(game: GameEntry, deleteSaves: Boolean) {
         if (deleteSaves) Saves.forget(game) else Saves.keep(game)
-        synchronized(this) { save(load().filter { it.id != game.id }) }
+        alone { save(load().filter { it.id != game.id }) }
         listOf(game.cover, game.art, game.logo, game.icon).forEach { it.delete() }
         runCatching { Logs.remove(game); Details.forget(game) }
         clear(game.folder)
@@ -231,11 +249,11 @@ object Library {
         // Up to 0.7.5 a game of EA from Steam could end up with a program of its installer.
         for (g in load()) runCatching { if ("/__Installer/" in g.exe) g.origin?.options?.get("place")?.let { GameFinder.main(File(it)) }?.takeIf { "/__Installer/" !in it.path }?.let { put(g.copy(exe = it.path)) } }
         // Lists of earlier versions have no copy yet.
-        synchronized(this) { if (!copy.isFile && list(Paths.library) != null) runCatching { write(copy, Paths.library.readText()) } }
+        alone { if (!copy.isFile && list(Paths.library) != null) runCatching { write(copy, Paths.library.readText(), sync = true) } }
         for (d in Paths.games.listFiles().orEmpty()) runCatching {
             if (d.name.endsWith(GONE)) { Wipe.folder(d); return@runCatching }
             // Only when the list can really be read is a missing name a removed game. Not while it is being saved.
-            val a = synchronized(this) { if (lost.exists()) return@runCatching; JSONArray(Paths.library.readText()) }
+            val a = alone { if (lost.exists()) return@runCatching; JSONArray(Paths.library.readText()) }
             if (a.length() == 0 || (0 until a.length()).any { a.getJSONObject(it).getString("id") == d.name }) return@runCatching
             val was = GameEntry(d.name, d.name, "")
             Saves.keep(was)
