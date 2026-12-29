@@ -31,7 +31,7 @@ DirectGames is an Android app that plays Windows games, games for Macs with Appl
 
 ## 📌 About
 
-> **A side project and an experiment.** DirectGames is an attempt at a lightweight emulator that is simple for everyone: new users can pick a game and play, advanced users can still change what they like, and it stays easy on the device's storage. It is developed next to other projects, so expect rough edges and changes.
+> **A side project and an experiment.** DirectGames is an attempt at a lightweight emulator that is simple for everyone: new users can pick a game and play, advanced users can still change what they like, and it stays easy on the device's storage. It is developed next to other projects, so expect rough edges and changes. [Where it comes from](docs/ORIGINS.md) is told on a page of its own.
 
 It needs Android 11 or newer on a 64-bit ARM phone or handheld. It is an early version. Most testing has been on Snapdragon devices; on Mali phones a handful of games is known to run.
 
@@ -335,6 +335,8 @@ Measured on an AYN Odin 3 Portal; the games themselves are not included.
 ---
 
 ## 🤝 What it has in common with others
+
+DirectGames is a project of its own and not a fork of another app. How it began, what was written new for it and what comes from others: **[Where DirectGames comes from](docs/ORIGINS.md)**.
 
 Like Winlator, Bannerlator, GameNative and other apps of its kind, DirectGames builds on the same open projects: Wine runs the Windows programs, FEX or Box64 translates PC code for ARM, DXVK and VKD3D-Proton turn DirectX into Vulkan. Mac games run on Machlator, games of old consoles on the engines of libretro. Game compatibility therefore comes largely from their work.
 
