@@ -2,7 +2,7 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
-## 2026-12-29 9:20 AM EST — A graphics driver for every console that can use one (feat/retro-drivers, not merged)
+## 2026-12-29 9:12 AM EST — A graphics driver for every console that can use one (feat/retro-drivers, not merged)
 - Owner, 8:51 and 8:53 AM: each system should have a driver choice as PC games have: ours recommended, the phone's own, installed ones, import. Owner on PS2 with our Turnip (cdda55f4): "much better".
 - PS1 (SwanStation), PS2 (LRPS2, ARMSX2), PSP, GameCube, Wii, Dreamcast: Engine tab > Graphics driver, the same picker as for PC games (`PartPick`, `AddComponent`). Without a choice ours on Adreno 6xx and newer; with "Phone's own" the engines draw as before (OpenGL, Flycast and LRPS2 Vulkan). N64 (GLES engine) and the engines that draw on the processor have no use for a driver and show no line.
 - A driver opened as a file knows no windows. Dolphin and PPSSPP ask for a surface and a swapchain, use neither: `native/retro/vk.h` answers for it (door, deviceDoor, makeInstance, makeDevice) and takes those extensions out again before they reach the driver. PPSSPP looks everything up with dlsym before it has an instance: `helper`.
