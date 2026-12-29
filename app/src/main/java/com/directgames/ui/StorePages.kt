@@ -541,7 +541,7 @@ fun GuardSheet(game: GameEntry, onClose: () -> Unit, onStart: () -> Unit) {
     }) {
         val color = androidx.compose.ui.graphics.Color.White
         Text("Easy Anti-Cheat", Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = color, fontWeight = FontWeight.Bold)
-        if (!guard.here) Text("This game needs a download once: " + size(guard.SIZE), Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = color)
+        if (!guard.here) Text(Words.of("This game needs a download once: {}", Words.of(size(guard.SIZE))), Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = color)
         Text("Playing online here is at your own risk.", Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = color)
         if (!signed) Text("Sign in to Steam first", Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.error)
     }
