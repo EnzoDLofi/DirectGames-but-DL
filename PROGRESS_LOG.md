@@ -2,6 +2,14 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 11:35 PM EST: Retro tab, games of old consoles (feat/retro, first test on the Odin)
+- Owner, 10:21-10:34 PM: a Retro tab with each console as a tile and its games behind it; a folder with all games or one console's folder is added, BIOS found by itself, covers fetched; settings per console in and out of a game; side menu, frame generation where possible; build all, test all, an app in the morning.
+- Built: native/retro (libdgretro.so, our own host for libretro engines: OpenGL ES, Vulkan and plain pictures, sound, saved states), retro/ (34 consoles, 35 engines from buildbot.libretro.com, covers from thumbnails.libretro.com, BIOS by name and MD5), ui/RetroPages.kt, ui/RetroOverlay.kt. Process ":retro", one engine per process.
+- Settings come from the engines themselves; a short list first, the rest behind "All settings"; for one game or for all of a console.
+- Host alone (bench, about 110 games of 31 consoles on the Odin 3 Portal): every one draws and runs at its console's speed, states saved and loaded.
+- App e26f31fb (run 52446864901, green), Odin: Roms folder on the SD card added, 31 consoles and 111 games at once, covers, PlayStation 2 with LSFG 60 to 120, states with pictures, side menu.
+- Mistakes: covers one after another (now four at a time), "Load state" only after the menu was opened again, two DS screens above each other on a wide display.
+
 ## 2026-12-28 10:19 PM EST: 0.8.0 RELEASED (tag 94601558, release run 52439849592)
 - Seven files; the plain one has the same contents as the tested build. On the Odin and the Red Magic.
 - Finished branches feat/eac and fix/store-signin removed, kept as refs/backup/20261228/branches/.
