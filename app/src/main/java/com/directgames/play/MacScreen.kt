@@ -233,7 +233,7 @@ class MacScreen : ComponentActivity() {
                 intent.getStringArrayExtra("args")?.takeIf { it.isNotEmpty() }?.let { e.nativeSetStoreArgs(it) }
                 e.nativeSetPlayerArgs(Runner.split(entry.arguments).toTypedArray())
                 e.nativeSetUserEnv(Runner.variables(entry.variables).map { "${it.key}=${it.value}" }.toTypedArray())
-                ui.post { pads = Pads(this, pad, keys = PadKeys.ToGame { if (inGame) keyboard() }).apply { connect() } }
+                ui.post { pads = Pads(this, pad, keys = PadKeys.ToGame({ arrow.used = true }) { if (inGame) keyboard() }).apply { connect() } }
                 val driver = Components.chosen(PartType.DRIVER, entry.parts[PartType.DRIVER])?.let { Components.driverFile(it.dir) }
                 val data = Mac.data(entry).apply { mkdirs() }
                 val code = e.nativeRunGame(

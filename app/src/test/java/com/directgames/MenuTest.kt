@@ -289,6 +289,16 @@ class MenuTest {
         settings.padKeys = ""
     }
 
+    @Test fun `buttons as keys are offered only where there are keys`() {
+        com.directgames.core.Paths.init(ApplicationProvider.getApplicationContext<android.app.Application>().apply { applicationInfo.nativeLibraryDir = "/tmp" })
+        val how = com.directgames.core.Handling.app
+        var keys by mutableStateOf(true)
+        open { ControlLines(how, null, true, 0, {}, {}, {}, keys = keys) {} }
+        rule.onAllNodesWithText("Buttons as keys").assertCountEquals(1)
+        keys = false; rule.waitForIdle()
+        rule.onAllNodesWithText("Buttons as keys").assertCountEquals(0); rule.onAllNodesWithText("Swap A/B and X/Y").assertCountEquals(1)
+    }
+
     @Test fun `a picture size of one's own`() {
         var size by mutableStateOf<String?>(null)
         var typing by mutableStateOf(false)
