@@ -308,6 +308,7 @@ class Runner private constructor(private val process: Process, private val env: 
             if (wine.kind != Kind.LINUX) env += sync.environment
             env += com.directgames.play.Pads.environment()
             env += Net.environment(context)
+            if (wine.kind == Kind.LINUX) EasyAntiCheat.network(context, env)
             val own = windowsParts.flatMap { it.overrides() }
             if (WindowsPart.DOTNET in windowsParts) env["WINEDLLOVERRIDES"] = withDotNet(env.getValue("WINEDLLOVERRIDES"))
             if (own.isNotEmpty()) env["WINEDLLOVERRIDES"] = own.joinToString(",") + "=n,b;" + env["WINEDLLOVERRIDES"]

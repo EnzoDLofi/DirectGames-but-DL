@@ -124,6 +124,13 @@ object EasyAntiCheat {
         }.onFailure { android.util.Log.w("DirectGames", "sound", it) }
     }
 
+    /** A Linux program looks for the network's names in files; Android has none, and the network may be another one today. */
+    fun network(context: android.content.Context, env: Map<String, String>) {
+        val etc = File(linux, "root/etc")
+        File(etc, "resolv.conf").writeText(Net.resolver(Net.servers(context), env["DG_IPV4"] == "1"))
+        File(etc, "hosts").writeText("127.0.0.1 localhost\n::1 localhost\n")
+    }
+
     /** What is Android's in the surroundings goes, and the small Linux comes. */
     fun environment(env: MutableMap<String, String>) {
         for (n in listOf("LD_LIBRARY_PATH", "LD_PRELOAD", "SSL_CERT_DIR", "WINE_USE_EGL", "GALLIUM_HUD")) env.remove(n)
