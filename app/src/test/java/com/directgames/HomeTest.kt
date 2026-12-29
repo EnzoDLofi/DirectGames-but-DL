@@ -426,6 +426,30 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         } finally { exe.parentFile!!.deleteRecursively() }
     }
 
+    @Test fun `a game with Easy Anti-Cheat asks once, and Download starts it`() {
+        val exe = File(Paths.files, "rl/Game.exe").apply { parentFile!!.mkdirs(); writeText("x") }
+        File(exe.parentFile, "EasyAntiCheat").mkdirs(); File(exe.parentFile, "EasyAntiCheat/Settings.json").writeText("{}")
+        Library.change("g1") { it.copy(exe = exe.path, origin = Origin(StoreId.EPIC, "Sugar")) }
+        val app = org.robolectric.Shadows.shadowOf(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>())
+        com.directgames.core.Phone.pretend = com.directgames.core.Phone("Adreno (TM) 830")
+        fun next() = generateSequence { app.nextStartedActivity }.map { it.component?.className }.toList()
+        try {
+            scene.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); scene.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); rule.waitForIdle()
+            Thread.sleep(300); rule.waitForIdle()
+            // Without Steam there is nowhere to get Valve's part from.
+            Shelf.accounts.remove(StoreId.STEAM)
+            rule.onNodeWithText("Play").performClick(); rule.waitForIdle(); shot("eac-no-steam")
+            rule.onNodeWithText("Download").assertIsNotEnabled(); rule.onNodeWithText("Sign in to Steam first").assertExists()
+            rule.onNodeWithText("Cancel").performClick(); rule.waitForIdle()
+            Shelf.accounts[StoreId.STEAM] = "player"; next()
+            rule.onNodeWithText("Play").performClick(); rule.waitForIdle(); shot("eac")
+            rule.onNodeWithText("Playing online here is at your own risk.").assertExists()
+            rule.onNodeWithText("Download").performClick(); rule.waitForIdle()
+            rule.onNodeWithText("Playing online here is at your own risk.").assertDoesNotExist()
+            assertTrue("com.directgames.play.GameActivity" in next())
+        } finally { com.directgames.core.Phone.pretend = null; Shelf.accounts.remove(StoreId.STEAM); File(Paths.files, "stores/parts/eac.txt").delete(); exe.parentFile!!.deleteRecursively() }
+    }
+
     @Test fun `options of a store's game`() {
         rule.onNodeWithText("Options").performClick(); rule.waitForIdle(); shot("options")
         rule.onAllNodesWithText("Store").onFirst().performClick(); rule.waitForIdle(); shot("options-store")

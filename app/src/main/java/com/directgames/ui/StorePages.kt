@@ -19,6 +19,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
@@ -535,10 +536,13 @@ private fun OfflineLine(activity: MainActivity, game: GameEntry, on: Boolean, fl
 fun GuardSheet(game: GameEntry, onClose: () -> Unit, onStart: () -> Unit) {
     val guard = com.directgames.core.EasyAntiCheat
     val signed = StoreId.STEAM in Shelf.accounts
+    // There is nothing to choose above the buttons, so the controller begins on them.
+    val go = remember { FocusRequester() }
     Sheet(game.name, onClose, bottom = {
-        PillButton("Cancel") { onClose() }
-        PillButton(if (guard.here) "Start" else "Download", main = true, enabled = signed) { guard.agreed(); onStart() }
+        PillButton("Cancel", focus = go.takeIf { !signed }) { onClose() }
+        PillButton(if (guard.here) "Start" else "Download", main = true, enabled = signed, focus = go.takeIf { signed }) { guard.agreed(); onStart() }
     }) {
+        FocusFirst(go, game.id)
         val color = androidx.compose.ui.graphics.Color.White
         Text("Easy Anti-Cheat", Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = color, fontWeight = FontWeight.Bold)
         if (!guard.here) Text(Words.of("This game needs a download once: {}", Words.of(size(guard.SIZE))), Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = color)

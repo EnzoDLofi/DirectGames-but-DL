@@ -169,9 +169,10 @@ fun Home(activity: MainActivity) {
 
     fun asks(g: GameEntry) = if (Ea.on(g)) StoreId.EA else if (Ubisoft.on(g)) StoreId.UBISOFT else if (Rockstar.on(g)) StoreId.ROCKSTAR else null
     fun signed(g: GameEntry, s: StoreId) { if (s == StoreId.ROCKSTAR && (BattlEye.asks(g) || g.battleye != true && Rockstar.way(g.origin!!).isEmpty())) starting = g else GameActivity.open(activity, g) }
-    fun play(g: GameEntry) {
+    /** [agreed]: the user has just said yes to what Easy Anti-Cheat needs; it is fetched with the start. */
+    fun play(g: GameEntry, agreed: Boolean = false) {
         when {
-            g.main != "Stream" && EasyAntiCheat.asks(g) -> guarded = g
+            !agreed && g.main != "Stream" && EasyAntiCheat.asks(g) -> guarded = g
             g.main == "Stream" -> stream(g)
             g.app != null && PortSaves.of(g.app) != null -> PortPlay.start(g.name, g.app)
             g.app != null -> if (!AndroidGames.open(activity, g)) Toast.makeText(activity, "${g.name} is no longer installed", Toast.LENGTH_LONG).show()
@@ -248,7 +249,7 @@ fun Home(activity: MainActivity) {
     waiting?.let { g -> val s = asks(g)!!; SignInSheet(activity, s, { waiting = null }) { waiting = null; signer.launch(Dispatchers.IO) { Shelf.signedIn(s) }; signed(g, s) } }
     if (searching && page == RECOMPS) TextSheet("Search", if (portView.only == null) ports else "", { searching = false }) { ports = it; portView.only = null; searching = false }
     else if (searching) TextSheet("Search", search, { searching = false }) { search = it; shown = null; searching = false }
-    guarded?.let { g -> GuardSheet(g, { guarded = null }) { guarded = null; play(g) } }
+    guarded?.let { g -> GuardSheet(g, { guarded = null }) { guarded = null; play(g, agreed = true) } }
     starting?.let { g -> StartSheet(activity, g, { starting = null }) { how, offline, battleye -> starting = null; reload(); GameActivity.open(activity, g, how = how, offline = offline, battleye = battleye) } }
 }
 
