@@ -2,6 +2,12 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-29 6:20 AM EST: #7 and #14 of poyrazmuhasebe merged (owner, 6:11 AM: "merge them if ready")
+- #7: a controller's buttons as keys and mouse. All tests green together with Retro; tried by lgc2935 on an RG477V and an Odin 3 before the pointer became slower. #14: sound of videos (Dragon Quest Builders 2, #11; tried by zdyyy95); new parts parts-9856e758 from media run 52501455056.
+- Read in full before merging: nothing harmful. Backup refs/backup/20261229/main-before-pr7-pr14.
+- #9 (sizes) waits: CodeRabbit found a refused move that would fit, and no "Again" after a failed request.
+- Next: this build on the Odin.
+
 ## 2026-12-29 6:15 AM EST: 0.8.1 RELEASED (tag 1e537041, release run 52507485087), README in a new shape
 - Seven files; the plain one is byte for byte the tested build. Installed on the Odin.
 - README: badges, contents, sections to open, and a line that AI tools are used in development (owner, 6:09 AM). The next release text keeps "What's new" there up to date.
