@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # pack.sh VERSION : puts together what the app fetches for games with Easy Anti-Cheat (core/EasyAntiCheat.kt).
 # Around it: proton/ (DroidDeck-Proton for x86-64 Linux), fexwine/, fexlinux.tzst, x64root.tzst, driver.zip,
-# libdgvk.so (arm64 Linux), libdgpads.so (x86-64 Linux). The result is out/linux-VERSION.tar.zst.
+# libdgvk.so (arm64 Linux), libdgpads.so (x86-64 Linux), arm64/ (libraries of a new Ubuntu). The result is out/linux-VERSION.tar.zst.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); version=$1
 rm -rf tree out; mkdir -p tree/fex tree/root out
@@ -32,7 +32,7 @@ zstd -dc fexlinux.tzst | tar xf - -C tree/fex
 unzip -q -o driver.zip -d driver; cp "$(find driver -name libvulkan_freedreno.so | head -1)" tree/fex/lib/
 cp libdgvk.so tree/fex/lib/libvulkan.so.1
 for l in libX11-xcb.so.1 libXau.so.6 libXdmcp.so.6 libbsd.so.0 libmd.so.0 libdrm.so.2 libffi.so.8 libwayland-client.so.0 libxcb.so.1 libxcb-{dri3,present,shm,xfixes}.so.0 libxcb-randr.so.0 libxcb-sync.so.1 libxshmfence.so.1 libz.so.1 libzstd.so.1; do
-  [ -e tree/fex/lib/$l ] || cp -L /usr/lib/aarch64-linux-gnu/$l tree/fex/lib/; done
+  [ -e tree/fex/lib/$l ] || cp -L arm64/$l tree/fex/lib/; done
 # Programs name their loader by a full path. The slashes are room for the longer names of the app's copies (EasyAntiCheat.place).
 at="/data/data/com.directgames////////////////////////////////files/linux/fex/lib"
 python3 "$here/fixlibc.py" tree/fex/lib/ld-linux-aarch64.so.1 tree/fex/lib/libc.so.6
@@ -41,6 +41,10 @@ for b in tree/fex/bin/*; do
 # Nothing it needs may be missing.
 for f in tree/fex/bin/FEX tree/fex/bin/FEXServer tree/fex/lib/libvulkan_freedreno.so tree/fex/lib/libvulkan.so.1 tree/fex/lib/fex-emu/HostThunks/libvulkan-host.so; do
   readelf -d "$f" | grep -oP 'NEEDED.*\[\K[^]]+' | while read -r l; do [ -e "tree/fex/lib/$l" ] || { echo "$f needs $l"; exit 1; }; done; done
+
+# The driver and what stands in front of it find all they ask for, names in libraries too.
+for l in libvulkan_freedreno.so libvulkan.so.1; do
+  LD_BIND_NOW=1 tree/fex/lib/ld-linux-aarch64.so.1 --library-path tree/fex/lib --preload tree/fex/lib/$l /usr/bin/true 2>&1 | tee said; [ ! -s said ]; done
 
 cat > tree/READ-ME.txt <<T
 What DirectGames fetches for games with Easy Anti-Cheat; nothing here is to be installed by hand.
