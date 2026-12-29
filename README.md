@@ -15,6 +15,8 @@ Some phones give full speed only to games and test programs they know by name. T
 | | |
 |---|---|
 | ![The library](docs/screenshots/library.jpg)<br>Library in the Rows layout: games of all stores, your own and an Android port | ![A game's page](docs/screenshots/page.jpg)<br>A game's own page: Stream, Install or Play |
+| ![Retro](docs/screenshots/retro.jpg)<br>Retro: your own games of old consoles, a tile for each console | ![A PlayStation 2 game](docs/screenshots/retro-game.jpg)<br>San Andreas for the PlayStation 2, with frame generation |
+| ![The menu in a Retro game](docs/screenshots/retro-menu.jpg)<br>The menu inside a game, with saved places | ![Saves of old consoles](docs/screenshots/retro-saves.jpg)<br>Saves of old consoles, with backups |
 | ![Recomps](docs/screenshots/recomps.jpg)<br>Recomps (experimental): Android ports of PC games, your own first | ![A port's page](docs/screenshots/port.jpg)<br>A port with its app and the files of your game |
 | ![Layouts](docs/screenshots/layouts.jpg)<br>Five layouts, one for each way you hold it | ![Graphics cards](docs/screenshots/card.jpg)<br>The graphics card games see |
 | ![The Xbox list](docs/screenshots/xbox.jpg)<br>The whole Xbox library, also what is only streamed | ![Stores](docs/screenshots/stores.jpg)<br>The stores (Steam and Epic Games stand above), with the sign-ins of EA, Ubisoft and Rockstar; account names covered |
@@ -80,6 +82,7 @@ Some phones give full speed only to games and test programs they know by name. T
 - Settings for each console and each game, before and while playing: a short list first, everything the engine offers one step further
 - The menu, HUD, upscaling, effects and frame generation of the other games; frame generation leaves out pictures a console shows twice
 - Saved states with pictures, the last place kept when you leave, fast forward (Select + R1), cheats, changing discs
+- Saves and memory cards in the Saves tab, console by console, with automatic backups; they stay when the app is removed
 - Buttons to assign for each console, the controller that is plugged in (such as Wii Remote with Nunchuk), touch for the Nintendo DS
 - Looks for the picture: sharp, smooth, tube TV, handheld display, old TV cable
 
@@ -100,7 +103,7 @@ Some phones give full speed only to games and test programs they know by name. T
 - A menu inside the game; most of what it changes counts at once
 - Processor cores for each game: automatic, all, or your own choice, also while it runs, with name and speed of every core
 - A task manager in that menu: end and start Windows programs, use of each processor core, the graphics chip and the memory, and what the game runs with
-- Leaving the app pauses the game completely, so it uses no power in the background. Coming back shows a Resume button
+- Leaving the app pauses the game completely, so it uses no power in the background. The app's icon brings you back to it, with a Resume button
 - Closing a game gives it time to finish writing its settings and saves
 
 **Your files**
@@ -118,7 +121,7 @@ Some phones give full speed only to games and test programs they know by name. T
 
 ## Speed
 
-AIO Graphics Test's cube at 1280x720 on an AYN Odin 3 Portal, frames a second, the same driver and DirectX parts in both versions. The way to the display is the same from 0.7 to 0.8.0:
+AIO Graphics Test's cube at 1280x720 on an AYN Odin 3 Portal, frames a second, the same driver and DirectX parts in both versions. The way to the display is the same from 0.7 to 0.8.1:
 
 | | 0.6 | 0.7 and later |
 |---|---|---|
@@ -160,6 +163,7 @@ What is only for Mali is not shown on other phones.
 | Easy Anti-Cheat | Rocket League without root on the Odin 3 Portal: online matches against real players, at about 60 pictures a second. Other games with it: not tried so far |
 | BattlEye | GTA Online for about 18 minutes in a full public session, at about 29 pictures a second. Unturned on a server with BattlEye and VAC |
 | Mac games | new; DEFCON from Steam, signed in online, and Control from a .dmg, both on the REDMAGIC 12 Pro. From a tester's pictures on a Galaxy S25 Ultra: Sonic Dream Team at 120 pictures a second, Gear.Club Stradale, Lies of P and Sniper Elite 4. Oceanhorn 3 crashes at the start |
+| Retro | 111 games of 31 consoles started on the Odin 3 Portal, each at its console's own speed; Burnout 3 and Grand Theft Auto: San Andreas (PlayStation 2) at 60 pictures a second. On the REDMAGIC 12 Pro PlayStation 2, GameCube, PSP and Dreamcast. Burnout 3 now and then stands still at its first loading bar with frame generation on |
 | Steam online | Brawlhalla signed in; Left 4 Dead 2 on a server with VAC on; Counter-Strike: Source for half an hour on a server |
 | GOG online | DOOM + DOOM II: co-op and deathmatch played. Saints Row: The Third Remastered: reaches GOG's matchmaking |
 | x86-64 Wine | runs GTA Online and Unturned; few other games tried |
@@ -198,6 +202,8 @@ File paths, times, game numbers and error codes stay, because they are what a lo
 | GOG's own files for online games | about 100 MB | once, with the first GOG game |
 | Ubisoft's own files, for its games | 9 MB to download, 23 MB unpacked | once, with the first such game |
 | Rockstar's Social Club, for its games | about 170 MB to download if the game does not bring it, 400 MB unpacked | once, with the first such game |
+| An engine for an old console | most 1 to 8 MB to download, arcade boards 19 MB; 1 to 82 MB unpacked | once, with the first game that needs it |
+| A place saved in an old console's game | below 1 MB for the older ones, about 13 to 17 MB for PlayStation 2 and GameCube | per place |
 | A game's Windows folder | about 5 MB; 10 to 40 MB for store games, about 130 MB with Easy Anti-Cheat | per game |
 | Shader and code caches | 10 to 400 MB, growing with play | per game |
 
@@ -207,7 +213,7 @@ Measured on an AYN Odin 3 Portal; the games themselves are not included.
 
 ## What it has in common with others
 
-Like Winlator, Bannerlator, GameNative and other apps of its kind, DirectGames builds on the same open projects: Wine runs the Windows programs, FEX or Box64 translates PC code for ARM, DXVK and VKD3D-Proton turn DirectX into Vulkan. Mac games run on Machlator. Game compatibility therefore comes largely from their work.
+Like Winlator, Bannerlator, GameNative and other apps of its kind, DirectGames builds on the same open projects: Wine runs the Windows programs, FEX or Box64 translates PC code for ARM, DXVK and VKD3D-Proton turn DirectX into Vulkan. Mac games run on Machlator, games of old consoles on the engines of libretro. Game compatibility therefore comes largely from their work.
 
 ## Credits
 
