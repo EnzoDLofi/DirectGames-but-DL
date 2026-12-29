@@ -1006,5 +1006,8 @@
 "The graphics driver lacks something this game needs": "Από το πρόγραμμα οδήγησης γραφικών λείπει κάτι που χρειάζεται το παιχνίδι",
 "The game has crashed": "Το παιχνίδι κατέρρευσε",
 "Starting Steam": "Εκκίνηση του Steam",
-"Minimize": "Ελαχιστοποίηση"
+"Minimize": "Ελαχιστοποίηση",
+"Mac game (folder)": "Παιχνίδι Mac (φάκελος)",
+"This game needs a download once: {}": "Αυτό το παιχνίδι χρειάζεται μία λήψη μόνο μία φορά: {}",
+"Playing online here is at your own risk.": "Το διαδικτυακό παιχνίδι εδώ γίνεται με δική σας ευθύνη."
 }

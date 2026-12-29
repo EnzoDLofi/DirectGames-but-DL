@@ -1,7 +1,7 @@
 # What the app fetches for games with Easy Anti-Cheat: Wine for x86-64 Linux, a small Linux and FEX (native/fexlinux/pack.sh).
 name: linuxpack
 on:
-  push: { paths: ['native/fexlinux/pack.sh', '.github/workflows/linuxpack.yml'], branches: ['feat/**'] }
+  push: { paths: ['native/fexlinux/pack.sh', 'native/fexlinux/drv/**', '.github/workflows/linuxpack.yml'], branches: ['feat/**'] }
   workflow_dispatch:
     inputs:
       fexlinux: { description: 'Number of the fexlinux run', default: '52415349163' }
@@ -12,7 +12,7 @@ env:
   VERSION: '1'
   PROTON: https://gitlab.com/api/v4/projects/droiddeck%2FDroidDeck-Proton/packages/generic/release-files/DroidDeck-Proton-11-19.12/DroidDeck-Proton-11-19.12-x86_64.tar.gz
   PROTON_SHA: c8d08998006bf607c80fde0198994bb20c3c559684336f623ccec774709d08d5
-  DRIVER: v27.0.0-20261228-r2
+  DRIVER: v27.0.0-20261228-r4
 permissions: { contents: read, actions: read }
 jobs:
   pack:

@@ -1006,5 +1006,8 @@
 "The graphics driver lacks something this game needs": "Driver grafis kekurangan sesuatu yang dibutuhkan game ini",
 "The game has crashed": "Game mengalami crash",
 "Starting Steam": "Memulai Steam",
-"Minimize": "Kecilkan"
+"Minimize": "Kecilkan",
+"Mac game (folder)": "Game Mac (folder)",
+"This game needs a download once: {}": "Game ini perlu satu kali unduhan: {}",
+"Playing online here is at your own risk.": "Bermain online di sini adalah risiko Anda sendiri."
 }

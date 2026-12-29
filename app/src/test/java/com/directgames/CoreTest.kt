@@ -1735,4 +1735,17 @@ class CoreTest {
         val still = com.directgames.play.Stream.Pad(lx = 0.05f)
         assertTrue(still.news(null) && !still.news(still) && !still.copy(lx = 0.1f).news(still) && still.copy(buttons = 1).news(still) && still.copy(lx = 0.5f).news(still.copy(lx = 0.5f)))
     }
+
+    @Test fun `a Linux program finds its loader in every copy of the app`() {
+        val slash = "/".repeat(32)
+        for (name in listOf("com.directgames") + File("../pack/variants").readLines().filter { it.isNotBlank() }.map { it.trim().substringAfterLast(' ') }) {
+            val f = File.createTempFile("fex", null)
+            val before = "\u0001ELF /data/data/com.directgames${slash}files/linux/fex/lib/ld.so\u0000x /data/data/com.directgames${slash}files/linux/fex/lib\u0000end"
+            f.writeText(before); EasyAntiCheat.place(f, name)
+            val after = f.readText(); f.delete()
+            assertEquals(before.length, after.length)
+            assertEquals(listOf("/data/data/$name/files/linux/fex/lib/ld.so", "/data/data/$name/files/linux/fex/lib"), Regex("/data/data/[^\u0000]*").findAll(after).map { it.value.replace(Regex("/+"), "/") }.toList())
+            assertTrue(after.endsWith("\u0000end"))
+        }
+    }
 }

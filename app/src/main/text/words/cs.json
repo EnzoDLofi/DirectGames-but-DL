@@ -1006,5 +1006,8 @@
 "The graphics driver lacks something this game needs": "Grafickému ovladači chybí něco, co tato hra potřebuje",
 "The game has crashed": "Hra spadla",
 "Starting Steam": "Spouští se Steam",
-"Minimize": "Minimalizovat"
+"Minimize": "Minimalizovat",
+"Mac game (folder)": "Hra pro Mac (složka)",
+"This game needs a download once: {}": "Tato hra vyžaduje jednorázové stažení: {}",
+"Playing online here is at your own risk.": "Online hraní je zde na vlastní nebezpečí."
 }

@@ -1006,5 +1006,8 @@
 "The graphics driver lacks something this game needs": "圖形驅動程式缺少此遊戲需要的功能",
 "The game has crashed": "遊戲已當機",
 "Starting Steam": "正在啟動 Steam",
-"Minimize": "最小化"
+"Minimize": "最小化",
+"Mac game (folder)": "Mac 遊戲（資料夾）",
+"This game needs a download once: {}": "此遊戲需要一次性下載：{}",
+"Playing online here is at your own risk.": "在此連線遊玩風險自負。"
 }

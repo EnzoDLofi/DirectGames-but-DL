@@ -1006,5 +1006,8 @@
 "The graphics driver lacks something this game needs": "Trình điều khiển đồ họa thiếu thứ mà trò chơi này cần",
 "The game has crashed": "Trò chơi đã bị sập",
 "Starting Steam": "Đang khởi động Steam",
-"Minimize": "Thu nhỏ"
+"Minimize": "Thu nhỏ",
+"Mac game (folder)": "Game Mac (thư mục)",
+"This game needs a download once: {}": "Game này cần tải xuống một lần: {}",
+"Playing online here is at your own risk.": "Chơi trực tuyến ở đây là rủi ro của riêng bạn."
 }

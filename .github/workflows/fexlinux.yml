@@ -1,7 +1,7 @@
 # FEX for x86-64 Linux programs, and the little of an x86-64 Linux that Wine needs. See native/fexlinux/README.md.
 name: fexlinux
 on:
-  push: { paths: ['native/fexlinux/**', '.github/workflows/fexlinux.yml'], branches: ['feat/**'] }
+  push: { paths: ['native/fexlinux/droiddeck/**', 'native/fexlinux/patches/**', 'native/fexlinux/room/**', 'native/fexlinux/fixlibc.py', '.github/workflows/fexlinux.yml'], branches: ['feat/**'] }
   workflow_dispatch:
 concurrency: { group: 'fexlinux-${{ github.ref }}', cancel-in-progress: true }
 jobs:

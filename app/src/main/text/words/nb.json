@@ -1006,5 +1006,8 @@
 "The graphics driver lacks something this game needs": "Grafikkdriveren mangler noe dette spillet trenger",
 "The game has crashed": "Spillet har krasjet",
 "Starting Steam": "Starter Steam",
-"Minimize": "Minimer"
+"Minimize": "Minimer",
+"Mac game (folder)": "Mac-spill (mappe)",
+"This game needs a download once: {}": "Dette spillet trenger én nedlasting: {}",
+"Playing online here is at your own risk.": "Å spille på nett her skjer på eget ansvar."
 }

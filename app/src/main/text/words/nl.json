@@ -1006,5 +1006,8 @@
 "The graphics driver lacks something this game needs": "De grafische driver mist iets dat dit spel nodig heeft",
 "The game has crashed": "Het spel is vastgelopen",
 "Starting Steam": "Steam wordt gestart",
-"Minimize": "Minimaliseren"
+"Minimize": "Minimaliseren",
+"Mac game (folder)": "Mac-game (map)",
+"This game needs a download once: {}": "Deze game heeft één keer een download nodig: {}",
+"Playing online here is at your own risk.": "Online spelen is hier op eigen risico."
 }

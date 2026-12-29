@@ -1006,5 +1006,8 @@
 "The graphics driver lacks something this game needs": "Графічному драйверу бракує того, що потрібно цій грі",
 "The game has crashed": "Гра аварійно завершилася",
 "Starting Steam": "Запуск Steam",
-"Minimize": "Згорнути"
+"Minimize": "Згорнути",
+"Mac game (folder)": "Гра для Mac (папка)",
+"This game needs a download once: {}": "Цій грі потрібне одноразове завантаження: {}",
+"Playing online here is at your own risk.": "Гра онлайн тут — на ваш власний ризик."
 }

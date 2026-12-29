@@ -26,3 +26,9 @@ Wine for Linux finds controllers through SDL: `native/dgpads`, built for x86-64 
 `libSDL2-2.0.so.0` and reads the app's own controller files. Sound goes through The412Banner/directaudio
 (LGPL-2.1-or-later): its driver for Wine is built by `fexwine.yml`, and its helper on Android's side,
 `app/prebuilt/arm64-v8a/libdirectaudiorelay.so`, is the one of its release `directaudio-linux-v1.2.0`.
+
+## The package
+
+`pack.sh` (workflow `linuxpack`) puts Wine, the small Linux and FEX into one file, which the app fetches when the first
+game of this kind is started (`core/EasyAntiCheat.kt`). `drv/` holds the Windows side of our display and sound parts as
+they are in the app's other x86-64 Wine (`wine/winedirect.drv`, The412Banner/directaudio).

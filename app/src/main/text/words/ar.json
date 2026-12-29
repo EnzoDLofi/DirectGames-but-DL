@@ -1006,5 +1006,8 @@
 "The graphics driver lacks something this game needs": "ينقص برنامج تشغيل الرسومات شيء تحتاجه هذه اللعبة",
 "The game has crashed": "تعطلت اللعبة",
 "Starting Steam": "جارٍ تشغيل Steam",
-"Minimize": "تصغير"
+"Minimize": "تصغير",
+"Mac game (folder)": "لعبة Mac (مجلد)",
+"This game needs a download once: {}": "تحتاج هذه اللعبة إلى تنزيل لمرة واحدة: {}",
+"Playing online here is at your own risk.": "اللعب عبر الإنترنت هنا على مسؤوليتك الخاصة."
 }

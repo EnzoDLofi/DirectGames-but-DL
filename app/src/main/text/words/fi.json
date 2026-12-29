@@ -1006,5 +1006,8 @@
 "The graphics driver lacks something this game needs": "Näytönohjaimen ajurista puuttuu jotain, mitä peli tarvitsee",
 "The game has crashed": "Peli on kaatunut",
 "Starting Steam": "Käynnistetään Steam",
-"Minimize": "Pienennä"
+"Minimize": "Pienennä",
+"Mac game (folder)": "Mac-peli (kansio)",
+"This game needs a download once: {}": "Tämä peli vaatii kertalatauksen: {}",
+"Playing online here is at your own risk.": "Verkossa pelaaminen tapahtuu täällä omalla vastuulla."
 }

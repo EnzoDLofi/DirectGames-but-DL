@@ -1006,5 +1006,8 @@
 "The graphics driver lacks something this game needs": "Falta ao controlador gráfico algo de que este jogo precisa",
 "The game has crashed": "O jogo bloqueou",
 "Starting Steam": "A iniciar o Steam",
-"Minimize": "Minimizar"
+"Minimize": "Minimizar",
+"Mac game (folder)": "Jogo de Mac (pasta)",
+"This game needs a download once: {}": "Este jogo precisa de uma transferência única: {}",
+"Playing online here is at your own risk.": "Jogar online aqui é por sua conta e risco."
 }

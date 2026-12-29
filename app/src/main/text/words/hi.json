@@ -1006,5 +1006,8 @@
 "The graphics driver lacks something this game needs": "ग्राफ़िक्स ड्राइवर में कुछ ऐसा नहीं है जो इस गेम को चाहिए",
 "The game has crashed": "गेम क्रैश हो गया",
 "Starting Steam": "Steam शुरू हो रहा है",
-"Minimize": "छोटा करें"
+"Minimize": "छोटा करें",
+"Mac game (folder)": "Mac गेम (फ़ोल्डर)",
+"This game needs a download once: {}": "इस गेम के लिए एक बार डाउनलोड ज़रूरी है: {}",
+"Playing online here is at your own risk.": "यहाँ ऑनलाइन खेलना आपके अपने जोखिम पर है।"
 }

@@ -1006,5 +1006,8 @@
 "The graphics driver lacks something this game needs": "",
 "The game has crashed": "",
 "Starting Steam": "",
-"Minimize": ""
+"Minimize": "",
+"Mac game (folder)": "",
+"This game needs a download once: {}": "{} = size",
+"Playing online here is at your own risk.": ""
 }
