@@ -130,7 +130,7 @@ internal fun RecompsPage(view: PortView, search: String, onClear: () -> Unit, on
 }
 
 @Composable
-private fun PortChip(name: String?, picture: Int?, on: Boolean, more: String? = null, said: String? = null, onClick: () -> Unit) = Row(
+internal fun PortChip(name: String?, picture: Int?, on: Boolean, more: String? = null, said: String? = null, onClick: () -> Unit) = Row(
     Modifier.choice(RoundedCornerShape(50), onClick = onClick).background(if (on) Cyan else Color(0xA8101A2C)).height(38.dp).widthIn(min = 38.dp).padding(horizontal = if (name == null) 10.dp else 13.dp),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
 ) {
