@@ -5,6 +5,7 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 ## 2026-12-29 1:40 PM EST — The list of games survives a reboot (#21 by poyrazmuhasebe, with repairs; feat/library-safe)
 - Why (#20): a device went off after a crash, and all added games were gone from the list. library.json was not forced onto the disk; an unreadable one counted as "no games", and the clean-up could then take the other games' Windows folders.
 - #21: synced before it takes the old one's place, a copy (.bak), and a mark (.lost) that stops the clean-up.
+- Shown on the Odin (a0857608, run 52586605209 green): library.json emptied by hand, the app shows all games out of the copy; after a game's start the list is whole again (20 of 20), no game folder touched. The reboot itself was not repeated.
 - Repaired on top, from the two reviews: one change at a time across the app's processes (library.json.lock; a Mac game has its own process), so its new error cannot end a Mac game; one wait for the disk instead of four (1-2 ms here); the message is one that is translated.
 
 ## 2026-12-29 12:12 PM EST — Steam stays signed in when a game's starter ends (fix/steam-stays, not merged)
