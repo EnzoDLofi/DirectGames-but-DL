@@ -2,6 +2,12 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-29 6:47 AM EST — Tasks > Performance no longer springs back up (main)
+- Mali tester (Telegram, 0.8.0, Mali-G720, video): the page went back to the top by itself. Cause: moved by a finger a list came to rest at the nearest top of a line; with the tall processor card at the top that was the card's own top, also from the very end of the list. Fix: the end of a list is a resting place too (`ListPlace.nearest`), for all menus.
+- Proof: `a page moved to its end with a finger stays there` fails without the fix (run 52513393466) and passes with it (run 52513389272, all jobs green). A first version of the test passed without the fix: the test menu counts as moved by a controller, so touch has to be said. NOT device-tested.
+- Backup main-before-performance-scroll. His second point (variables: one per line) needs nothing.
+- The Red Magic tests #7, #9, #14, #15 at the moment and merges #15 if good.
+
 ## 2026-12-29 6:30 AM EST — Pull request #9 merged, Claude reviews by itself (main)
 - Claude's review runs by itself (secret set 6:23 AM, feat/claude-review merged, backup main-before-claude-review): first run on #9 took ~90 s, verdict ready, one small point: "Not enough space" can be shown wrongly when a stopped copy or ZIP move is continued (`Fill.Rooms()` counts the whole size, `PortData.needs()` does not). OPEN, small.
 - #9 (sizes before an installation, poyrazmuhasebe) merged at 6e76b2d9 after reading its last commit eacd08a and with all five jobs green (run 52509716070). Backup main-before-install-sizes. NOT device-tested.
