@@ -22,10 +22,53 @@ object EasyAntiCheat {
     const val MARK = "linux.txt"
     private const val RUNTIME = "1826330"
 
+    // ---- its Linux: Wine, a few libraries and FEX in one package, fetched when a game asks for it the first time
+
     private val linux get() = File(Paths.files, "linux")
+    /** native/fexlinux/pack.sh makes it; another version is replaced. */
+    private const val VERSION = "1"
+    private const val ADDRESS = "https://github.com/The412Banner/Nightlies/releases/download/directgames-parts/linux-$VERSION.tar.zst"
+    private const val SUM = "@SUM@"
+    /** Bytes to fetch. */
+    const val SIZE = 1L
+    private const val FOLDER = "Linux-11.0-19.12-x86_64"
+    /** Under this name a game has it; it stands in no list to pick from. */
+    const val WINE = "DroidDeck-Proton 11-19.12 x86-64 Linux"
+    val here get() = runCatching { File(linux, "version").readText().trim() == VERSION }.getOrDefault(false)
+    val wine get() = if (here) Part(PartType.WINE, WINE, File(linux, FOLDER), true, false) else null
+
+    @Synchronized private fun install(progress: (Float) -> Unit) {
+        if (here) return
+        val new = File(Paths.files, "linux.new")
+        try {
+            Wipe.folder(new)
+            val sum = java.security.MessageDigest.getInstance("SHA-256")
+            java.security.DigestInputStream(Components.open(ADDRESS), sum).use { from ->
+                Archive.unpack(from, new) { progress((it.toFloat() / SIZE).coerceAtMost(1f)) }
+                val rest = ByteArray(1 shl 16); while (from.read(rest) >= 0) Unit
+            }
+            if (sum.digest().joinToString("") { "%02x".format(it) } != SUM) throw IOException("The download is damaged")
+            for (f in File(new, "fex/bin").listFiles().orEmpty()) { place(f, Paths.name); f.setExecutable(true, true) }
+            Wipe.folder(linux)
+            if (!new.renameTo(linux)) throw IOException("Not enough space")
+        } finally { Wipe.folder(new) }
+    }
+
+    /** A Linux program names its loader by the full path, so FEX is told where it lies in this copy of the app. */
+    internal fun place(f: File, name: String) {
+        val b = f.readBytes()
+        val from = "/data/data/com.directgames${"/".repeat(32)}files/".toByteArray()
+        val to = "/data/data/$name".padEnd(from.size - 6, '/').toByteArray() + "files/".toByteArray()
+        if (to.size != from.size) throw IOException("$name is too long")
+        var n = 0; var i = 0
+        while (i <= b.size - from.size) if (b[i] == from[0] && from.indices.all { b[i + it] == from[it] }) { to.copyInto(b, i); n++; i += from.size } else i++
+        if (n > 0) f.writeBytes(b)
+    }
+
+    // ---- the games
+
     private val runtime get() = File(Paths.files, "stores/parts/eac")
     private val ready get() = File(runtime, "v2/lib64/easyanticheat_x64.so").isFile
-    private val wine get() = Components.list(PartType.WINE).firstOrNull { it.kind == Kind.LINUX }
 
     private val seen = ConcurrentHashMap<String, Boolean>()
     /** Whether the game brings it: its folder lies beside the program or in one of the three folders above. */
@@ -33,12 +76,19 @@ object EasyAntiCheat {
         generateSequence(File(game.exe).parentFile) { it.parentFile }.take(4).any { File(it, "EasyAntiCheat/Settings.json").isFile }
     }
 
-    fun on(game: GameEntry): Boolean = there(game) && wine != null && File(linux, "fex/bin/FEX").isFile
+    /** The driver that comes with it is Turnip, for Adreno 600 and newer. */
+    fun on(game: GameEntry): Boolean = Phone.current.wantsTurnip && there(game)
+
+    private val told get() = File(Paths.files, "stores/parts/eac.txt")
+    /** The user is asked before the first game of this kind, and when there is something to fetch. */
+    fun asks(game: GameEntry): Boolean = on(game) && (!here || !told.isFile)
+    fun agreed() { told.parentFile!!.mkdirs(); told.writeText("1") }
 
     fun with(game: GameEntry): GameEntry = if (on(game)) game.copy(parts = game.parts + (PartType.WINE to wine!!.name)) else game
 
-    /** Gets the runtime from Steam, as Steam itself would; it is looked after every few days. */
+    /** Gets what is missing: its Linux once, and the runtime from Steam, as Steam itself would; that one is looked after every few days. */
     fun bring(online: Boolean, at: (String, Float) -> Unit) {
+        if (!here) { at("Easy Anti-Cheat", 0f); install { at("Easy Anti-Cheat", it) } }
         val note = File(runtime, ".directgames.json")
         if (ready && (!online || System.currentTimeMillis() - note.lastModified() < 3 * 86_400_000L)) return
         val steam = Shelf.store(StoreId.STEAM)

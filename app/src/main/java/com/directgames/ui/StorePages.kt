@@ -530,6 +530,23 @@ private fun OfflineLine(activity: MainActivity, game: GameEntry, on: Boolean, fl
     Line("Start offline", onOff(on && ready != false)) { if (on || ready == true) flip() else if (ready == false) Toast.makeText(activity, Words.of("Start this game online once first. After that it can also start offline"), Toast.LENGTH_LONG).show() }
 }
 
+/** Before the first game with Easy Anti-Cheat: what is fetched for it, and whose risk it is. */
+@Composable
+fun GuardSheet(game: GameEntry, onClose: () -> Unit, onStart: () -> Unit) {
+    val guard = com.directgames.core.EasyAntiCheat
+    val signed = StoreId.STEAM in Shelf.accounts
+    Sheet(game.name, onClose, bottom = {
+        PillButton("Cancel") { onClose() }
+        PillButton(if (guard.here) "Start" else "Download", main = true, enabled = signed) { guard.agreed(); onStart() }
+    }) {
+        val color = androidx.compose.ui.graphics.Color.White
+        Text("Easy Anti-Cheat", Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = color, fontWeight = FontWeight.Bold)
+        if (!guard.here) Text("This game needs a download once: " + size(guard.SIZE), Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = color)
+        Text("Playing online here is at your own risk.", Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = color)
+        if (!signed) Text("Sign in to Steam first", Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.error)
+    }
+}
+
 /** A Steam game asks once how it should start. */
 @Composable
 fun StartSheet(activity: MainActivity, game: GameEntry, onClose: () -> Unit, onStart: (String, Boolean, Boolean?) -> Unit) {
