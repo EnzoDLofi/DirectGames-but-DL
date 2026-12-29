@@ -2,6 +2,13 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-29 10:10 AM EST — Steam games with Easy Anti-Cheat waited for ever on strict phones (fix/eac-network, not merged)
+- Why: Dead by Daylight on a Galaxy S25 (0.8.0): Steam's part starts, then nothing, 0 frames. The Odin does not show it, its Android does not enforce the rules.
+- Cause, shown on the Red Magic (enforcing) as an ordinary app: the Linux Wine still had the original nsiproxy.so. Android refuses if_nameindex() and glibc's getifaddrs() (both give their netlink socket an address), Wine's driver breaks down in the request, and whoever asked for the network cards waits for ever. The same as NecroDancer on 2026-12-25; that fix only went into the app's other Wines.
+- Built (6fe26ad4): native/fexlinux/addresses.c (asks without that address, card numbers on a network socket), wine/fixes.py in fexwine.yml (run 52546264276), the file as an asset, EasyAntiCheat.renew puts it into the fetched package. No new download.
+- Proof: small program with GetAdaptersAddresses, GetBestInterfaceEx, GetIfTable on the Red Magic: old file never returns, new one returns 2 of 2, same card address both times. App run 52546739711 green; on the Odin Steam and Goose Goose Duck start in this Wine with the new file.
+- Not proven: a whole Steam start on a strict phone (the Red Magic is signed out of Steam there). Next: the tester with the S25.
+
 ## 2026-12-29 9:28 AM EST — Pull requests #17, #18, #19 merged (main)
 - All by poyrazmuhasebe, read line by line, Claude's review "ready", owner: yes. #17: the arrow in Mac games shows when a stick or the gyro moves the pointer, "Buttons as keys" is gone from Retro. #18: a stopped copy counts only what is missing (the leftover of #9). #19: fixes for single games also by the Steam number the art finder knows (Arcanum, Far Cry 2 from GOG).
 - Tested together with this morning's Retro work before main. Backup main-before-pr17-19. NOT device-tested.
