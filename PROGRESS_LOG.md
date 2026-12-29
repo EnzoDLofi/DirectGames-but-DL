@@ -2,12 +2,13 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
-## 2026-12-29 4:20 PM EST — Nintendo DS on two displays, 4:3 and 16:9 in the menu (feat/ds-two, not merged)
+## 2026-12-29 4:20 PM EST — Nintendo DS on two displays, 4:3 and 16:9 in the menu (main)
 - Owner, 3:58 PM: "merge and make ds"; 4:07 PM: an aspect ratio in the in-game menu, as in portrait.
 - native/retro: a second window (`Retro.other`) and the order SPLIT: the engine goes on drawing both screens as one tall picture, and each window gets its half. Only the first window waits for its display. Upscaling and frame generation count for the upper screen.
 - RetroScreen `share()`: while the other screen shows the page "DS" (the first one for this console, kept with it) the engine is told to put both screens one above the other without a gap, whatever the user has chosen for one display; that comes back afterwards. The lower screen takes the finger as the stylus. On a built-in second screen the lower one lies there; on an attachment or a television the upper one does; swapping turns that round and is remembered for the DS alone. melonDS DS and DeSmuME.
 - Shown on two hidden displays (Odin, Mario Kart DS): race and map, a touch on the lower screen, numbers and back, swapped both ways, 59.8 FPS.
 - Shape has 4:3 and 16:9 for PC and Mac games: the view takes that shape and the picture fills it, at once and in every game, a little stretched. Undistorted comes from Picture size, which is in the menu now, too, and counts from the next start.
+- Owner on the Odin (212b8a23): DiRT upright in 4:3 "works fine" (4:34 PM), a DS game "works right" (4:35 PM). Merged then, backup main-before-ds-two.
 - Owed: DeSmuME on two displays, a real Duo or Thor.
 
 ## 2026-12-29 3:50 PM EST — The second screen everywhere, PC games in portrait, 4:3 handhelds (main)
