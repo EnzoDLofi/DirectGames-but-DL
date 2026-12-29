@@ -2,6 +2,10 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-29 6:15 AM EST: 0.8.1 RELEASED (tag 1e537041, release run 52507485087), README in a new shape
+- Seven files; the plain one is byte for byte the tested build. Installed on the Odin.
+- README: badges, contents, sections to open, and a line that AI tools are used in development (owner, 6:09 AM). The next release text keeps "What's new" there up to date.
+
 ## 2026-12-29 6:10 AM EST: 0.8.1 with Retro (owner, 6:02 AM: "release 0.8.1 with retro instead, then look at the pull requests")
 - In it: everything of feat/retro and Saves > Retro (feat/retro-saves, backup and restore proven on the Odin). Build 9bab8a39, run 52506770024.
 - Pull requests of others now get CodeRabbit's look, all tests and an app to try beside the real one (pr-test.yml, no secrets; GitHub blocks pull_request_target by default, so old builds go once a day). First use: #9 and #7.
