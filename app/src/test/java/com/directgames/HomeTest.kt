@@ -426,6 +426,22 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         } finally { exe.parentFile!!.deleteRecursively() }
     }
 
+    @Test fun `a game added by hand starts without a sign-in at Ubisoft or EA`() {
+        val exe = File(Paths.files, "crew/TheCrew2.exe").apply { parentFile!!.mkdirs(); writeText("x") }
+        File(exe.parentFile, "uplay_r1_loader64.dll").writeText("x")
+        File(exe.parentFile, "__Installer/LOC").mkdirs(); File(exe.parentFile, "__Installer/installerdata.xml").writeText("<game/>")
+        Library.change("g1") { it.copy(exe = exe.path, origin = null) }
+        val app = org.robolectric.Shadows.shadowOf(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>())
+        val known = listOf(StoreId.UBISOFT, StoreId.EA).associateWith { Shelf.accounts.remove(it) }
+        try {
+            scene.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); scene.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); rule.waitForIdle()
+            Thread.sleep(300); rule.waitForIdle()
+            while (app.nextStartedActivity != null) Unit
+            rule.onNodeWithText("Play").performClick(); rule.waitForIdle()
+            assertEquals("com.directgames.play.GameActivity", app.nextStartedActivity?.component?.className)
+        } finally { known.forEach { (s, a) -> a?.let { Shelf.accounts[s] = it } }; exe.parentFile!!.deleteRecursively() }
+    }
+
     @Test fun `a game with Easy Anti-Cheat asks once, and Download starts it`() {
         val exe = File(Paths.files, "rl/Game.exe").apply { parentFile!!.mkdirs(); writeText("x") }
         File(exe.parentFile, "EasyAntiCheat").mkdirs(); File(exe.parentFile, "EasyAntiCheat/Settings.json").writeText("{}")
