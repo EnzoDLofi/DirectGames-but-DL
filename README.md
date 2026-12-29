@@ -24,7 +24,7 @@ Some phones give full speed only to games and test programs they know by name. T
 | ![Processor cores](docs/screenshots/cores.jpg)<br>Processor cores, also while playing | ![Task manager](docs/screenshots/tasks.jpg)<br>Task manager in the in-game menu |
 | ![Environment variables](docs/screenshots/variables.jpg)<br>Variables to choose from | ![An explanation](docs/screenshots/explained.jpg)<br>The ? says what each one does |
 | ![A program running, with the HUD](docs/screenshots/in-game.jpg)<br>A test program with the HUD on top | ![Components](docs/screenshots/components.jpg)<br>Drivers, DirectX parts and translators |
-| ![Windows components](docs/screenshots/windows.jpg)<br>Windows components, fetched when a game needs them | ![Rocket League](docs/screenshots/rocket-league.jpg)<br>Rocket League, online with Easy Anti-Cheat |
+| ![Windows components](docs/screenshots/windows.jpg)<br>Windows components, fetched when a game needs them | [![Rocket League, video](docs/screenshots/rocket-league-video.jpg)](https://youtu.be/oOa3WpRc6QQ)<br>Rocket League, online with Easy Anti-Cheat ([video](https://youtu.be/oOa3WpRc6QQ)) |
 
 ## Highlights
 
