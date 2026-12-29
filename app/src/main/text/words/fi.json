@@ -1086,5 +1086,8 @@
 "No room for the engine": "Moottorille ei ole tilaa",
 "The game's file is missing": "Pelin tiedosto puuttuu",
 "The engine does not take this game": "Moottori ei hyväksy tätä peliä",
-"Engine": "Moottori"
+"Engine": "Moottori",
+"Memory cards and shared saves": "Muistikortit ja yhteiset tallennukset",
+"No saves yet": "Ei vielä tallennuksia",
+"Delete the saves": "Poista tallennukset"
 }

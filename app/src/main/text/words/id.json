@@ -1086,5 +1086,8 @@
 "No room for the engine": "Tidak ada ruang untuk mesin",
 "The game's file is missing": "File game tidak ada",
 "The engine does not take this game": "Mesin tidak menerima game ini",
-"Engine": "Mesin"
+"Engine": "Mesin",
+"Memory cards and shared saves": "Kartu memori dan simpanan bersama",
+"No saves yet": "Belum ada simpanan",
+"Delete the saves": "Hapus simpanan"
 }

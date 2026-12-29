@@ -1086,5 +1086,8 @@
 "No room for the engine": "Kein Platz für die Engine",
 "The game's file is missing": "Die Datei des Spiels fehlt",
 "The engine does not take this game": "Die Engine nimmt dieses Spiel nicht an",
-"Engine": "Engine"
+"Engine": "Engine",
+"Memory cards and shared saves": "Speicherkarten und gemeinsame Spielstände",
+"No saves yet": "Noch keine Spielstände",
+"Delete the saves": "Spielstände löschen"
 }

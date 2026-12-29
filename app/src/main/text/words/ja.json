@@ -1086,5 +1086,8 @@
 "No room for the engine": "エンジンを置く空きがありません",
 "The game's file is missing": "ゲームのファイルがありません",
 "The engine does not take this game": "このゲームはエンジンで動きません",
-"Engine": "エンジン"
+"Engine": "エンジン",
+"Memory cards and shared saves": "メモリーカードと共有のセーブ",
+"No saves yet": "セーブデータはまだありません",
+"Delete the saves": "セーブデータを削除"
 }

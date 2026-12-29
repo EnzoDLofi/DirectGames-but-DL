@@ -1086,5 +1086,8 @@
 "No room for the engine": "Нет места для движка",
 "The game's file is missing": "Файл игры не найден",
 "The engine does not take this game": "Движок не принимает эту игру",
-"Engine": "Движок"
+"Engine": "Движок",
+"Memory cards and shared saves": "Карты памяти и общие сохранения",
+"No saves yet": "Сохранений пока нет",
+"Delete the saves": "Удалить сохранения"
 }

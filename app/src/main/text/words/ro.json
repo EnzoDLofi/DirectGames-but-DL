@@ -1086,5 +1086,8 @@
 "No room for the engine": "Nu este loc pentru motor",
 "The game's file is missing": "Lipsește fișierul jocului",
 "The engine does not take this game": "Motorul nu acceptă acest joc",
-"Engine": "Motor"
+"Engine": "Motor",
+"Memory cards and shared saves": "Carduri de memorie și salvări comune",
+"No saves yet": "Încă nicio salvare",
+"Delete the saves": "Șterge salvările"
 }

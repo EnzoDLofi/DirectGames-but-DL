@@ -1086,5 +1086,8 @@
 "No room for the engine": "Tiada ruang untuk enjin",
 "The game's file is missing": "Fail permainan tiada",
 "The engine does not take this game": "Enjin tidak menerima permainan ini",
-"Engine": "Enjin"
+"Engine": "Enjin",
+"Memory cards and shared saves": "Kad memori dan simpanan bersama",
+"No saves yet": "Belum ada simpanan",
+"Delete the saves": "Padam simpanan"
 }

@@ -1086,5 +1086,8 @@
 "No room for the engine": "ไม่มีที่ว่างสำหรับเอนจิน",
 "The game's file is missing": "ไฟล์เกมหายไป",
 "The engine does not take this game": "เอนจินไม่รับเกมนี้",
-"Engine": "เอนจิน"
+"Engine": "เอนจิน",
+"Memory cards and shared saves": "เมมโมรีการ์ดและเซฟที่ใช้ร่วมกัน",
+"No saves yet": "ยังไม่มีเซฟ",
+"Delete the saves": "ลบเซฟ"
 }

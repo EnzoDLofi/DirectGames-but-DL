@@ -1086,5 +1086,8 @@
 "No room for the engine": "Ingen plats för motorn",
 "The game's file is missing": "Spelets fil saknas",
 "The engine does not take this game": "Motorn tar inte emot spelet",
-"Engine": "Motor"
+"Engine": "Motor",
+"Memory cards and shared saves": "Minneskort och gemensamma sparfiler",
+"No saves yet": "Inga sparfiler ännu",
+"Delete the saves": "Ta bort sparfilerna"
 }

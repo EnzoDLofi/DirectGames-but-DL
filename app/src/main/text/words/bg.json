@@ -1086,5 +1086,8 @@
 "No room for the engine": "Няма място за двигателя",
 "The game's file is missing": "Файлът на играта липсва",
 "The engine does not take this game": "Двигателят не приема тази игра",
-"Engine": "Двигател"
+"Engine": "Двигател",
+"Memory cards and shared saves": "Карти с памет и общи записи",
+"No saves yet": "Още няма записи",
+"Delete the saves": "Изтриване на записите"
 }

@@ -144,7 +144,7 @@ private fun Chips(content: ChipScope.() -> Unit) {
 }
 
 @Composable
-private fun ConsoleTile(c: Console, games: Int, focus: FocusRequester?, onLong: () -> Unit, onClick: () -> Unit) {
+internal fun ConsoleTile(c: Console, games: Int, focus: FocusRequester?, onLong: () -> Unit, onClick: () -> Unit) {
     val colour = Color(c.colour)
     val lacks = RetroGames.missing(c).isNotEmpty()
     Column(Modifier.fillMaxWidth().choice(RoundedCornerShape(14.dp), 1.04f, focus, onLong = onLong, onClick = onClick).background(Color.White.copy(alpha = 0.05f))) {
@@ -285,4 +285,4 @@ private fun RetroOptions(g: RetroGame, onClose: () -> Unit, onPlay: () -> Unit, 
 /** Whether one of the app's other processes is there. */
 /** Whether it ended by a fault of its own, not by the user's or Android's hand. */
 private fun MainActivity.crashed(name: String) = getSystemService(android.app.ActivityManager::class.java).getHistoricalProcessExitReasons(null, 0, 16).firstOrNull { it.processName.endsWith(name) }?.reason in setOf(android.app.ApplicationExitInfo.REASON_CRASH, android.app.ApplicationExitInfo.REASON_CRASH_NATIVE, android.app.ApplicationExitInfo.REASON_ANR, android.app.ApplicationExitInfo.REASON_INITIALIZATION_FAILURE)
-private fun MainActivity.runs(name: String) = getSystemService(android.app.ActivityManager::class.java).runningAppProcesses.orEmpty().any { it.processName.endsWith(name) }
+internal fun MainActivity.runs(name: String) = getSystemService(android.app.ActivityManager::class.java).runningAppProcesses.orEmpty().any { it.processName.endsWith(name) }

@@ -208,6 +208,7 @@ class RetroScreen : ComponentActivity() {
 
     private fun gone(why: String?) {
         running.delete()
+        if (began > 0 && Settings.autoBackup) runCatching { RetroSaves.played(game) }.onFailure { android.util.Log.w("DirectGames", "backup", it) }
         log?.let { runCatching { Logs.end(this, it, entry!!, stats[3].toLong(), why ?: if (leaving) "closed by the user" else "by itself") } }
         ui.post {
             stopService(Intent(this, RetroService::class.java))
