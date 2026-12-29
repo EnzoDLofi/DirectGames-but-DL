@@ -2,6 +2,14 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-29 3:15 PM EST — A second screen: AYN Thor, Retroid Pocket Duo, the attachment for handhelds (feat/second-screen, not merged)
+- Why: owner, 2:09 and 2:19 PM: six mock-ups ("I want it all but yes 1 and 2 for starters"), and it has to work with Retroid's screen attachment, too.
+- play/SecondScreen.kt: a window on the other display that never takes the keys, so the controller stays with the game. Everything of the game's picture (`stage`: surface, buttons, HUD) goes over as a whole when the two are swapped, also while the game runs. ui/SecondPanel.kt: the numbers with four quick switches (a long touch opens the menu there), the menu, swap, and dark until touched. The controller's menu button opens the menu on that screen; keys are handed over.
+- Which screen: one that is built in, or an external one while an external touch panel is connected (the attachment is that to Android). A television goes on mirroring unless Game > Second screen is "On". Swapped is remembered separately for a built-in and a plugged-in one. A screen that comes or goes in a running game is noticed; the game comes back to the first one.
+- A sheet cannot have a window of its own on such a screen (Android refuses it); there it lies inside the panel (`Floor` in ui/Glass.kt).
+- Shown on two hidden displays of the Red Magic with the test program: numbers, menu by touch and by keys, a sheet, swapping, taking the screen away and bringing it back. First pictures: the HUD hung over the edge of the smaller screen; fixed.
+- Owed: a real external screen, a Duo, a Thor, the attachment itself. Not yet there: Retro, Mac games and streams on two screens; own buttons, touchpad and keyboard, library, Nintendo DS on both screens (mock-ups 3 to 6).
+
 ## 2026-12-29 2:30 PM EST — Old consoles with the phone held upright (main)
 - Why: asked for by iamTooShaar (Discord, 1:28 PM), who thinks of a GameSir Pocket Taco, a controller on the lower half of an upright phone. Owner: yes, 2:06 PM.
 - Orientation (Auto, Landscape, Portrait; landscape as before without a choice) for a game or its console, in the menu (Picture) and in a console's settings. Upright the picture lies at the top under the camera, the buttons below it: only the console's own, under their names there (retro/Upright.kt; names from the engines' lists). Without buttons (a controller) nothing is kept free for them. An own layout, the buttons' and the HUD's place are kept apart from those for landscape. The menu lies at the bottom, the picture stays in view.
