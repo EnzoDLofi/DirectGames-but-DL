@@ -12,7 +12,7 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /** Starts a game and cleans up after it. */
-class Runner private constructor(private val process: Process, private val env: Map<String, String>, private val wine: Part, val record: Logs.Run, /** What tells Wine the desktop, see [start]. */ private val desk: String, /** What the game runs with. */ val facts: List<Pair<String, String>>) {
+class Runner private constructor(private val process: Process, private val env: Map<String, String>, private val wine: Part, val record: Logs.Run, /** What tells Wine the desktop, see [start]. */ private val desk: String, /** What the game runs with. */ val facts: List<Pair<String, String>>, private val game: String) {
     private val log get() = record.wine
     /** Easy Anti-Cheat's starter ends when the game runs, and Wine's desktop with it. */
     fun isAlive() = process.isAlive || wine.kind == Kind.LINUX && gameRuns()
@@ -154,8 +154,12 @@ class Runner private constructor(private val process: Process, private val env: 
         repeat(3) { processes(env.getValue("WINEPREFIX")).filter(done::add).ifEmpty { return }.forEach { android.os.Process.sendSignal(it, if (to) SIGSTOP else SIGCONT) } }
     }
 
-    /** Ends the game and everything it started. */
-    fun stop() {
+    private var stopped = false
+
+    /** Ends the game and everything it started. Only once: later it would hit the same game started anew. */
+    @Synchronized fun stop() {
+        if (stopped) return
+        stopped = true
         freeze { false }
         runCatching { server(env, wine, "-k").waitFor(5, TimeUnit.SECONDS) }
         process.destroy()
@@ -164,6 +168,9 @@ class Runner private constructor(private val process: Process, private val env: 
 
     companion object {
         private const val SIGCONT = 18
+
+        /** The newest start; its game may still be ending. */
+        @Volatile private var last: Runner? = null
 
         private fun names(prefix: String) = processes(prefix).map { pid ->
             runCatching { File("/proc/$pid/cmdline").readText().substringBefore('\u0000') }.getOrDefault("").replace('\\', '/').substringAfterLast('/').lowercase()
@@ -252,6 +259,8 @@ class Runner private constructor(private val process: Process, private val env: 
 
         /** Starts [game], or [program] (an installer the user picked) in the game's Windows, or only its [desktop]. */
         fun start(context: Context, game: GameEntry, program: File? = null, extra: Set<WindowsPart> = emptySet(), desktop: Boolean = false, say: (String) -> Unit = {}, ready: (() -> Start)? = null): Runner {
+            // Closed a moment ago and started again: the old one ends first.
+            last?.takeIf { it.game == game.id }?.stop()
             val exe = program ?: File(game.exe)
             if (!exe.isFile && !desktop) throw IOException("The game's file is gone. Is the SD card in?")
             fun part(t: PartType) = Components.chosen(t, game.parts[t])
@@ -422,7 +431,7 @@ class Runner private constructor(private val process: Process, private val env: 
                 "Windows components" to windowsParts.joinToString { it.title }.ifEmpty { "None" },
             )
             Identity.date(prefix)
-            return Runner(b.start(), env, wine, record, desk, facts).also { it.plan = plan }
+            return Runner(b.start(), env, wine, record, desk, facts, game.id).also { it.plan = plan; last = it }
         }
 
         /** A store's own setup of the game (registry entries and the like): once in each Windows, out of sight. */

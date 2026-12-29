@@ -106,8 +106,9 @@ object EasyAntiCheat {
         if (!ready) throw IOException("Easy Anti-Cheat could not be loaded: Steam")
     }
 
-    /** A program for x86-64 Linux at [path], with a parent that stays. */
-    fun start(before: List<String>, path: String): List<String> = listOf(File(Paths.libraries, "libdgparent.so").path) + before + File(linux, "fex/bin/FEX").path + path
+    /** A program for x86-64 Linux at [path], with a parent that stays; Wine's server needs none and is waited for. */
+    fun start(before: List<String>, path: String): List<String> =
+        (if (path.endsWith("/wineserver")) emptyList() else listOf(File(Paths.libraries, "libdgparent.so").path)) + before + File(linux, "fex/bin/FEX").path + path
 
     /**
      * Sound: Wine for Linux cannot reach Android's. Its driver hands everything to this helper
