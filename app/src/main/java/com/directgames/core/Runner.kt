@@ -268,8 +268,8 @@ class Runner private constructor(private val process: Process, private val env: 
             val fex = part(PartType.FEX) ?: throw IOException("The translator is missing")
             val driver = part(PartType.DRIVER)
             val box64 = part(PartType.BOX64)
-            val dxvk = Components.chosen(PartType.DXVK, game.parts[PartType.DXVK], phoneDriver = driver == null)
-            val vkd3d = part(PartType.VKD3D)
+            val dxvk = Components.directX(PartType.DXVK, game.parts[PartType.DXVK], wine, phoneDriver = driver == null)
+            val vkd3d = Components.directX(PartType.VKD3D, game.parts[PartType.VKD3D], wine)
             Paths.run.mkdirs()
             val windowsParts = (windowsParts(game) + extra).filter { it.installed }.toSet()
             val prefix = WindowsFolder.prepare(game, wine, fex, box64, dxvk, vkd3d, windowsParts)
@@ -367,7 +367,7 @@ class Runner private constructor(private val process: Process, private val env: 
                 context, game,
                 "DirectGames ${context.packageManager.getPackageInfo(context.packageName, 0).versionName}\n" +
                     "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, Android ${android.os.Build.VERSION.RELEASE}, ${Phone.current.gpu}\n" +
-                    "Wine: ${wine.name}\nDriver: ${driver?.name ?: Components.PHONE_DRIVER}\nDXVK: ${dxvk?.name}${card?.let { "\nGraphics card games see: ${it.name}" } ?: ""}\nVKD3D: ${if (no12) Components.NONE else vkd3d?.name}\nTranslator: ${if (pc) "${Box64.NAME}, ${OwnPresets.says(Presets.of(Engine.BOX64, game))}" else "${fex.name}, ${OwnPresets.says(Presets.of(fex.engine, game))}"}\n32-bit programs: ${if (pc) "the same" else if (own32) "${box64!!.name}, ${OwnPresets.says(Presets.of(Engine.BOX64, game))}" else if (fex.engine == Engine.BOX64) "FEX, ${OwnPresets.says(preset)}" else "the same"}\nSync: ${sync.title}\nNetwork: ${if ("DG_GATEWAY" in env) "route known" else "route not known"}${if (env["DG_IPV4"] == "1") ", IPv4 only" else ""}\nCores: ${plan?.let { "${Cores.says(it.cores)}${if (it.seen) ", the only ones Windows sees" else ""}" } ?: "all"}\nKnown about the game: ${(fixes + seen.map { if (it.translator.isNotEmpty() && told.isEmpty()) "${it.what} (not taken: the preset was picked)" else it.what }).joinToString().ifEmpty { "nothing" }}\nFrom the game's folder: ${beside.joinToString().ifEmpty { "nothing" }}\nDirectX: ${DirectX.entries.joinToString { "${it.title} ${it.name(it.of(game))}" }}\n${if (Mali.here) "Mali: ${Mali.entries.filter { it.of(game) != it.usual }.joinToString { "${it.title} ${it.of(game)}" }.ifEmpty { "as usual" }}\n" else ""}Windows components: ${windowsParts.joinToString { it.title }.ifEmpty { "Wine's own" }}\n" +
+                    "Wine: ${wine.name}\nDriver: ${driver?.name ?: Components.PHONE_DRIVER}\nDXVK: ${dxvk?.name}${Components.insteadOf(PartType.DXVK, game.parts[PartType.DXVK], dxvk)}${card?.let { "\nGraphics card games see: ${it.name}" } ?: ""}\nVKD3D: ${if (no12) Components.NONE else vkd3d?.name + Components.insteadOf(PartType.VKD3D, game.parts[PartType.VKD3D], vkd3d)}\nTranslator: ${if (pc) "${Box64.NAME}, ${OwnPresets.says(Presets.of(Engine.BOX64, game))}" else "${fex.name}, ${OwnPresets.says(Presets.of(fex.engine, game))}"}\n32-bit programs: ${if (pc) "the same" else if (own32) "${box64!!.name}, ${OwnPresets.says(Presets.of(Engine.BOX64, game))}" else if (fex.engine == Engine.BOX64) "FEX, ${OwnPresets.says(preset)}" else "the same"}\nSync: ${sync.title}\nNetwork: ${if ("DG_GATEWAY" in env) "route known" else "route not known"}${if (env["DG_IPV4"] == "1") ", IPv4 only" else ""}\nCores: ${plan?.let { "${Cores.says(it.cores)}${if (it.seen) ", the only ones Windows sees" else ""}" } ?: "all"}\nKnown about the game: ${(fixes + seen.map { if (it.translator.isNotEmpty() && told.isEmpty()) "${it.what} (not taken: the preset was picked)" else it.what }).joinToString().ifEmpty { "nothing" }}\nFrom the game's folder: ${beside.joinToString().ifEmpty { "nothing" }}\nDirectX: ${DirectX.entries.joinToString { "${it.title} ${it.name(it.of(game))}" }}\n${if (Mali.here) "Mali: ${Mali.entries.filter { it.of(game) != it.usual }.joinToString { "${it.title} ${it.of(game)}" }.ifEmpty { "as usual" }}\n" else ""}Windows components: ${windowsParts.joinToString { it.title }.ifEmpty { "Wine's own" }}\n" +
                     "Program: ${if (desktop) "none, the desktop was opened" else "${exe.path} ${if (program == null) game.arguments else ""}"}\nVariables: ${mine.entries.joinToString(" ")}\nSize: $size\n\n"
             )
             val log = record.wine
@@ -458,7 +458,7 @@ class Runner private constructor(private val process: Process, private val env: 
             val wine = part(PartType.WINE) ?: throw IOException("Wine is missing")
             val fex = part(PartType.FEX) ?: throw IOException("The translator is missing")
             Paths.run.mkdirs()
-            WindowsFolder.prepare(game, wine, fex, part(PartType.BOX64), Components.chosen(PartType.DXVK, game.parts[PartType.DXVK], phoneDriver = part(PartType.DRIVER) == null), part(PartType.VKD3D), windowsParts(game).filter { it.installed }.toSet())
+            WindowsFolder.prepare(game, wine, fex, part(PartType.BOX64), Components.directX(PartType.DXVK, game.parts[PartType.DXVK], wine, phoneDriver = part(PartType.DRIVER) == null), Components.directX(PartType.VKD3D, game.parts[PartType.VKD3D], wine), windowsParts(game).filter { it.installed }.toSet())
         }
 
         /** The Windows components a game gets: the user's choice, or what its files ask for. */

@@ -2,6 +2,13 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-29 11:10 AM EST — DirectX files for ARM stay out of Wines made of PC programs (fix/arm-directx, not merged)
+- Why: the tester with the S25 (Dead by Daylight, Easy Anti-Cheat) had picked DXVK v3.2.1-gplasync-arm64ec-a7345f71 and VKD3D arm64ec-3.2-f5210c14. In the x86-64 Wine Steam's part ended the moment it loaded dxgi.dll ("invalid frame", 2 of 2 starts).
+- ARM64EC files say x86-64 of themselves. ExeInfo.arm() reads CHPEMetadataPointer in their load configuration; checked on both of his files and their PC versions.
+- Shown on the Odin with his two files: before, the same line in the log and the same end; after, Steam and Goose Goose Duck start.
+- Components.directX(): in a Wine made of PC programs the app's own DXVK/VKD3D comes instead; the log names what was not used.
+- The wait at Steam's start (fix/eac-network) is still to be shown on his phone.
+
 ## 2026-12-29 10:55 AM EST — A phone that refuses the choice of cores starts the game all the same (fix/cores-refused, not merged)
 - Why: a POCO (Xiaomi 23122PCD1G, Adreno 710, Android 16, 0.8.0) with "Cores: 4–7": "taskset: failed to set pid 31683's affinity: Operation not permitted", ended after 1 s, a log of 69 bytes. The game was started through taskset, and that ends when it is refused, so Wine never ran.
 - Fix: Cores.before() asks for the cores first and starts the game either way. Tried on the Odin with a mask that is refused: starts on all cores; with a good one: only on those. Not tried on such a Xiaomi.
