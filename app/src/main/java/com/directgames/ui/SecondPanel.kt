@@ -48,7 +48,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /** The pages of the other screen, as Settings.secondPage keeps them. */
-object SecondPage { const val NUMBERS = 0; const val MENU = 1 }
+object SecondPage { const val NUMBERS = 0; const val MENU = 1; /** The console's own second screen. */ const val GAME = 2 }
 
 private val CARD = RoundedCornerShape(14.dp)
 private val GAP = 8.dp
@@ -75,6 +75,12 @@ interface Beside {
     fun reading(): Pair<Float, Float>
     fun numbers(): Numbers
     @Composable fun MenuHere(modifier: Modifier)
+    /** What lies on the other screen, one of [SecondPage]. */
+    var page: Int
+        get() = Settings.secondPage.coerceIn(0, 1)
+        set(v) { Settings.secondPage = v }
+    /** The console has two screens itself: the lower one can lie there. */
+    val twin: Boolean get() = false
     /** The tab of the menu that opens next. */
     fun leaf(tab: String) { Settings.menuTab = when (tab) { "Frames" -> 1; "Picture" -> 2; else -> 0 } }
     /** What can be changed with one touch, beside the volume; [more] opens a tab of the menu. */
@@ -93,8 +99,14 @@ class Numbers(val busy: Float?, val heat: Int?, val chip: Float?, val chipHeat: 
 
 /** What the screen without the game shows (play/SecondScreen.kt). */
 @Composable
-fun SecondPanel(a: Beside) = Box(Modifier.fillMaxSize().background(Night)) {
+fun SecondPanel(a: Beside) {
     val asleep = a.second.dark && !a.menu
+    val game = a.twin && a.page == SecondPage.GAME && !a.menu && !asleep && !a.busy && !a.halted
+    Box(if (game) Modifier.fillMaxSize() else Modifier.fillMaxSize().background(Night)) { Panel(a, asleep, game) }
+}
+
+@Composable
+private fun BoxScope.Panel(a: Beside, asleep: Boolean, game: Boolean) {
     SideEffect { a.second.light(!asleep) }
     when {
         asleep -> Box(Modifier.fillMaxSize().background(Color.Black).clickable(remember { MutableInteractionSource() }, null) { a.second.sleep(false) })
@@ -103,17 +115,19 @@ fun SecondPanel(a: Beside) = Box(Modifier.fillMaxSize().background(Night)) {
             Backdrop(a.art)
             if (a.halted && !a.second.swapped) Box(Modifier.align(Alignment.Center)) { PillButton("Resume", main = true) { a.goOn() } }
         }
+        // The console's own screen lies below; only the way to the menu is ours.
+        game -> Box(Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(4.dp).size(44.dp).alpha(0.45f).choice(RoundedCornerShape(50)) { a.page = SecondPage.MENU }.semantics { contentDescription = "Settings" }, contentAlignment = Alignment.Center) { Image(painterResource(R.drawable.sliders), null, Modifier.size(22.dp)) }
         else -> {
             Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Indigo.copy(alpha = 0.22f), Color.Transparent, Indigo.copy(alpha = 0.12f)))))
             // The controller opened the menu: it is shown, and afterwards what was there before.
-            val page = if (a.menu) SecondPage.MENU else Settings.secondPage
-            fun go(to: Int) { if (to != SecondPage.MENU && a.menu) a.closeMenu(); a.picks.open = null; Settings.secondPage = to }
+            val page = if (a.menu) SecondPage.MENU else a.page
+            fun go(to: Int) { if (to != SecondPage.MENU && a.menu) a.closeMenu(); a.picks.open = null; a.page = to }
             Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (page == SecondPage.MENU) a.MenuHere(Modifier.fillMaxSize())
                     else NumbersPage(a) { tab -> a.leaf(tab); go(SecondPage.MENU) }
                 }
-                PanelBar(page, { go(it) }, { a.second.swap() }) { if (a.menu) a.closeMenu(); a.second.sleep(true) }
+                PanelBar(page, { go(it) }, { a.second.swap() }, a.twin) { if (a.menu) a.closeMenu(); a.second.sleep(true) }
             }
         }
     }
@@ -127,7 +141,7 @@ fun SecondLines(a: Beside) {
 }
 
 @Composable
-internal fun PanelBar(page: Int, onPage: (Int) -> Unit, onSwap: () -> Unit, onSleep: () -> Unit) {
+internal fun PanelBar(page: Int, onPage: (Int) -> Unit, onSwap: () -> Unit, twin: Boolean = false, onSleep: () -> Unit) {
     val shape = RoundedCornerShape(28.dp)
     @Composable fun RowScope.button(picture: Int, name: String, on: Boolean, act: () -> Unit) = Box(
         Modifier.weight(1f).fillMaxHeight().choice(RoundedCornerShape(24.dp)) { act() }.semantics { contentDescription = name }
@@ -135,6 +149,7 @@ internal fun PanelBar(page: Int, onPage: (Int) -> Unit, onSwap: () -> Unit, onSl
         contentAlignment = Alignment.Center,
     ) { Image(painterResource(picture), null, Modifier.size(24.dp).alpha(if (on) 1f else 0.7f)) }
     Row(Modifier.fillMaxWidth().height(56.dp).glass(shape).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (twin) button(R.drawable.twin, "Nintendo DS", page == SecondPage.GAME) { onPage(SecondPage.GAME) }
         button(R.drawable.numbers, "Performance", page == SecondPage.NUMBERS) { onPage(SecondPage.NUMBERS) }
         button(R.drawable.sliders, "Settings", page == SecondPage.MENU) { onPage(SecondPage.MENU) }
         button(R.drawable.swap, "Swap screens", false, onSwap)

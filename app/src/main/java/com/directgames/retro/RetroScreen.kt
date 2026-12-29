@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.directgames.play.PlayScreen
+import com.directgames.play.SecondScreen
+import com.directgames.ui.SecondPage
 import com.directgames.ui.LookQuicks
 import com.directgames.ui.Numbers
 import com.directgames.ui.Quick
@@ -84,6 +86,12 @@ class RetroScreen : PlayScreen() {
         /** How the display is held; null: across. */
         val TURNS = listOf("Auto" to "auto", "Landscape" to null, "Portrait" to "up")
         val SPEEDS = listOf(1f, 1.5f, 2f, 3f, 4f, 8f)
+        /** What makes an engine draw the two screens of a DS one above the other without a gap, and what that is without a choice. */
+        private val BOTH = mapOf(
+            "melondsds" to mapOf("melonds_number_of_screen_layouts" to "1", "melonds_screen_layout1" to "top-bottom", "melonds_screen_layout2" to "top-bottom", "melonds_screen_gap" to "0"),
+            "desmume" to mapOf("desmume_screens_layout" to "top/bottom", "desmume_screens_gap" to "0"),
+        )
+        private val OLD = mapOf("melonds_number_of_screen_layouts" to "2", "melonds_screen_layout1" to "top-bottom", "melonds_screen_layout2" to "left-right", "melonds_screen_gap" to "0", "desmume_screens_layout" to "top/bottom", "desmume_screens_gap" to "0")
     }
 
     lateinit var game: RetroGame; private set
@@ -168,7 +176,7 @@ class RetroScreen : PlayScreen() {
             addView(buttons, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(counter.holder, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) { stood(r - l, b - t); turned(r - l, b - t); post { fit(); post { if (working) route() } } } }
-        }) { RetroOverlay(this) }
+        }, under = if (twin) lower() else null, side = if (twin) Halves else SecondScreen.Usual) { RetroOverlay(this) }
         modes = readModes()
         runCatching { startForegroundService(Intent(this, RetroService::class.java).putExtra("name", g.name)) }
         pads = Pads(this, pad).apply { connect() }
@@ -273,7 +281,7 @@ class RetroScreen : PlayScreen() {
         val l = entry?.look ?: Look()
         if (l.scaling == 0 || stats[4] <= 0) return maxOf(w, 64) to maxOf(h, 64)
         // An upscaler starts from what the console has drawn, in the shape it is shown.
-        val high = stats[5].toInt().coerceIn(144, maxOf(h, 144)); return ((high * w.toFloat() / maxOf(h, 1)).roundToInt() / 2 * 2).coerceAtLeast(64) to high / 2 * 2
+        val high = (stats[5].toInt() / if (split) 2 else 1).coerceIn(144, maxOf(h, 144)); return ((high * w.toFloat() / maxOf(h, 1)).roundToInt() / 2 * 2).coerceAtLeast(64) to high / 2 * 2
     }
 
     private fun route(first: Boolean = false) {
@@ -317,6 +325,78 @@ class RetroScreen : PlayScreen() {
     fun surfaceLook(v: Int) { put("look", "$v"); Retro.order(Retro.LOOK, v.toFloat(), "") }
     private fun put(name: String, v: String?) { if (whole) { RetroGames.value(game.console, name, v); RetroGames.value(game.id, name, null) } else RetroGames.value(game.id, name, v) }
 
+    // ---- a console with two screens on a device with two: the upper one where the game is, the lower one beside it
+
+    override val twin get() = game.console == "nds" && core.id in BOTH
+    private var shownPage by mutableIntStateOf(-1)
+    /** Its own screen comes first here; what else is chosen stays with the console. */
+    override var page: Int
+        get() = if (!twin) super.page else shownPage.takeIf { it >= 0 } ?: (RetroGames.value(game.console, "page")?.toIntOrNull() ?: SecondPage.GAME).also { shownPage = it }
+        set(v) { if (!twin) super.page = v else { shownPage = v; RetroGames.value(game.console, "page", "$v") } }
+
+    /** An attachment stands above the device and a television is no touch screen: there the upper screen goes, unless the user swaps them. */
+    private object Halves : SecondScreen.Side {
+        private fun name(own: Boolean) = if (own) "swapped" else "pluggedSwapped"
+        override fun swapped(own: Boolean) = RetroGames.value("nds", name(own))?.let { it == "yes" } ?: !own
+        override fun swapped(own: Boolean, v: Boolean) = RetroGames.value("nds", name(own), if (v) "yes" else "no")
+    }
+
+    private var low: SurfaceView? = null
+    @Volatile private var lowSurface: Surface? = null
+    /** The engine's picture is shared out between two displays now. */
+    private var split = false
+
+    private fun lower() = FrameLayout(this).apply {
+        val v = SurfaceView(context).apply {
+            visibility = View.GONE
+            holder.addCallback(object : SurfaceHolder.Callback {
+                override fun surfaceCreated(h: SurfaceHolder) {}
+                override fun surfaceChanged(h: SurfaceHolder, format: Int, width: Int, height: Int) { lowSurface = h.surface; if (alive) Retro.other(h.surface) }
+                override fun surfaceDestroyed(h: SurfaceHolder) { lowSurface = null; if (alive) Retro.other(null) }
+            })
+            // A finger here is the stylus.
+            setOnTouchListener { s, e -> stylus(s, e); true }
+        }
+        low = v
+        setBackgroundColor(android.graphics.Color.BLACK)
+        addView(v, FrameLayout.LayoutParams(1, 1))
+        addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) post { fitLow(r - l, b - t) } }
+    }
+
+    private fun fitLow(w: Int, h: Int) {
+        if (w <= 0 || h <= 0) return
+        val wide = w * 3 > h * 4
+        val a = if (wide) h * 4 / 3 else w; val b = if (wide) h else w * 3 / 4
+        // Room that is left is below, where the way to the menu lies.
+        low?.let { v -> v.layoutParams = (v.layoutParams as FrameLayout.LayoutParams).apply { width = a; height = b; gravity = android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL } }
+    }
+
+    private fun stylus(v: View, e: MotionEvent) {
+        val down = e.actionMasked != MotionEvent.ACTION_UP && e.actionMasked != MotionEvent.ACTION_CANCEL
+        if (!split || !inGame || v.width <= 0) { if (alive) Retro.pointer(0f, 0f, false); return }
+        Retro.pointer((e.x / v.width).coerceIn(0f, 1f), 0.5f + (e.y / v.height).coerceIn(0f, 1f) / 2, down)
+    }
+
+    /** Looked at again and again: whether the lower screen has a display of its own at the moment. */
+    private fun share() {
+        val want = twin && second.open && !second.dark && page == SecondPage.GAME && !leaving
+        if (want == split) return
+        split = want
+        Retro.pointer(0f, 0f, false)
+        halves()
+        Retro.order(Retro.SPLIT, if (want) 1f else 0f, "")
+        low?.visibility = if (want) View.VISIBLE else View.GONE
+        fit(); if (working) route()
+    }
+
+    /** The engine draws both screens one above the other while they are shared out, else as the user likes. */
+    private fun halves() {
+        val both = BOTH[core.id] ?: return
+        val now = chosen()
+        for ((k, v) in both) Retro.set(k, if (split) v else now[k] ?: core.start[k] ?: standard(k))
+    }
+    private fun standard(key: String) = about?.optJSONArray("options")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) }.firstOrNull { it.optString("key") == key }?.optString("standard") } ?: OLD[key] ?: ""
+
     // ---- held upright: the picture at the top, the buttons below it
 
     var upright by mutableStateOf(false); private set
@@ -349,11 +429,11 @@ class RetroScreen : PlayScreen() {
         // A controller needs no room; on the screen the buttons get theirs first.
         val room = if (upright && buttons.visibility == View.VISIBLE) (Upright.of(game.console, core.id).room(w / dp, Handling.now.touchSize / 100f) * dp).roundToInt() else 0
         val h = (box.height - top - room).coerceAtLeast(box.height / 3)
-        val a = when (shapeNow) { 3 -> 4f / 3; 4 -> 16f / 9; else -> shape.takeIf { it > 0.1f } ?: (4f / 3) }
+        val a = when (shapeNow) { 3 -> 4f / 3; 4 -> 16f / 9; else -> if (split) 4f / 3 else shape.takeIf { it > 0.1f } ?: (4f / 3) }
         val to = when (shapeNow) {
             1 -> w to h
             2 -> if (w > h * a) w to (w / a).roundToInt() else (h * a).roundToInt() to h
-            5 -> { val lines = stats[5].toInt().coerceAtLeast(1); val k = (h / lines).coerceAtLeast(1); val high = lines * k; minOf(w, (high * a).roundToInt()) to minOf(h, high) }
+            5 -> { val lines = (stats[5].toInt() / if (split) 2 else 1).coerceAtLeast(1); val k = (h / lines).coerceAtLeast(1); val high = lines * k; minOf(w, (high * a).roundToInt()) to minOf(h, high) }
             else -> if (w > h * a) (h * a).roundToInt() to h else w to (w / a).roundToInt()
         }
         val at = if (upright) android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL else android.view.Gravity.CENTER
@@ -384,6 +464,7 @@ class RetroScreen : PlayScreen() {
         val value = v ?: core.start[s.key] ?: s.standard
         if (whole) { RetroGames.set(game.console, core, s.key, v); RetroGames.set(game.id, core, s.key, null) } else RetroGames.set(game.id, core, s.key, v)
         if (alive) Retro.set(s.key, value)
+        if (split) halves()
         read()
     }
     /** Whether the engine says that a change needs a new start. */
@@ -396,7 +477,7 @@ class RetroScreen : PlayScreen() {
         val all = RetroGames.settings(game, core); if (core.id != "melondsds") return all
         return listOf("top-bottom", "left-right").let { if (wide) it.reversed() else it }.mapIndexed { i, v -> "melonds_screen_layout${i + 1}" to v }.toMap() + all
     }
-    private fun turned(w: Int, h: Int) { val now = w > h; if (now == wide) return; wide = now; if (alive && core.id == "melondsds") for (n in 1..2) "melonds_screen_layout$n".let { k -> chosen()[k]?.let { Retro.set(k, it) } } }
+    private fun turned(w: Int, h: Int) { val now = w > h; if (now == wide) return; wide = now; if (alive && !split && core.id == "melondsds") for (n in 1..2) "melonds_screen_layout$n".let { k -> chosen()[k]?.let { Retro.set(k, it) } } }
 
     private fun read() { if (alive) thread { runCatching { val t = Retro.about(); RetroGames.about(core, t); val o = JSONObject(t); ui.post { about = o } } } }
 
@@ -507,6 +588,7 @@ class RetroScreen : PlayScreen() {
     private fun watch() {
         Retro.stats(stats)
         if (stats[0] == 0f) return
+        share()
         if (stats[6] > 0.1f && kotlin.math.abs(stats[6] - shape) > 0.002f) { shape = stats[6]; fit(); if (working) route() }
         if (loading && stats[8] > 2) {
             loading = false; hudOn = true
@@ -620,7 +702,8 @@ class RetroScreen : PlayScreen() {
     private var pointing = false
     /** From the picture's own corner. A finger that came down beside it is none. */
     private fun point(x: Float, y: Float, down: Boolean) {
-        if (!inGame || view.width <= 0) { pointing = false; return }
+        // The upper screen of a DS cannot be touched.
+        if (!inGame || view.width <= 0 || split) { pointing = false; return }
         val px = x / view.width; val py = y / view.height
         if (down && !pointing && (px !in 0f..1f || py !in 0f..1f)) return
         if (!down && !pointing) return

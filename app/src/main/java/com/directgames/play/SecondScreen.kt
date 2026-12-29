@@ -46,7 +46,11 @@ import kotlinx.coroutines.delay
  * the game's picture and lies in [home] otherwise. The window there never takes the keys, so the controller stays
  * with the game. [moved]: the game is on another screen now.
  */
-class SecondScreen(private val a: ComponentActivity, private val home: FrameLayout, private val stage: View, private val panel: @Composable () -> Unit, private val moved: () -> Unit) {
+class SecondScreen(private val a: ComponentActivity, private val home: FrameLayout, private val stage: View, private val panel: @Composable () -> Unit, /** Belongs to the game, too, and lies below the panel wherever that is. */ private val under: View? = null, private val side: Side = Usual, private val moved: () -> Unit) {
+    /** On which screen the game is, for one that is built in ([own]) and one that is plugged in. */
+    interface Side { fun swapped(own: Boolean): Boolean; fun swapped(own: Boolean, v: Boolean) }
+    object Usual : Side { override fun swapped(own: Boolean) = Settings.secondSwapped(own); override fun swapped(own: Boolean, v: Boolean) = Settings.setSecondSwapped(own, v) }
+
     /** What kind of screen it is. The first in this list is taken first. */
     enum class Kind { BUILT_IN, TOUCH, OTHER }
 
@@ -152,7 +156,7 @@ class SecondScreen(private val a: ComponentActivity, private val home: FrameLayo
         if (runCatching { w.show() }.onFailure { android.util.Log.w("DirectGames", "second screen", it) }.isFailure) return
         other = w
         kind = k
-        swapped = Settings.secondSwapped(k == Kind.BUILT_IN)
+        swapped = side.swapped(k == Kind.BUILT_IN)
         // Android takes the window away with its screen.
         w.setOnDismissListener { if (other === w) { leave(); soon() } }
         android.util.Log.i("DirectGames", "second screen: ${d.name}, $k, ${d.mode.physicalWidth}x${d.mode.physicalHeight}, swapped $swapped")
@@ -164,7 +168,7 @@ class SecondScreen(private val a: ComponentActivity, private val home: FrameLayo
     private fun fill() {
         val w = other ?: return
         w.empty()
-        if (swapped) { put(stage, w.root); w.whole() } else { put(stage, home); w.panel() }
+        if (swapped) { put(stage, w.root); w.whole(); under?.let { put(it, home) } } else { put(stage, home); w.panel(); under?.let { put(it, w.root) } }
         lit()
     }
 
@@ -182,6 +186,7 @@ class SecondScreen(private val a: ComponentActivity, private val home: FrameLayo
         swapped = false
         floor.pieces.clear()
         w.empty()
+        under?.let { (it.parent as? ViewGroup)?.removeView(it) }
         put(stage, home)
         runCatching { w.dismiss() }
         lit()
@@ -191,7 +196,7 @@ class SecondScreen(private val a: ComponentActivity, private val home: FrameLayo
     fun swap() {
         if (other == null) return
         swapped = !swapped
-        Settings.setSecondSwapped(kind == Kind.BUILT_IN, swapped)
+        side.swapped(kind == Kind.BUILT_IN, swapped)
         floor.pieces.clear()
         fill()
         moved()

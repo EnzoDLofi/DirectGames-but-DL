@@ -34,7 +34,7 @@ abstract class PlayScreen : ComponentActivity(), Beside {
     protected val menuPlace: View get() = second.ear ?: cover
 
     /** [over]: belongs to the game, but has to stay where the keys are. */
-    protected fun lay(stage: FrameLayout, over: List<View> = emptyList(), overlay: @Composable () -> Unit) {
+    protected fun lay(stage: FrameLayout, over: List<View> = emptyList(), under: View? = null, side: SecondScreen.Side = SecondScreen.Usual, overlay: @Composable () -> Unit) {
         this.stage = stage
         cover = ComposeView(this)
         val home = FrameLayout(this).apply {
@@ -45,7 +45,7 @@ abstract class PlayScreen : ComponentActivity(), Beside {
             addView(cover, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         }
         typist.isFocusable = false
-        second = SecondScreen(this, home, stage, { AppTheme { SecondPanel(this); Sheets(second.floor) } }, ::moved)
+        second = SecondScreen(this, home, stage, { AppTheme { SecondPanel(this); Sheets(second.floor) } }, under, side, ::moved)
         cover.setContent(overlay)
         setContentView(home)
     }
@@ -68,7 +68,7 @@ abstract class PlayScreen : ComponentActivity(), Beside {
     protected var hudOn = false
         set(v) { field = v; dress() }
     protected fun dress() {
-        val to = if (hudOn && !(second.open && !second.dark && !menu && Settings.secondPage == SecondPage.NUMBERS)) View.VISIBLE else View.GONE
+        val to = if (hudOn && !(second.open && !second.dark && !menu && page == SecondPage.NUMBERS)) View.VISIBLE else View.GONE
         hud?.holder?.let { if (it.visibility != to) it.visibility = to }
     }
 
