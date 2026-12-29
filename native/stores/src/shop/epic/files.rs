@@ -152,11 +152,14 @@ impl Epic {
         let m = &b.list;
         let (files, there, on) = (wanted(m, wish, &[]), tags(m), spoken(m, wish));
         let base = size(m, &files);
+        // What two parts share is loaded once.
+        let net = |m: &Manifest, files: &[usize]| total_credit_bytes(m, &unique_chunks_for_files(m, files));
+        let load = net(m, &files);
         let languages: Vec<Part> = LANGUAGES.iter().filter(|l| l.2.iter().any(|t| there.contains(t)))
-            .map(|l| Part { id: l.0.into(), name: l.1.into(), bytes: m.files.iter().filter(|f| f.install_tags.iter().any(|t| l.2.contains(&t.as_str()))).map(|f| f.file_size()).sum(), on: on == Some(l.0) }).collect();
+            .map(|l| Part { id: l.0.into(), name: l.1.into(), bytes: m.files.iter().filter(|f| f.install_tags.iter().any(|t| l.2.contains(&t.as_str()))).map(|f| f.file_size()).sum(), on: on == Some(l.0), ..Default::default() }).collect();
         let mut others: Vec<&str> = there.iter().copied().filter(|t| !LANGUAGES.iter().any(|l| l.2.contains(t))).collect();
         others.sort_unstable();
-        let mut extras: Vec<Part> = others.into_iter().map(|t| Part { id: format!("tag:{t}"), name: t.replace('_', " "), bytes: size(m, &wanted(m, wish, &[format!("tag:{t}")])).saturating_sub(base), on: false }).filter(|p| p.bytes > 0).collect();
+        let mut extras: Vec<Part> = others.into_iter().map(|t| { let with = wanted(m, wish, &[format!("tag:{t}")]); Part { id: format!("tag:{t}"), name: t.replace('_', " "), bytes: size(m, &with).saturating_sub(base), download: net(m, &with).saturating_sub(load), on: false } }).filter(|p| p.bytes > 0).collect();
         // Extras of the shop that are files of their own; the others are open to the game anyway.
         let dlc = dlc(game);
         let builds = Mutex::new(vec![None; dlc.len()]);
@@ -165,9 +168,9 @@ impl Epic {
             s.spawn(move || for n in (part..dlc.len()).step_by(6) { let b = self.build(&dlc[n]).ok().flatten(); hold(builds)[n] = b; });
         });
         for (d, b) in dlc.iter().zip(hold(&builds).iter()) {
-            if let Some(b) = b { extras.push(Part { id: format!("dlc:{}", d.app), name: d.title.clone(), bytes: size(&b.list, &(0..b.list.files.len()).collect::<Vec<_>>()), on: false }); }
+            if let Some(b) = b { let all: Vec<usize> = (0..b.list.files.len()).collect(); extras.push(Part { id: format!("dlc:{}", d.app), name: d.title.clone(), bytes: size(&b.list, &all), download: net(&b.list, &all), on: false }); }
         }
-        Ok(Offer { version: b.version.clone(), bytes: base, download: total_credit_bytes(m, &unique_chunks_for_files(m, &files)), languages, extras })
+        Ok(Offer { version: b.version.clone(), bytes: base, download: load, languages, extras })
     }
 
     pub(super) fn bring(&self, game: &Owned, wish: &Wish, task: &dyn Task) -> Res<Installed> {

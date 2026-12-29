@@ -111,7 +111,10 @@ private fun ImageSheet(image: MacImage, onBack: () -> Unit, onClose: () -> Unit)
                 }
                 LinearProgressIndicator({ image.part }, Modifier.fillMaxWidth().height(6.dp), gapSize = 0.dp, drawStopIndicator = {})
             }
-            else -> Pick("Where", places.map { Option(it.name, it, Words.of("{} free", Words.of(size(Downloads.free(it.dir))))) }, place) { place = it }
+            else -> {
+                Pick("Where", places.map { Option(it.name, it, Words.of("{} free", Words.of(size(Downloads.free(it.dir))))) }, place) { place = it }
+                Room(null, f.bytes, remember(place) { Downloads.free(place.dir) })
+            }
         }
     }
 }

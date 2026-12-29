@@ -194,6 +194,7 @@ fn a_game_is_installed_stopped_updated_and_repaired() {
     assert_eq!((o.version.as_str(), o.bytes), ("1", base + 3000));
     assert_eq!(o.languages.iter().map(|l| (l.id.as_str(), l.bytes, l.on)).collect::<Vec<_>>(), [("en", 2000, false), ("de", 3000, true)]);
     assert_eq!(o.extras.iter().map(|l| (l.id.as_str(), l.name.as_str(), l.bytes)).collect::<Vec<_>>(), [("tag:hd_pack", "hd pack", 5000), ("dlc:Hat", "A Hat", 1500)], "the song has no files");
+    assert!(o.extras.iter().all(|e| e.download > 0), "{:?}", o.extras);
     assert_eq!(epic.newest(&game).unwrap().as_deref(), Some("1"));
 
     // Stopped on the way.

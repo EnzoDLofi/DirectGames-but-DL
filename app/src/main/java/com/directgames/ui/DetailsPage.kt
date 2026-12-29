@@ -91,7 +91,7 @@ fun DetailsPage(game: GameEntry, owned: Owned?, acts: List<PageButton>, onClose:
     var closed by remember { mutableIntStateOf(0) }
     fun close() { if (large != null) { large = null; closed++ } else onClose() }
     val facts = listOfNotNull(
-        bytes?.let { Fact("Size", Words.of(size(it))) }, room?.let { (name, n) -> Fact("Free", Words.of(size(n)), Words.of(name)) },
+        bytes?.let { Fact("Size", Words.of(size(it))) }, bytes?.let { Details.net(game) }?.let { Fact("Download", Words.of(size(it))) }, room?.let { (name, n) -> Fact("Free", Words.of(size(n)), Words.of(name)) },
         info.language?.let { Words.languages[it] }?.let { Fact("Language", it) }, info.controller?.let { Fact("Controller", Words.of(if (it == "yes") "Yes" else "Partly")) },
     )
 

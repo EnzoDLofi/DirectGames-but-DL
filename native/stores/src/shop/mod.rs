@@ -67,9 +67,9 @@ pub trait Task: Send + Sync {
     fn check(&self) -> Res<()> { if self.stop().load(Ordering::Relaxed) { Err(Wrong::Stopped) } else { Ok(()) } }
 }
 
-/// A language or an extra (DLC and the like).
+/// A language or an extra (DLC and the like): bytes on disk and over the net.
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct Part { pub id: String, pub name: String, pub bytes: u64, pub on: bool }
+pub struct Part { pub id: String, pub name: String, pub bytes: u64, pub download: u64, pub on: bool }
 
 /// A game of the account. `data` is for the store alone and comes back with every request.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -196,7 +196,7 @@ impl Owned {
     pub fn write(&self) -> Value { json!({ "app": self.app, "title": self.title, "cover": self.cover, "wide": self.wide, "logo": self.logo, "steam": self.steam, "data": self.data }) }
 }
 
-fn parts(p: &[Part]) -> Value { p.iter().map(|p| json!({ "id": p.id, "name": p.name, "bytes": p.bytes, "on": p.on })).collect() }
+fn parts(p: &[Part]) -> Value { p.iter().map(|p| json!({ "id": p.id, "name": p.name, "bytes": p.bytes, "download": p.download, "on": p.on })).collect() }
 
 impl Start {
     /// The game is the one for a Mac: it has no Windows, and `prefix` holds its "home".

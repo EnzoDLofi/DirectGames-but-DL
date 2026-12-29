@@ -55,10 +55,16 @@ class Owned(val store: StoreId, val json: JSONObject) {
     val installs = store != StoreId.XBOX || more == null || !more.isNull("content")
 }
 
-/** A language or an extra. */
-data class Part(val id: String, val name: String, val bytes: Long, val on: Boolean)
+/** A language or an extra: bytes on disk and over the net. */
+data class Part(val id: String, val name: String, val bytes: Long, val on: Boolean, val download: Long = 0)
 /** What an installation would be: bytes on disk and over the net, without the extras. */
 class Offer(val version: String, val bytes: Long, val download: Long, val languages: List<Part>, val extras: List<Part>) {
+    /** With the [chosen] extras. */
+    fun disk(chosen: Collection<String> = usual()) = bytes + extras.filter { it.id in chosen }.sumOf { it.bytes }
+    /** The same over the net; null where a store tells no more than what is on the disk. */
+    fun net(chosen: Collection<String> = usual()): Long? = (download + extras.filter { it.id in chosen }.sumOf { it.download }).takeIf { it in 1 until disk(chosen) }
+    private fun usual() = extras.filter { it.on }.map { it.id }
+
     /** The phone's language, if the game has it: stores write "german", "de" or "de-DE". */
     fun own(l: java.util.Locale = com.directgames.core.Words.locale): String? {
         val names = listOf(l.toLanguageTag(), l.language, l.getDisplayLanguage(java.util.Locale.ENGLISH)).map { it.lowercase() }
@@ -90,7 +96,7 @@ class Store(val id: StoreId) {
 
     fun offer(game: Owned, language: String? = null): Offer {
         val o = ask("offer", JSONObject().put("game", game.json).put("language", language)) as JSONObject
-        fun parts(k: String) = o.optJSONArray(k).objects().map { Part(it.getString("id"), it.getString("name"), it.optLong("bytes"), it.optBoolean("on")) }
+        fun parts(k: String) = o.optJSONArray(k).objects().map { Part(it.getString("id"), it.getString("name"), it.optLong("bytes"), it.optBoolean("on"), it.optLong("download")) }
         return Offer(o.optString("version"), o.optLong("bytes"), o.optLong("download"), parts("languages"), parts("extras"))
     }
 
