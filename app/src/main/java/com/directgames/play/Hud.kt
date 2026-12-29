@@ -16,7 +16,6 @@ class Hud(context: Context, gpu: String, wine: String, private var place: Pair<F
     val holder = FrameLayout(context)
     private val view: FusionHudView
     private var placed = false
-    private var last = place
     private var guest = false
 
     /** The game went to another screen, [guest] = not the one the HUD was placed on: there it stays wholly in sight, and its place is not kept. */
@@ -32,7 +31,7 @@ class Hud(context: Context, gpu: String, wine: String, private var place: Pair<F
             setDisplayServer("Direct")
             setOnSizeCycledListener { Settings.hud = it }
             setOnLockChangedListener { Settings.hudLocked = it }
-            setOnMovedListener { x, y -> placed = true; if (!guest) { last = x to y; moved(x, y) } }
+            setOnMovedListener { x, y -> placed = true; if (!guest) { place = x to y; moved(x, y) } }
         }
         holder.addView(view, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START))
         holder.clipChildren = false
@@ -41,9 +40,9 @@ class Hud(context: Context, gpu: String, wine: String, private var place: Pair<F
             if (!placed && holder.width > 0 && view.width > 0) {
                 placed = true
                 if (guest) {
-                    val (x, y) = last ?: (view.x to view.y)
+                    val (x, y) = place ?: (view.x to view.y)
                     view.x = x.coerceIn(0f, maxOf(0f, holder.width - view.width.toFloat())); view.y = y.coerceIn(0f, maxOf(0f, holder.height - view.height.toFloat()))
-                } else last?.let { (x, y) -> view.x = seen(x, holder.width, view.width); view.y = seen(y, holder.height, view.height) }
+                } else place?.let { (x, y) -> view.x = seen(x, holder.width, view.width); view.y = seen(y, holder.height, view.height) }
             }
         }
         apply()
