@@ -2,6 +2,10 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 10:19 PM EST: 0.8.0 RELEASED (tag 94601558, release run 52439849592)
+- Seven files; the plain one has the same contents as the tested build. On the Odin and the Red Magic.
+- Finished branches feat/eac and fix/store-signin removed, kept as refs/backup/20261228/branches/.
+
 ## 2026-12-28 10:17 PM EST: 0.8.0 (owner, 10:04 PM: "get it all on main then release if all is good"; build 2427d7df, run 52438413586 green)
 - In it since the last entries: a Mac game picked by itself is found alone (DEFCON's folder holds two versions, both were listed), version 0.8.0 (40).
 - Checked with this build: Odin, Rocket League past Easy Anti-Cheat (200, 301) and signed in to Epic; Red Magic, DEFCON found from its .app folder; frame generation off, on, off in a running Mac game (build 6b3ccc19).
