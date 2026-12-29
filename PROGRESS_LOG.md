@@ -5,6 +5,7 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 ## 2026-12-29 5:05 AM EST: the owner's test, memory cards, a rare freeze (feat/retro 47c0d82e, on the Odin)
 - Owner, 4:17-4:22 AM: Burnout 3 "works well" (59.9 a second, WFG 120, memory card, states). "wrap it up" at 5:01 AM.
 - Fixed: memory cards of PlayStation 2 lay among the engine's own files and would have gone with the app; now a link to DirectGames/Retro/saves/ps2/memcards, what was there moves (owner's card compared, same). Dreamcast: a card for each game, with the saves.
+- Fixed: about 2 of 100 starts closed at once ("Reading a state that was created after the snapshot"): Shelf was made while the first picture was drawn; now before it, also for Mac games.
 - OPEN, cause unknown: Burnout 3 sometimes stands still at its first LOADING bar, about 8 s after the start (0 a second, sound gone, menu works). With WFG on 4 times (2 of 8 in the counted row, none in 13 after it and none in 12 at the end); off: 0 of 17; the engine alone (bench): 0 of about 40 fresh starts and 60 restarts with a state loaded. The emulated processor's thread runs without its cycle count moving (MTGS.c mtgs_wait_or_wedge gives doubles once a second). Loading a state does not free it.
 - Next for it: /sdcard/Download/cardtest/many.sh (many starts, keeps the stacks of a freeze), then registers and code at the spot; try without ONCE, LSFG instead of WFG, ARMSX2.
 - Not done: a whole race, changing discs, adding one console's folder, long play.

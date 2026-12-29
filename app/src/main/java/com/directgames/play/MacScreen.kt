@@ -110,6 +110,8 @@ class MacScreen : ComponentActivity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        // Made here, before anything draws: made by two threads at once, it ended the first drawing with an error.
+        com.directgames.stores.Shelf.pictures
         // Made anew by Android after the process had gone: there is no game to come back to.
         val entry = Library.load().firstOrNull { it.id == intent.getStringExtra("game") }
         if (entry == null || state != null) { finish(); return }

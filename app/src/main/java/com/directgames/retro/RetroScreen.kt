@@ -121,6 +121,8 @@ class RetroScreen : ComponentActivity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        // Made here, before anything draws: made by two threads at once, it ended the first drawing with an error.
+        com.directgames.stores.Shelf.pictures
         RetroGames.open(this)
         val g = RetroGames.games.firstOrNull { it.id == intent.getStringExtra("game") }
         if (g == null || state != null) { finish(); return }
