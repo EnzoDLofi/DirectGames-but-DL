@@ -214,21 +214,20 @@ object PortData {
         volume(a) == volume(b)
     }.getOrDefault(true)
 
-    /** Whether what leaves [a] is free again for [b], also when the way there is no mere new name. */
-    fun oneRoom(a: File, b: File): Boolean {
-        fun all(f: File): Long { var d: File? = f; while (d != null && !d.exists()) d = d.parentFile; return d?.totalSpace ?: 0 }
-        return oneVolume(a, b) || all(a).let { it > 0 && it == all(b) }
-    }
+    /** Whether what leaves [a] is free again for [b], also when the way there is no mere new name: the app's own folder and the phone's shared one. */
+    fun oneRoom(a: File, b: File, storage: (File) -> java.util.UUID? = com.directgames.stores.Downloads::storage): Boolean =
+        oneVolume(a, b) || storage(a)?.let { it == storage(b) } == true
 
     /** The free bytes that [plan] needs for [list], its files. */
-    fun needs(plan: Plan, list: List<Item>, go: () -> Boolean = { true }): Long = when {
+    fun needs(plan: Plan, list: List<Item>, go: () -> Boolean = { true }): Long {
         // The archive of a move that broke off may be whole already.
-        plan.shape == Shape.ZIP -> if (plan.move && plan.zipFile.isFile) 0 else spare(zipped(list, go), list.sumOf { it.size })
-        plan.move && oneVolume(plan.source, plan.target) -> 0
-        // Each file goes once it has been copied.
-        plan.move && oneRoom(plan.source, plan.target) -> list.maxOfOrNull { it.size } ?: 0
-        // A move over to another volume frees nothing there.
-        else -> list.sumOf { it.size }
+        if (plan.shape == Shape.ZIP) return if (plan.move && plan.zipFile.isFile && zipHolds(plan.zipFile, list, go)) 0 else spare(zipped(list, go), list.sumOf { it.size })
+        if (plan.move && oneVolume(plan.source, plan.target)) return 0
+        // What an earlier copy has brought there already is not written again.
+        val record = readRecord(plan.record)
+        val left = list.filterNot { alreadyCopied(File(plan.target, it.rel), it, record) }
+        // Each file goes once it has been copied; a move over to another volume frees nothing there.
+        return if (plan.move && oneRoom(plan.source, plan.target)) left.maxOfOrNull { it.size } ?: 0 else left.sumOf { it.size }
     }
 
     class Progress(val done: Long, val total: Long, val file: String)
@@ -381,11 +380,11 @@ object PortData {
     }
 
     // Whether every file is in [zip] with the same size and CRC, so the archive already holds them.
-    internal fun zipHolds(zip: File, list: List<Item>): Boolean = runCatching {
+    internal fun zipHolds(zip: File, list: List<Item>, go: () -> Boolean = { true }): Boolean = runCatching {
         java.util.zip.ZipFile(zip).use { z ->
             list.all { item ->
                 val entry = z.getEntry(item.rel) ?: return@all false
-                entry.size == item.size && entry.crc == crc(item.file)
+                entry.size == item.size && go() && entry.crc == crc(item.file)
             }
         }
     }.getOrDefault(false)

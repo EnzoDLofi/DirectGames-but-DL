@@ -55,6 +55,14 @@ val StoreId.picture get() = when (this) { StoreId.STEAM -> R.drawable.store_stea
 
 fun size(bytes: Long) = when { bytes >= 10L shl 30 -> "${bytes / (1L shl 30)} GB"; bytes >= 1L shl 30 -> "%.1f GB".format(bytes / (1L shl 30).toFloat()); else -> "${maxOf(1, bytes shr 20)} MB" }
 
+/** What [look] finds out about a storage, which can take a moment; null until then, and again when one of the [keys] changes. */
+@Composable
+internal fun <T : Any> looked(vararg keys: Any?, look: () -> T): T? {
+    val found = remember(*keys) { mutableStateOf<T?>(null) }
+    LaunchedEffect(*keys) { found.value = withContext(Dispatchers.IO) { look() } }
+    return found.value
+}
+
 /** What comes over the net, what it takes on the disk, and what is then left of the [free] bytes. [need]: more that has to be free for it; [back]: what is freed at the end. */
 internal fun room(net: Long?, disk: Long, free: Long?, about: Boolean = false, need: Long = disk, back: Long = 0): String = listOfNotNull(
     net?.let { Words.of("Download: {}", Words.of(size(it))) },
@@ -367,10 +375,12 @@ fun InstallSheet(wanted: Owned, onClose: () -> Unit) {
     val free = remember(place) { Downloads.free(place.dir) }
     val fits = bytes < free
     Sheet(game.title, onClose, part = o != null, bottom = {
-        if (o != null) {
+        // Also when an offer is there: that of the language or version before.
+        if (problem != null) PillButton("Again", main = true) { again++ }
+        else if (o != null) {
             Text(if (!now) "" else Words.of(size(bytes)) + if (fits) "" else Words.of(", not enough space"), Modifier.weight(1f).padding(start = 8.dp).align(Alignment.CenterVertically), color = if (fits) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
             PillButton("Install", main = true, enabled = fits && now) { Downloads.add(Downloads.Item(game, Downloads.folder(place.dir, game.title), language ?: o.languages.firstOrNull { it.on }?.id, chosen.toList(), update = false)); onClose() }
-        } else if (problem != null) PillButton("Again", main = true) { again++ }
+        }
     }) {
         when {
             problem != null -> Text(problem!!, Modifier.padding(12.dp), color = Color.White)

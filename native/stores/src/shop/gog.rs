@@ -541,7 +541,7 @@ impl Shop for Gog {
                 if bytes > 0 && mine.contains(p) { extras.push(Part { id: p.clone(), name: if name.is_empty() { p.clone() } else { name.clone() }, bytes, download, on: true }); }
             }
         }
-        Ok(Offer { version: b.id, bytes, download, languages, extras })
+        Ok(Offer { version: b.id, bytes, download, languages, extras, ..Default::default() })
     }
 
     fn install(&self, game: &Owned, wish: &Wish, task: &dyn Task) -> Res<Installed> {

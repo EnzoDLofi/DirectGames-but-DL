@@ -73,6 +73,7 @@ pub fn offer(s: &Session, lib: &Library, app: u32, build: &Build, language: Opti
         version: info::build_on(&g.info, &build.branch), bytes: sum(&base, false), download: sum(&base, true),
         languages: known.iter().map(|l| Part { id: l.clone(), name: info::language_name(l), bytes: sum(&|d| d.dlc == 0 && d.language == *l, false), download: sum(&|d| d.dlc == 0 && d.language == *l, true), on: *l == wanted }).collect(),
         extras: g.extras.iter().filter(|e| g.depots.iter().any(|d| d.dlc == e.id)).map(|e| { let own = |d: &&Depot| d.dlc == e.id && (d.language.is_empty() || d.language == pack); Part { id: e.id.to_string(), name: e.name.clone(), bytes: sum(&own, false), download: sum(&own, true), on: e.on } }).collect(),
+        ..Default::default()
     })
 }
 

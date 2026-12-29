@@ -886,6 +886,22 @@ class PortsTest {
         assertTrue(needs(PortData.Shape.ZIP, true) in 1..1000)
         assertTrue(PortData.oneRoom(src, to))
         assertEquals(115L, PortData.spare(100, 1000)); assertEquals(1001L, PortData.spare(990, 1000)); assertEquals(1010L, PortData.spare(1010, 1000))
+        // An archive that is there spares the room only when it holds just these files.
+        val zip = PortData.Plan(src, to, PortData.Shape.ZIP, move = true)
+        zip.zipFile.parentFile!!.mkdirs(); zip.zipFile.writeText("another"); assertTrue(PortData.needs(zip, PortData.files(zip)) > 0)
+        zip.zipFile.delete(); PortData.copy(PortData.Plan(src, to, PortData.Shape.ZIP)); assertEquals(0L, PortData.needs(zip, PortData.files(zip)))
+        // What was copied before is not written again, a file that changed is.
+        val again = PortData.Plan(src, to, PortData.Shape.FOLDER, record = File(tmp.root, "copied.json"))
+        File(src, "b").writeBytes(ByteArray(300)); PortData.copy(again); assertEquals(0L, PortData.needs(again, PortData.files(again)))
+        File(src, "b").writeBytes(ByteArray(400)); assertEquals(400L, PortData.needs(again, PortData.files(again)))
+        val far = File("/dev/shm")
+        if (far.isDirectory && !PortData.oneVolume(src, far)) {
+            val (one, two) = java.util.UUID(0, 1) to java.util.UUID(0, 2)
+            assertTrue(PortData.oneRoom(src, far) { one }); assertFalse(PortData.oneRoom(src, far) { if (it == far) two else one })
+            assertFalse("two cards, however alike", PortData.oneRoom(src, far) { null })
+        }
+        val both = com.directgames.stores.Offer("1", 100, 40, emptyList(), listOf(com.directgames.stores.Part("a", "A", 10, true, 5), com.directgames.stores.Part("b", "B", 20, true, 9)), listOf(com.directgames.stores.Shared(setOf("a", "b"), 6, 4)))
+        assertEquals(124L to 50L, both.disk() to both.net()); assertEquals(110L to 45L, both.disk(setOf("a")) to both.net(setOf("a")))
         val offer = com.directgames.stores.Offer("1", 100, 40, emptyList(), listOf(com.directgames.stores.Part("a", "A", 10, true, 5), com.directgames.stores.Part("b", "B", 20, false, 9)))
         assertEquals(110L to 45L, offer.disk() to offer.net()); assertEquals(130L to 54L, offer.disk(setOf("a", "b")) to offer.net(setOf("a", "b")))
         assertNull(com.directgames.stores.Offer("1", 100, 100, emptyList(), emptyList()).net())

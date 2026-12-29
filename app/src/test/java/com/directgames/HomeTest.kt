@@ -731,6 +731,22 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         rule.onNodeWithText("Download: 11 GB · On disk: 20 GB · ", substring = true).assertExists()
     }
 
+    @Test fun `a language that could not be asked for can be asked for again`() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        org.robolectric.Shadows.shadowOf(app.getSystemService(android.os.storage.StorageManager::class.java)).addStorageVolume(
+            org.robolectric.shadows.StorageVolumeBuilder("primary", app.filesDir, "Phone", android.os.Process.myUserHandle(), android.os.Environment.MEDIA_MOUNTED).setIsPrimary(true).build())
+        var down = true
+        val languages = listOf(com.directgames.stores.Part("en", "English", 0, true), com.directgames.stores.Part("fi", "Finnish", 0, false))
+        Details.offer = { _, l -> if (l == "fi" && down) throw java.io.IOException("No connection") else com.directgames.stores.Offer("1", 20L shl 30, 11L shl 30, languages, emptyList()) }
+        scene.onActivity { a -> a.setContent { com.directgames.ui.InstallSheet(Owned(StoreId.EPIC, JSONObject().put("app", "0").put("title", "Alan Wake"))) {} } }
+        comes("Where"); settle(); rule.onAllNodesWithText("Again").assertCountEquals(0)
+        rule.onNodeWithText("Language").performClick(); rule.waitForIdle()
+        rule.onAllNodesWithText("Finnish", useUnmergedTree = true).onLast().performClick(); comes("No connection"); settle()
+        rule.onAllNodesWithText("Install").assertCountEquals(0)
+        down = false; rule.onNodeWithText("Again").performClick(); comes("Where"); settle()
+        rule.onNodeWithText("Install").assertIsEnabled(); rule.onAllNodesWithText("Again").assertCountEquals(0)
+    }
+
     @Test fun `a port's files say what they take as a folder and as an archive`() {
         val dir = File("build/games/sorr").absoluteFile.apply { deleteRecursively(); mkdirs() }
         val exe = File(dir, "SorR.exe").apply { writeBytes(ByteArray(15 shl 20).also { java.util.Random(1).nextBytes(it) }) }
@@ -749,7 +765,7 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
             rule.onAllNodesWithText("New folder").onFirst().run { performScrollTo(); performClick() }; settle(); shot("sizes-port-list")
             rule.onNodeWithText("about 15 MB", useUnmergedTree = true).assertExists(); rule.onAllNodesWithText("60 MB", useUnmergedTree = true).onFirst().assertExists()
             rule.onAllNodesWithText("ZIP file").onFirst().performClick(); settle(); shot("sizes-port-zip")
-            rule.onNodeWithText("On disk: about 15 MB", substring = true).assertExists()
+            rule.waitUntil(8_000) { rule.onAllNodesWithText("On disk: about 15 MB", substring = true).fetchSemanticsNodes().isNotEmpty() }
         } finally { ports.load = was; ports.list = emptyList(); ports.found = emptyMap(); ports.installed = emptyMap(); dir.deleteRecursively() }
     }
 

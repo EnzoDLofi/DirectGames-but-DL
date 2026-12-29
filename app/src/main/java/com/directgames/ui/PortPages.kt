@@ -394,9 +394,9 @@ private class Fill(val port: PortCatalog.Port, val need: PortCatalog.DataNeed?) 
         val b = bytes(to) ?: return
         val at = target ?: return
         val zip = shape == PortData.Shape.ZIP
-        val free = remember(at, b, Ports.jobs.size) { Downloads.free(at) }
+        val source = dir.takeIf { move && moves }
         // What is moved within one storage takes no more there than it does now, and as an archive what it was is free again.
-        val stays = move && moves && remember(dir, at) { dir?.let { PortData.oneRoom(it, at) } == true }
+        val (free, stays) = looked(at, b, Ports.jobs.size, source) { Downloads.free(at) to (source != null && PortData.oneRoom(source, at)) } ?: return
         if (zip) Room(null, b, free, true, PortData.spare(b, folder ?: b), if (stays) folder ?: 0 else 0)
         else if (!stays) Room(if (from is From.Shop) offer?.net() else null, b, free)
     }

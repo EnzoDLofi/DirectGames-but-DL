@@ -57,12 +57,16 @@ class Owned(val store: StoreId, val json: JSONObject) {
 
 /** A language or an extra: bytes on disk and over the net. */
 data class Part(val id: String, val name: String, val bytes: Long, val on: Boolean, val download: Long = 0)
+/** What the extras [ids] have in common, so that it is there and loaded only once: bytes on disk and over the net. */
+class Shared(val ids: Set<String>, val bytes: Long, val download: Long)
 /** What an installation would be: bytes on disk and over the net, without the extras. */
-class Offer(val version: String, val bytes: Long, val download: Long, val languages: List<Part>, val extras: List<Part>) {
+class Offer(val version: String, val bytes: Long, val download: Long, val languages: List<Part>, val extras: List<Part>, private val shared: List<Shared> = emptyList()) {
     /** With the [chosen] extras. */
-    fun disk(chosen: Collection<String> = usual()) = bytes + extras.filter { it.id in chosen }.sumOf { it.bytes }
+    fun disk(chosen: Collection<String> = usual()) = bytes + extras.filter { it.id in chosen }.sumOf { it.bytes } - twice(chosen) { it.bytes }
     /** The same over the net; null where a store tells no more than what is on the disk. */
-    fun net(chosen: Collection<String> = usual()): Long? = (download + extras.filter { it.id in chosen }.sumOf { it.download }).takeIf { it in 1 until disk(chosen) }
+    fun net(chosen: Collection<String> = usual()): Long? = (download + extras.filter { it.id in chosen }.sumOf { it.download } - twice(chosen) { it.download }).takeIf { it in 1 until disk(chosen) }
+    /** What the sum over the [chosen] extras counts more than once. */
+    private fun twice(chosen: Collection<String>, n: (Shared) -> Long) = shared.sumOf { s -> n(s) * (s.ids.count { it in chosen } - 1).coerceAtLeast(0) }
     private fun usual() = extras.filter { it.on }.map { it.id }
 
     /** The phone's language, if the game has it: stores write "german", "de" or "de-DE". */
@@ -97,7 +101,8 @@ class Store(val id: StoreId) {
     fun offer(game: Owned, language: String? = null): Offer {
         val o = ask("offer", JSONObject().put("game", game.json).put("language", language)) as JSONObject
         fun parts(k: String) = o.optJSONArray(k).objects().map { Part(it.getString("id"), it.getString("name"), it.optLong("bytes"), it.optBoolean("on"), it.optLong("download")) }
-        return Offer(o.optString("version"), o.optLong("bytes"), o.optLong("download"), parts("languages"), parts("extras"))
+        return Offer(o.optString("version"), o.optLong("bytes"), o.optLong("download"), parts("languages"), parts("extras"),
+            o.optJSONArray("shared").objects().map { s -> Shared(s.getJSONArray("ids").let { a -> (0 until a.length()).map(a::getString).toSet() }, s.optLong("bytes"), s.optLong("download")) })
     }
 
     /** Brings the folder to the newest version, whatever is there now. Answers version, exe, arguments, options. */
