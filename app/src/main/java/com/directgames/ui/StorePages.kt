@@ -543,7 +543,7 @@ fun GuardSheet(game: GameEntry, onClose: () -> Unit, onStart: () -> Unit) {
         Text("Easy Anti-Cheat", Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = color, fontWeight = FontWeight.Bold)
         if (!guard.here) Text(Words.of("This game needs a download once: {}", Words.of(size(guard.SIZE))), Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = color)
         Text("Playing online here is at your own risk.", Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = color)
-        if (!signed) Text("Sign in to Steam first", Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.error)
+        if (!signed) Text(Words.of("Sign in to {} first", "Steam"), Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.error)
     }
 }
 
