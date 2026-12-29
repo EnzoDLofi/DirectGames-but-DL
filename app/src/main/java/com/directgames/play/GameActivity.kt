@@ -577,6 +577,7 @@ class GameActivity : ComponentActivity() {
     private fun moved() {
         modes = readModes()
         pace()
+        hud?.again(second.swapped)
         dress()
         if (writes.typing) writes.typing = false
         if (inGame) menuInFront(false) else if (menu) { front.requestFocus(); lost++ }
