@@ -1086,5 +1086,8 @@
 "No room for the engine": "Δεν υπάρχει χώρος για τη μηχανή",
 "The game's file is missing": "Λείπει το αρχείο του παιχνιδιού",
 "The engine does not take this game": "Η μηχανή δεν δέχεται αυτό το παιχνίδι",
-"Engine": "Μηχανή"
+"Engine": "Μηχανή",
+"Memory cards and shared saves": "Κάρτες μνήμης και κοινές αποθηκεύσεις",
+"No saves yet": "Καμία αποθήκευση ακόμα",
+"Delete the saves": "Διαγραφή των αποθηκεύσεων"
 }

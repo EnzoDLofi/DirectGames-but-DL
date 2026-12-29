@@ -1086,5 +1086,8 @@
 "No room for the engine": "Không đủ chỗ cho bộ máy",
 "The game's file is missing": "Thiếu tệp của trò chơi",
 "The engine does not take this game": "Bộ máy không nhận trò chơi này",
-"Engine": "Bộ máy"
+"Engine": "Bộ máy",
+"Memory cards and shared saves": "Thẻ nhớ và bản lưu dùng chung",
+"No saves yet": "Chưa có bản lưu",
+"Delete the saves": "Xóa bản lưu"
 }

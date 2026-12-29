@@ -1086,5 +1086,8 @@
 "No room for the engine": "لا توجد مساحة للمحرك",
 "The game's file is missing": "ملف اللعبة مفقود",
 "The engine does not take this game": "المحرك لا يقبل هذه اللعبة",
-"Engine": "المحرك"
+"Engine": "المحرك",
+"Memory cards and shared saves": "بطاقات الذاكرة والحفظ المشترك",
+"No saves yet": "لا توجد ملفات حفظ بعد",
+"Delete the saves": "حذف ملفات الحفظ"
 }

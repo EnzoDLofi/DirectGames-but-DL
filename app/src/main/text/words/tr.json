@@ -1086,5 +1086,8 @@
 "No room for the engine": "Motor için yer yok",
 "The game's file is missing": "Oyunun dosyası eksik",
 "The engine does not take this game": "Motor bu oyunu kabul etmiyor",
-"Engine": "Motor"
+"Engine": "Motor",
+"Memory cards and shared saves": "Hafıza kartları ve ortak kayıtlar",
+"No saves yet": "Henüz kayıt yok",
+"Delete the saves": "Kayıtları sil"
 }

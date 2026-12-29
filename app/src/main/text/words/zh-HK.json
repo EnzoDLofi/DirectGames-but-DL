@@ -1086,5 +1086,8 @@
 "No room for the engine": "沒有空間存放引擎",
 "The game's file is missing": "遊戲檔案遺失",
 "The engine does not take this game": "引擎不支援此遊戲",
-"Engine": "引擎"
+"Engine": "引擎",
+"Memory cards and shared saves": "記憶卡和共用存檔",
+"No saves yet": "還沒有存檔",
+"Delete the saves": "刪除存檔"
 }

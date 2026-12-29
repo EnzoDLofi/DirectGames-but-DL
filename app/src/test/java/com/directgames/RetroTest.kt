@@ -87,4 +87,28 @@ class RetroTest {
         assertEquals(Consoles.A, RetroPad.usual("gamecube", 0))
         assertEquals(usual.size, usual.toSet().size)
     }
+
+    @Test fun `saves are kept, put back and deleted by game`() {
+        val home = temp.newFolder("home"); RetroSaves.root = home
+        try {
+            fun put(at: String, text: String) = File(home, "Retro/$at").apply { parentFile!!.mkdirs(); writeText(text) }
+            put("saves/ps2/memcards/Mcd001.ps2", "card"); put("states/ps2/Burnout 3 - Takedown (USA).1", "state"); put("states/ps2/Burnout 3 - Takedown (USA).1.jpg", "picture"); put("states/ps2/Burnout 3 - Takedown (USA).auto", "last")
+            put("saves/arcade/fbneo/sf2ce.nv", "coins"); put("saves/gamecube/User/GC/SRAM.raw", "x"); put("saves/gamecube/User/Logs/dolphin.log", "x"); put("saves/3do/opera/per_game/Gex (USA, Europe).0.srm", "gex")
+            assertEquals(listOf("ps2" to 1, "arcade" to 1, "3do" to 1), RetroSaves.consoles().map { it.first.id to it.second })
+            val (card, game) = RetroSaves.all(Consoles.of("ps2")!!)
+            assertTrue(card.shared); assertEquals("Burnout 3: Takedown", game.title); assertEquals(listOf("1", "auto"), game.slots.map { it.name }); assertEquals("Gex", RetroSaves.all(Consoles.of("3do")!!).single().title)
+            // A backup, a change, and back again.
+            val b = RetroSaves.backUp(card, automatic = true)!!
+            assertNull(RetroSaves.backUp(card, automatic = true)); assertNull("states are not part of those", RetroSaves.backUp(game, automatic = true))
+            val mcd = put("saves/ps2/memcards/Mcd001.ps2", "spoiled"); RetroSaves.restore(card, b.file)
+            assertEquals("card", mcd.readText()); assertEquals("what was there is kept, too", 2, RetroSaves.list(card).size)
+            // Deleting leaves a last backup, which stays listed and can come back.
+            RetroSaves.delete(game); assertFalse(File(home, "Retro/states/ps2/Burnout 3 - Takedown (USA).1").exists()); assertEquals("card", mcd.readText())
+            val gone = RetroSaves.listed(Consoles.of("ps2")!!).single { !it.shared }; assertEquals("Burnout 3: Takedown", gone.title)
+            RetroSaves.restore(gone, RetroSaves.list(gone).single().file); assertEquals(setOf("1", "auto"), RetroSaves.again(gone).slots.map { it.name }.toSet()); assertTrue(RetroSaves.again(gone).slots[0].picture.isFile)
+            // Nothing outside is written.
+            val bad = temp.newFile("bad.zip"); java.util.zip.ZipOutputStream(bad.outputStream()).use { it.putNextEntry(java.util.zip.ZipEntry("saves/../../evil")); it.write(1) }
+            assertThrows(Exception::class.java) { RetroSaves.restore(card, bad) }; assertEquals("card", mcd.readText()); assertFalse(File(home, "Retro/evil").exists())
+        } finally { RetroSaves.root = null }
+    }
 }

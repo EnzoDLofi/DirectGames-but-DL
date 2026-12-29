@@ -1086,5 +1086,8 @@
 "No room for the engine": "Geen ruimte voor de engine",
 "The game's file is missing": "Het bestand van de game ontbreekt",
 "The engine does not take this game": "De engine accepteert deze game niet",
-"Engine": "Engine"
+"Engine": "Engine",
+"Memory cards and shared saves": "Geheugenkaarten en gedeelde saves",
+"No saves yet": "Nog geen saves",
+"Delete the saves": "Saves verwijderen"
 }

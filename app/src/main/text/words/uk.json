@@ -1086,5 +1086,8 @@
 "No room for the engine": "Немає місця для рушія",
 "The game's file is missing": "Файл гри не знайдено",
 "The engine does not take this game": "Рушій не приймає цю гру",
-"Engine": "Рушій"
+"Engine": "Рушій",
+"Memory cards and shared saves": "Карти пам'яті та спільні збереження",
+"No saves yet": "Збережень ще немає",
+"Delete the saves": "Видалити збереження"
 }

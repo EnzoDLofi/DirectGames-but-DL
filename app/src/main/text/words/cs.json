@@ -1086,5 +1086,8 @@
 "No room for the engine": "Pro jádro není místo",
 "The game's file is missing": "Soubor hry chybí",
 "The engine does not take this game": "Jádro tuto hru nepřijímá",
-"Engine": "Jádro"
+"Engine": "Jádro",
+"Memory cards and shared saves": "Paměťové karty a společné uložené hry",
+"No saves yet": "Zatím žádné uložené hry",
+"Delete the saves": "Smazat uložené hry"
 }

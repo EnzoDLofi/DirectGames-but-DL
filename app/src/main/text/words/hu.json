@@ -1086,5 +1086,8 @@
 "No room for the engine": "Nincs hely a motornak",
 "The game's file is missing": "Hiányzik a játék fájlja",
 "The engine does not take this game": "A motor nem fogadja el ezt a játékot",
-"Engine": "Motor"
+"Engine": "Motor",
+"Memory cards and shared saves": "Memóriakártyák és közös mentések",
+"No saves yet": "Még nincs mentés",
+"Delete the saves": "Mentések törlése"
 }

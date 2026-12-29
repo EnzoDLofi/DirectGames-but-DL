@@ -1086,5 +1086,8 @@
 "No room for the engine": "इंजन के लिए जगह नहीं है",
 "The game's file is missing": "गेम की फ़ाइल नहीं मिली",
 "The engine does not take this game": "इंजन यह गेम नहीं लेता",
-"Engine": "इंजन"
+"Engine": "इंजन",
+"Memory cards and shared saves": "मेमोरी कार्ड और साझा सेव",
+"No saves yet": "अभी कोई सेव नहीं",
+"Delete the saves": "सेव हटाएँ"
 }

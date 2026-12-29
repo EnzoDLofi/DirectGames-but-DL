@@ -1086,5 +1086,8 @@
 "No room for the engine": "Sem espaço para o motor",
 "The game's file is missing": "Falta o arquivo do jogo",
 "The engine does not take this game": "O motor não aceita este jogo",
-"Engine": "Motor"
+"Engine": "Motor",
+"Memory cards and shared saves": "Cartões de memória e saves compartilhados",
+"No saves yet": "Ainda não há saves",
+"Delete the saves": "Excluir os saves"
 }
