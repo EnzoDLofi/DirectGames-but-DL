@@ -2,6 +2,13 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 9:37 PM EST: Easy Anti-Cheat, Mac picture and more ON MAIN (owner's order; tested code 7baa4662, run 52433957264 green)
+- Rocket League online as a new user on the Odin without root (owner, 9:31 PM, app e5b52e9c): question, download, fresh Windows, Epic sign-in, match with 7 real players, no kick.
+- Correction to the entry before: the package had no name lookup, so its "301" were the empty anti-cheat until the app began to write resolv.conf and hosts at each start (Net.servers, EasyAntiCheat.network). A check counts only with "Response Code: 200", no "null client" and EOS_Success.
+- Closed and started again at once, a game was ended by the clean-up of its first start: Runner.stop works once, start() ends the old one first.
+- Mac games: with frame generation or upscaling the picture was enlarged twice (right and bottom cut off); our part now draws in a view of its own. Proven on the Red Magic with Control. The same controller state is told once. "Mac game (folder)" in Add game.
+- Open: buttons counted twice in Lies of P (Mac; a tester's log is asked for), Rocket League itself on a phone with enforcing SELinux, other games with Easy Anti-Cheat, frame generation switched off and on in a Mac game.
+
 ## 2026-12-28 8:26 PM EST: Easy Anti-Cheat without root, fetched by the app itself (feat/eac c6d378db, on the Odin)
 - Online match without root (owner, 7:31-7:34 PM, app f570a1aa): real server, BotsNone, protected session 130 s, no violation.
 - One package (native/fexlinux/pack.sh, workflow linuxpack, 129 MB, 667 MB unpacked) on Nightlies directgames-parts/linux-2.tar.zst; core/EasyAntiCheat.kt fetches it when a game asks for it the first time, after a question with size and risk. App build 52424044279, all tests green.
