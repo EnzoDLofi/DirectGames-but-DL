@@ -118,7 +118,7 @@ class PadMapTest {
         map(*Act.four(Act.STICK_L).zip(Act.four(Act.MOVE).map { listOf(it) }).toTypedArray())
         left(0.05f, 0f); pass(100); assertEquals(0 to 0, x to y)
         left(0.5f, 0f); pass(400); val slow = x; assertTrue("$slow", slow > 20); assertEquals(0, y)
-        x = 0; left(1f, 0f); pass(400); assertTrue("$x after $slow", x > slow * 3)
+        x = 0; left(1f, 0f); pass(400); assertTrue("$x after $slow", x > slow * 3 && x in 450..550)
         left(0f, -1f); x = 0; pass(100); assertTrue(y < 0 && x == 0)
         left(0f, 0f); y = 0; pass(100); assertEquals(0 to 0, x to y); keys()
     }

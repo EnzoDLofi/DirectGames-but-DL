@@ -27,7 +27,7 @@ class PadKeys(private val out: Out) {
         /** A stick that does not quite rest must not move the pointer. */
         const val REST = 0.1f
         /** The pointer's steps at the edge of a stick, and how far a button counts as one. */
-        const val PACE = 14f
+        const val PACE = 10f
         const val BUTTON = 0.6f
         const val EVERY = 8L
         /** Shift, Ctrl, Alt. */

@@ -268,7 +268,12 @@ class MenuTest {
         fun preset(name: String) { click(hasText("Preset")); rule.onNode(hasTextExactly(name) and hasClickAction()).performScrollTo().performClick(); rule.waitForIdle() }
         fun line(name: String, value: String) = rule.onNode(hasText(name) and hasText(value)).assertExists("$name does not say $value")
         line("Buttons as keys", "Off"); click(hasText("Buttons as keys")); line("Preset", "Off"); line("A", "Unchanged")
+        // The pointer's speed only where something moves it.
+        rule.onAllNodesWithText("Pointer speed").assertCountEquals(0)
         preset("Keyboard and mouse"); line("Preset", "Keyboard and mouse"); line("A", "Space"); assertEquals(keys.toString(), settings.padKeys)
+        val speed = settings.pointerSpeed
+        line("Pointer speed", "$speed %"); click(hasText("Pointer speed")); rule.onNode(hasTextExactly("60 %") and hasClickAction()).performScrollTo().performClick(); rule.waitForIdle()
+        line("Pointer speed", "60 %"); assertEquals(60, settings.pointerSpeed); settings.pointerSpeed = speed
         click(hasText("A") and hasText("Space")); click(hasText("Enter")); click(hasText("Done"))
         line("A", "Enter"); line("Preset", "Own"); sheet("keys"); assertEquals(keys.with(a, listOf(0x1c)).toString(), settings.padKeys)
         click(hasText("A") and hasText("Enter")); sheet("keys-action"); click(hasText("Restore"))
