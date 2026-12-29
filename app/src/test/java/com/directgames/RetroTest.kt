@@ -61,6 +61,18 @@ class RetroTest {
         assertEquals(2, RetroGames.inOne(n, Consoles.of("nes")!!).size)
     }
 
+    @Test fun `memory cards move out of the app once and stay`() {
+        val inside = File(temp.newFolder("system"), "pcsx2/memcards").apply { mkdirs() }; val to = File(temp.newFolder("saves"), "memcards")
+        File(inside, "Mcd001.ps2").writeText("mine")
+        repeat(2) { RetroEngines.outside(inside, to) }
+        assertTrue(java.nio.file.Files.isSymbolicLink(inside.toPath())); assertEquals("mine", File(to, "Mcd001.ps2").readText())
+        File(inside, "Mcd001.ps2").writeText("newer"); assertEquals("newer", File(to, "Mcd001.ps2").readText())
+        // A card that is outside already counts more than one inside.
+        val again = File(temp.newFolder("again"), "memcards").apply { mkdirs() }; File(again, "Mcd001.ps2").writeText("empty")
+        RetroEngines.outside(again, to); assertEquals("newer", File(again, "Mcd001.ps2").readText())
+        assertEquals("empty", File(again.path + ".old", "Mcd001.ps2").readText())
+    }
+
     @Test fun `the cover is the one of the same title and region`() {
         val all = listOf("Burnout 3 - Takedown (Japan).png", "Burnout 3 - Takedown (USA, Canada).png", "Burnout 3 - Takedown (USA) (Demo).png", "Burnout Legends (USA).png")
         assertEquals("Burnout 3 - Takedown (USA, Canada).png", RetroArt.best("Burnout 3 - Takedown (USA)", all))

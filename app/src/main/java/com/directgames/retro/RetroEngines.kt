@@ -64,6 +64,7 @@ object RetroEngines {
      */
     fun prepare(g: RetroGame): File {
         val c = g.system
+        if (c.id == "ps2") outside(File(RetroGames.system, "pcsx2/memcards"), File(RetroGames.saves("ps2"), "memcards"))
         if (g.discs.size > 1) return File(RetroGames.unpacked, "${g.id}.m3u").apply { writeText(g.discs.joinToString("\n", postfix = "\n")) }
         val f = File(g.file)
         if (!f.isFile) throw IOException("The game's file is missing")
@@ -80,6 +81,15 @@ object RetroEngines {
         mark.writeText(stamp)
         tidy(dir)
         return best() ?: throw IOException("The archive is empty")
+    }
+
+    /** Engines keep a PlayStation 2's memory cards among their own files, which go with the app. [inside] becomes a link to [to], with what was in it. */
+    internal fun outside(inside: File, to: File) {
+        if (java.nio.file.Files.isSymbolicLink(inside.toPath())) return
+        to.mkdirs(); if (!to.isDirectory) return
+        for (f in inside.listFiles().orEmpty()) { val o = File(to, f.name); if (!f.isFile || o.exists()) continue; val next = File(to, f.name + ".new"); f.copyTo(next, true); if (next.length() != f.length() || !next.renameTo(o)) return }
+        if (inside.exists()) { val old = File(inside.path + ".old"); if (!inside.renameTo(old)) return }
+        inside.parentFile?.mkdirs(); java.nio.file.Files.createSymbolicLink(inside.toPath(), to.toPath())
     }
 
     /** What was taken out of archives is kept for the last games only. */
