@@ -63,7 +63,7 @@ private fun Modifier.held(key: Any?, onHold: (Boolean) -> Unit): Modifier {
 }
 
 /** How many tiles beside each other come nearest to a good shape. */
-internal fun across(n: Int, w: Float, h: Float): Int = (1..n.coerceAtLeast(1)).minBy { c -> val rows = ceil(n / c.toFloat()); abs((w / c) / (h / rows) - 1.35f) + (c * rows - n) * 0.12f }
+internal fun across(n: Int, w: Float, h: Float): Int = (1..n.coerceAtLeast(1)).minBy { c -> val rows = ceil(n / c.toFloat()); abs((w / c) / (h / rows) - 1.35f) + (c * rows - n) * 0.2f }
 
 /** The user's own big buttons. [onPress]: everything that is held now. [onChange]: they are different from now on. */
 @Composable
