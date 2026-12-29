@@ -2,6 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-29 12:12 PM EST — Steam stays signed in when a game's starter ends (fix/steam-stays, not merged)
+- Why: Dead by Daylight on the S25 comes up now (60 fps, title), and says "Steam offline". His log: signed in at 11:53:23, DeadByDaylight.exe (Easy Anti-Cheat's starter) started at :30 and ended at :37 after it had started the real program, SteamLite signed out at :39 because the program it watches was gone.
+- SteamLite can already wait for more programs (WN_STEAM_LAUNCH_CHAIN, made for EA's app). It gets the names of the game's other programs, no installers and helpers; its throwing away of old EA licences is switched off with it.
+- For every Steam game with a starter, not only Easy Anti-Cheat.
+
 ## 2026-12-29 12:02 PM EST — "Share log" in the menu of each game (feat/share-log, not merged)
 - Why: testers zip the log folder by hand and send an old one. PC games had it only under Settings > Logs and on the page after a problem; Retro games have it in their menu.
 - Options > Game > Share log, above Uninstall, for PC and Mac games; it is there once the game has been started. Retro uses the same line now.
