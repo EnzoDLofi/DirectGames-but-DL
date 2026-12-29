@@ -35,7 +35,7 @@ DirectGames is an Android app that plays Windows games, games for Macs with Appl
 
 It needs Android 11 or newer on a 64-bit ARM phone or handheld. It is an early version. Most testing has been on Snapdragon devices; on Mali phones a handful of games is known to run.
 
-**Download:** the newest version is under [Releases](../../releases/latest), 109 MB. It goes over an earlier version; games and settings stay. After that the app finds new versions by itself.
+**Download:** the newest version is under [Releases](../../releases/latest), 110 MB. It goes over an earlier version; games and settings stay. After that the app finds new versions by itself.
 
 <details>
 <summary><b>The files with another name at the end</b> (tap to expand)</summary>
@@ -314,7 +314,7 @@ File paths, times, game numbers and error codes stay, because they are what a lo
 
 | Part | Size | How often |
 |---|---|---|
-| Download | 109 MB | once |
+| Download | 110 MB | once |
 | Installed app with everything it needs | about 810 MB, of which Wine is 460 MB | once |
 | x86-64 Wine, if you want it or a game needs BattlEye | about 360 MB | once |
 | What games with Easy Anti-Cheat need: another Wine and a small Linux | 136 MB to download, about 665 MB unpacked | once, with the first such game |

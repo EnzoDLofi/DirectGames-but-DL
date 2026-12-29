@@ -2,6 +2,10 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-29 1:56 PM EST — 0.8.2 RELEASED (Latest)
+- Tag v0.8.2 -> d4054ff0, release run 52590238998, app run 52589027966 (97b0ea41, version 42), 7 files, plain one 110,049,428 bytes. Text docs/releases/0.8.2.md. Backup main-before-0.8.2.
+- Next: portrait for old consoles (owner: after 0.8.2 or not, open), answer issue #20 and look at its Street Fighter IV log, testers' answers.
+
 ## 2026-12-29 1:48 PM EST — 0.8.2 (owner, 1:45 PM: "push 0.8.2")
 - main 6f7219e5 with version 42 / 0.8.2 (97b0ea41), app run 52589027966. Its first try had one failed test, `ports to Android are found, explained and offered[tall]`: IllegalArgumentException at its last picture, HomeTest.kt:144. Only the version differs from a0857608, where it passed (run 52586605209), so the job was run again: green. OPEN: the test can fail by chance, find out why.
 - Release text docs/releases/0.8.2.md, README with four new pictures from the Odin (Retro shelf, a console's driver, buttons as keys, Share log).
