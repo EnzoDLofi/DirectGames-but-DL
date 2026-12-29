@@ -2,6 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-29 10:55 AM EST — A phone that refuses the choice of cores starts the game all the same (fix/cores-refused, not merged)
+- Why: a POCO (Xiaomi 23122PCD1G, Adreno 710, Android 16, 0.8.0) with "Cores: 4–7": "taskset: failed to set pid 31683's affinity: Operation not permitted", ended after 1 s, a log of 69 bytes. The game was started through taskset, and that ends when it is refused, so Wine never ran.
+- Fix: Cores.before() asks for the cores first and starts the game either way. Tried on the Odin with a mask that is refused: starts on all cores; with a good one: only on those. Not tried on such a Xiaomi.
+- Until then: Cores > all of them.
+
 ## 2026-12-29 10:10 AM EST — Steam games with Easy Anti-Cheat waited for ever on strict phones (fix/eac-network, not merged)
 - Why: Dead by Daylight on a Galaxy S25 (0.8.0): Steam's part starts, then nothing, 0 frames. The Odin does not show it, its Android does not enforce the rules.
 - Cause, shown on the Red Magic (enforcing) as an ordinary app: the Linux Wine still had the original nsiproxy.so. Android refuses if_nameindex() and glibc's getifaddrs() (both give their netlink socket an address), Wine's driver breaks down in the request, and whoever asked for the network cards waits for ever. The same as NecroDancer on 2026-12-25; that fix only went into the app's other Wines.

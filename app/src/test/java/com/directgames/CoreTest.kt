@@ -1540,7 +1540,11 @@ class CoreTest {
         assertEquals(listOf(1, 6), Cores.list("6, 1,1,99", odin)); assertEquals((0..7).toList(), Cores.list("99", odin))
         val p = Cores.Plan(listOf(0, 1, 6, 7), true)
         assertEquals("c3" to "4:0,1,6,7", p.mask to p.topology)
-        assertEquals(listOf("/system/bin/taskset", "c3"), Cores.before(p)); assertEquals(emptyList<String>(), Cores.before(null))
+        assertEquals("c3", Cores.before(p).last())
+        // A phone that refuses (here: no taskset at all) starts the game all the same, with its words as they were.
+        val said = ProcessBuilder(listOf("/bin/sh") + Cores.before(p).drop(1) + listOf("/bin/echo", "a b", "\"c\$d")).start()
+        assertEquals("a b \"c\$d\n", said.inputStream.reader().readText()); assertEquals(0, said.waitFor())
+        assertEquals(emptyList<String>(), Cores.before(null))
         assertEquals("0–3, 6, 7", Cores.says(listOf(0, 1, 2, 3, 6, 7))); assertEquals("0, 1, 5–7", Cores.says(listOf(0, 1, 5, 6, 7)))
     }
 
