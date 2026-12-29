@@ -57,6 +57,16 @@ What DirectGames fetches for games with Easy Anti-Cheat; nothing here is to be i
   winedirectaudio          The412Banner/directaudio (LGPL-2.1-or-later)
 T
 echo "$version" > tree/version
+# The app refuses links that lead out of the package, so they lead inside by the short way, or go.
+rm -rf tree/root/etc/alternatives
+find tree -type l | while read -r l; do t=$(readlink "$l"); case $t in /*) if [ -e "tree/root$t" ]; then ln -sfnr "tree/root$t" "$l"; else rm "$l"; fi;; esac; done
+find tree -xtype l -print -delete
+python3 -I - <<'Y'
+import os
+top = os.path.realpath("tree")
+bad = [os.path.join(d, n) for d, ds, fs in os.walk("tree") for n in ds + fs if os.path.islink(os.path.join(d, n)) and (os.readlink(os.path.join(d, n)).startswith("/") or not os.path.normpath(os.path.join(top, os.path.relpath(d, "tree"), os.readlink(os.path.join(d, n)))).startswith(top + "/"))]
+if bad: raise SystemExit("leads out: " + " ".join(bad[:9]))
+Y
 du -sm tree/* | sort -rn
 tar -C tree --sort=name --owner=0 --group=0 --numeric-owner -cf - . | zstd -19 -T0 -o "out/linux-$version.tar.zst"
 ls -l out; sha256sum out/*

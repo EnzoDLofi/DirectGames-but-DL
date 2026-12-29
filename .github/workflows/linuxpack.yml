@@ -9,7 +9,7 @@ on:
 env:
   FEXLINUX: ${{ inputs.fexlinux || '52415349163' }}
   FEXWINE: ${{ inputs.fexwine || '52392876098' }}
-  VERSION: '1'
+  VERSION: '2'
   PROTON: https://gitlab.com/api/v4/projects/droiddeck%2FDroidDeck-Proton/packages/generic/release-files/DroidDeck-Proton-11-19.12/DroidDeck-Proton-11-19.12-x86_64.tar.gz
   PROTON_SHA: c8d08998006bf607c80fde0198994bb20c3c559684336f623ccec774709d08d5
   DRIVER: v27.0.0-20261228-r4
