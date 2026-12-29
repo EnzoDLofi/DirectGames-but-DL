@@ -7,7 +7,7 @@ import org.json.JSONObject
 data class Big(val acts: List<Int>, val label: String = "", val picture: Int = 0) {
     /** What stands on it, and beside that what it presses. */
     val name get() = label.ifEmpty { keys }
-    val keys get() = acts.joinToString(" + ") { Names.short(it).ifEmpty { Names.long(it) } }
+    val keys get() = acts.joinToString(" + ") { Names.short(listOf(it)).ifEmpty { Names.long(it) } }
 }
 
 /** The big buttons of a game, as they are kept with it. */
