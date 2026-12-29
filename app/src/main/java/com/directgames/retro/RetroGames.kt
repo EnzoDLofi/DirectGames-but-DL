@@ -243,7 +243,10 @@ object Titles {
 
     /** Arcade games go by short names; [names] says what they mean: "sf2ce<tab>Street Fighter II' ...". */
     internal var names: () -> String = { "" }
-    private val table by lazy { runCatching { names().lineSequence().mapNotNull { l -> l.indexOf('\t').let { if (it > 0) l.substring(0, it) to l.substring(it + 1) else null } }.toMap() }.getOrDefault(emptyMap()) }
+        set(v) { field = v; known = null }
+    private var known: Map<String, String>? = null
+    private val table get() = known ?: read().also { known = it }
+    private fun read(): Map<String, String> = runCatching { names().lineSequence().mapNotNull { l -> l.indexOf('\t').let { if (it > 0) l.substring(0, it) to l.substring(it + 1) else null } }.toMap() }.getOrDefault(emptyMap())
     fun full(short: String): String? = table[short.lowercase()]
     fun arcade(short: String): String = full(short)?.let { it.replace(Regex("\\s*[(\\[][^)\\]]*[)\\]]"), "").substringBefore(" / ").trim() } ?: short
 }
