@@ -7,6 +7,7 @@ import android.view.SurfaceView
 import android.view.View
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
 
 /** Takes what is typed on the phone's keyboard. */
 interface Typist { var typing: Boolean }
@@ -15,14 +16,14 @@ interface Typist { var typing: Boolean }
 class GameView(context: Context) : SurfaceView(context), Typist {
     override var typing = false
     override fun onCheckIsTextEditor() = typing
-    override fun onCreateInputConnection(info: EditorInfo) = if (typing) Typing(this, info) else null
+    override fun onCreateInputConnection(info: EditorInfo): InputConnection? = if (typing) Typing(this, info) else null
 }
 
 /** Takes what is typed while the game's own view is on another screen: a window there has no keyboard. */
 class TypingView(context: Context) : View(context), Typist {
     override var typing = false
     override fun onCheckIsTextEditor() = typing
-    override fun onCreateInputConnection(info: EditorInfo) = if (typing) Typing(this, info) else null
+    override fun onCreateInputConnection(info: EditorInfo): InputConnection? = if (typing) Typing(this, info) else null
 }
 
 private class Typing(private val view: View, info: EditorInfo) : BaseInputConnection(view, false) {
