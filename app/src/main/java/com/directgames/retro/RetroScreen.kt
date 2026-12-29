@@ -330,11 +330,15 @@ class RetroScreen : ComponentActivity() {
     private fun buttonsNow(): Layout = if (!upright) Layout.of(entry?.layout) else ownUp?.let { Layout.of(it) }?.takeIf { it.id != Layout.PAD } ?: Upright.layout(game.console, core.id) { end }
     private val ownUp get() = RetroGames.value(game.id, "buttonsUp") ?: RetroGames.value(game.console, "buttonsUp")
 
+    private val hudUp get() = RetroGames.value("app", "hudUp")?.split(' ')?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.size == 2 }?.let { it[0] to it[1] }
+    private var hudAt = -1f
+
     private fun stood(w: Int, h: Int) {
         val now = h > w; if (now == upright) return
         upright = now; release(); pads?.screen(null)
         buttons.layout = buttonsNow()
-        hud.turn(if (now) RetroGames.value("app", "hudUp")?.split(' ')?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.size == 2 }?.let { it[0] to it[1] } else entry?.hudPlace ?: Settings.hudPlace)
+        hudAt = -1f
+        if (!now) hud.turn(entry?.hudPlace ?: Settings.hudPlace) else hudUp?.let { hud.turn(it) }
     }
 
     private fun fit() {
@@ -356,6 +360,8 @@ class RetroScreen : ComponentActivity() {
         for (v in listOf(view, glass)) (v.layoutParams as FrameLayout.LayoutParams).let { p -> if (p.width != to.first || p.height != to.second || p.gravity != at || p.topMargin != top) v.layoutParams = p.apply { width = to.first; height = to.second; gravity = at; topMargin = top } }
         val low = (top + to.second) / dp
         if (upright && low != end) { end = low; buttons.build() } else end = low
+        // Its own place upright: below the picture where the buttons leave room, else in the corner.
+        if (upright && hudUp == null) { val y = if (box.height - top - to.second - room > 84 * dp) top + to.second + 8 * dp else top + 4 * dp; if (y != hudAt) { hudAt = y; hud.turn(4 * dp to y) } }
     }
 
     // ---- choices
