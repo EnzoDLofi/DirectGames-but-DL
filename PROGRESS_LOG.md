@@ -2,6 +2,13 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-29 12:45 AM EST: Retro tab, every game tried in the app (feat/retro, on the Odin)
+- All 111 games of 31 consoles started from the app on the Odin 3 Portal: right picture, their console's speed, no crash. Controls with the real controller in Sonic, Metal Slug 3 (coin, start), San Andreas (stick) and Wii Sports (pointer); a finger in New Super Mario Bros. (DS). Not played further than their first scenes.
+- Red Magic 12 Pro (strict SELinux), build 231d0df5: PlayStation 2, GameCube, PSP, Dreamcast with on-screen buttons at full speed. New Super Mario Bros. needs the console's own files there.
+- Fixed on the way: .7z of older versions; saved states 160 to 17 MB; the place is kept when the app is left (Load where you stopped); the app's icon closed the open game, also for Windows games (MainActivity was singleTask); very short presses; Nunchuk and the pointer's height on the Wii; rings in the tube look; covers missing at libretro's server come from its GitHub; a missing BIOS opens the page to choose it.
+- Frame generation gets only new pictures: San Andreas 30 to 60 (LSFG x2).
+- Open: discs changed in a game with several (none at hand), Famicom Disk System, Game Boy Color and Atari 5200 (no games at hand), Mali phones, long play.
+
 ## 2026-12-28 11:35 PM EST: Retro tab, games of old consoles (feat/retro, first test on the Odin)
 - Owner, 10:21-10:34 PM: a Retro tab with each console as a tile and its games behind it; a folder with all games or one console's folder is added, BIOS found by itself, covers fetched; settings per console in and out of a game; side menu, frame generation where possible; build all, test all, an app in the morning.
 - Built: native/retro (libdgretro.so, our own host for libretro engines: OpenGL ES, Vulkan and plain pictures, sound, saved states), retro/ (34 consoles, 35 engines from buildbot.libretro.com, covers from thumbnails.libretro.com, BIOS by name and MD5), ui/RetroPages.kt, ui/RetroOverlay.kt. Process ":retro", one engine per process.
