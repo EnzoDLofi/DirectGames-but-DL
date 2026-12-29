@@ -162,7 +162,7 @@ object Library {
             o.optString("title").ifEmpty { null }, o.optInt("steam").takeIf { it > 0 }, o.optInt("grid").takeIf { it > 0 }, o.optLong("artDate"),
             o.optString("ownArt").split(' ').mapNotNull { n -> Slot.entries.firstOrNull { it.name == n } }.toSet(),
             if (o.has("clip")) o.getString("clip") else null,
-            o.optInt("vsync").coerceIn(0, 2), o.optInt("shape").coerceIn(0, SHAPES.lastIndex), o.optBoolean("graph"),
+            o.optInt("vsync").coerceIn(0, 2), o.optInt("shape").coerceIn(0, GameEntry.SHAPES.lastIndex), o.optBoolean("graph"),
             if (o.has("hudX")) o.optDouble("hudX", 0.0).toFloat() to o.optDouble("hudY", 0.0).toFloat() else null,
             Look.from(o.optJSONObject("look")), o.optString("lookDriver").ifEmpty { null }, o.optInt("hz"),
             if (o.has("plainLimit")) o.getInt("plainLimit") else null,
