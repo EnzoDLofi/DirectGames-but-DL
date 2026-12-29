@@ -65,6 +65,16 @@ void main() {
     colour = vec4(c, 1.0);
 })";
 
+// Marks the points that are not as before.
+static const char* const CHANGED = R"(#version 300 es
+precision highp float; precision highp int;
+uniform sampler2D now, before; out vec4 colour;
+void main() {
+    ivec2 p = ivec2(gl_FragCoord.xy);
+    if (all(lessThan(abs(texelFetch(now, p, 0).rgb - texelFetch(before, p, 0).rgb), vec3(0.012)))) discard;
+    colour = vec4(1.0);
+})";
+
 class Gl {
     EGLDisplay display = EGL_NO_DISPLAY;
     EGLConfig config = nullptr;
@@ -73,6 +83,7 @@ class Gl {
     GLuint program = 0, vao = 0, soft = 0, softFrame = 0;
     GLint uPart = 0, uTurn = 0, uLook = 0, uSize = 0, uShown = 0;
     int softW = 0, softH = 0; GLenum softKind = 0;
+    GLuint compare = 0, last = 0, mark = 0, lastFrame = 0, markFrame = 0, asked = 0; int lastW = 0, lastH = 0;
     PFNEGLGETNATIVECLIENTBUFFERANDROIDPROC clientBuffer = nullptr;
     PFNEGLCREATEIMAGEKHRPROC createImage = nullptr;
     PFNEGLDESTROYIMAGEKHRPROC destroyImage = nullptr;
@@ -233,6 +244,34 @@ public:
         glUniform2f(uSize, turn & 1 ? h : w, turn & 1 ? w : h); glUniform2f(uShown, toW, toH);
         glDrawArrays(GL_TRIANGLES, 0, 3);
     }
+    /** Whether the picture differs from the last one asked about. Consoles show most games' pictures two or three times. */
+    bool fresh(GLuint t, int w, int h, int tw, int th) {
+        if (!compare) {
+            compare = glCreateProgram(); glAttachShader(compare, shader(GL_VERTEX_SHADER, VERTEX)); glAttachShader(compare, shader(GL_FRAGMENT_SHADER, CHANGED)); glLinkProgram(compare);
+            glUseProgram(compare); glUniform1i(glGetUniformLocation(compare, "now"), 0); glUniform1i(glGetUniformLocation(compare, "before"), 1);
+            glGenQueries(1, &asked); glGenFramebuffers(1, &lastFrame); glGenFramebuffers(1, &markFrame);
+        }
+        bool is = true;
+        if (w == lastW && h == lastH) {
+            glBindFramebuffer(GL_FRAMEBUFFER, markFrame); glDisable(GL_BLEND); glDisable(GL_SCISSOR_TEST); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glViewport(0, 0, w, h);
+            glUseProgram(compare); glBindVertexArray(vao); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, last); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, t);
+            glBeginQuery(GL_ANY_SAMPLES_PASSED, asked); glDrawArrays(GL_TRIANGLES, 0, 3); glEndQuery(GL_ANY_SAMPLES_PASSED);
+            GLuint any = 1; glGetQueryObjectuiv(asked, GL_QUERY_RESULT, &any); is = any != 0;
+        } else {
+            GLuint* const both[] = {&last, &mark}; const GLuint frames[] = {lastFrame, markFrame};
+            for (int i = 0; i < 2; i++) {
+                if (*both[i]) glDeleteTextures(1, both[i]);
+                glGenTextures(1, both[i]); glBindTexture(GL_TEXTURE_2D, *both[i]); glTexStorage2D(GL_TEXTURE_2D, 1, i ? GL_R8 : GL_RGBA8, w, h);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+                glBindFramebuffer(GL_FRAMEBUFFER, frames[i]); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, *both[i], 0);
+            }
+            lastW = w; lastH = h;
+        }
+        if (is) { glBindFramebuffer(GL_FRAMEBUFFER, lastFrame); draw(t, w, h, tw, th, true, 0, 2, w, h); }
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        return is;
+    }
+    void forget() { lastW = lastH = 0; }
     bool swap() { return window != EGL_NO_SURFACE && eglSwapBuffers(display, window); }
     void bindWindow() { glBindFramebuffer(GL_FRAMEBUFFER, 0); }
 

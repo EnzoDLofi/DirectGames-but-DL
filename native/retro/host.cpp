@@ -100,6 +100,7 @@ struct State {
     std::atomic<int> rumble[4]{};
 
     std::atomic<long long> frames{0}, drawnFrames{0};
+    bool once = false; int same = 0;
     std::atomic<float> fps{0}, slow{0}, busy{0};
     std::vector<uint8_t> saved;         // battery memory as last written
     std::string saveFile;
@@ -367,6 +368,7 @@ bool perform(const State::Task& t) {
         case host::SPEED: S->speed = std::max(0.1f, t.number); return true;
         case host::VOLUME: S->audio.volume = t.number; return true;
         case host::LATENCY: S->audio.latency = std::clamp<int>(int(t.number), 20, 256); return true;
+        case host::ONCE: S->once = t.number != 0; S->gl.forget(); return true;
         case host::LOOK: S->look = int(t.number); S->dirty = true; return true;
         case host::KEEP: return keep();
         case host::SAVE: { const size_t n = c.retro_serialize_size(); if (!n) return false; std::vector<uint8_t> b(n); return c.retro_serialize(b.data(), n) && pack(t.text, b.data(), n); }
@@ -388,7 +390,10 @@ bool perform(const State::Task& t) {
 
 void present() {
     auto& g = S->gl; if (!g.shows() || !S->shown) return;
-    g.mine(); g.bindWindow();
+    g.mine();
+    // A few at most: a picture that stands still is still one.
+    if (S->once && !S->paused && !g.fresh(S->shown, S->shownW, S->shownH, S->texW, S->texH) && ++S->same < 4) { if (S->vulkan) S->vk.drawn(); S->dirty = false; if (S->hardware && !S->vulkan) g.engines(); return; }
+    S->same = 0; g.bindWindow();
     g.draw(S->shown, S->shownW, S->shownH, S->texW, S->texH, S->below, S->rotation, S->look, g.winW, g.winH);
     if (S->vulkan) S->vk.drawn();
     g.swap(); S->drawnFrames++;
@@ -448,7 +453,7 @@ std::string host::run(const Start& start) {
             if (s.windowChanged) { change = true; w = s.window; }
         }
         if (change) {
-            s.gl.show(w); if (s.hardware && !s.vulkan) s.gl.engines();
+            s.gl.show(w); s.gl.forget(); if (s.hardware && !s.vulkan) s.gl.engines();
             { std::lock_guard l(s.lock); s.windowChanged = false; } s.changed.notify_all();
             s.dirty = true;
         }

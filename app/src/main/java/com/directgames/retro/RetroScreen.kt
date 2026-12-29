@@ -272,6 +272,7 @@ class RetroScreen : ComponentActivity() {
                 Retro.surface(now)
             }
             Screen.refresh(hz, shown)
+            Retro.order(Retro.ONCE, if (l.making) 1f else 0f, "")
             val shaders = if (l.made == Look.LSFG) runCatching { Lossless.ready() }.getOrNull() else null
             Screen.look(l.values(if (l.made == Look.LSFG && shaders == null) 0 else l.made), shaders?.path, Components.chosen(PartType.DRIVER, entry?.lookDriver)?.let { Components.driverFile(it.dir) }?.path)
         } } }
@@ -279,7 +280,8 @@ class RetroScreen : ComponentActivity() {
 
     private fun straight(show: Boolean) {
         val old = lens
-        if (old != null) { Retro.surface(null); lens = null; working = false; Screen.surface(null, 0, 0); Screen.endVideo(); Screen.stop(); old.release() }
+        if (old != null) { Retro.order(Retro.ONCE, 0f, "")
+            Retro.surface(null); lens = null; working = false; Screen.surface(null, 0, 0); Screen.endVideo(); Screen.stop(); old.release() }
         if (old != null || show) surface?.takeIf { it.isValid }?.let { Retro.surface(it) }
         ui.post { if (lens == null) glass.visibility = View.GONE }
     }

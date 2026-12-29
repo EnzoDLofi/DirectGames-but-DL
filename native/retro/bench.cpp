@@ -30,7 +30,7 @@ int main(int n, char** a) {
     usleep(200000); host::window(window);
     const auto t0 = std::chrono::steady_clock::now(); auto now = [&] { return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(); };
     float st[16]; bool started = false; double from = 0; int shot = 0; double low = 1e9, sum = 0; int count = 0; double worst = 0;
-    host::order(host::LOOK, float(look), ""); host::order(host::VOLUME, 0, "");
+    host::order(host::LOOK, float(look), ""); host::order(host::VOLUME, 0, ""); if (getenv("ONCE")) host::order(host::ONCE, 1, "");
     double nextShot = 0, nextStat = 0;
     while (!over && (!started || now() - from < seconds) && now() < seconds + 60) {
         usleep(20000); host::stats(st);
