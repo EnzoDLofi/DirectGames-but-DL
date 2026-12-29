@@ -192,8 +192,7 @@ class RetroScreen : ComponentActivity() {
             Retro.load()
             run.dir?.let { d -> Retro.log(File(d, "engine.log").path); Screen.log(File(d, "screen.log").path) }
             val set = chosen()
-            // A look of the driver's own is only of use to an engine that draws with Vulkan.
-            val driver = Components.chosen(PartType.DRIVER, RetroGames.value(g.console, "driver"))?.takeIf { RetroGames.value(g.console, "driver") != null }?.let { Components.driverFile(it.dir)?.path }.orEmpty()
+            val driver = RetroGames.driver(g.system, core)?.let { Components.driverFile(it.dir)?.path }.orEmpty()
             alive = true
             ui.post { surface?.let { s -> thread { waitRunning(); route(true) } } ?: thread { waitRunning(); route(true) } }
             why = Retro.run(RetroEngines.file(core).path, file.path, RetroGames.system.path, RetroGames.saves(g.console).path, g.plain, set.entries.joinToString("\n") { "${it.key}\t${it.value}" }, driver, core.draws, Retro.language(Words.language), RetroGames.value(g.console, "latency")?.toIntOrNull() ?: 64, device(0))
@@ -249,6 +248,7 @@ class RetroScreen : ComponentActivity() {
         val e = RetroEngines.file(core)
         "What the engine gets: ${file.name}, ${file.length()} bytes" + (if (g.discs.size > 1) ", ${g.discs.size} discs: " + g.discs.joinToString { File(it).let { d -> "${d.name} ${d.length()}" } } else "") + "\n" +
             "Engine file: ${e.length()} bytes, ${java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(RetroEngines.date(core)))}\n" +
+            "Graphics driver: ${RetroGames.driver(g.system, core)?.name ?: Components.PHONE_DRIVER}\n" +
             "BIOS: " + (if (g.system.bios.isEmpty()) "this console needs none" else g.system.bios.joinToString { b -> RetroGames.at(b)?.let { "${it.name} (${it.length()} bytes)" } ?: (b.name.substringAfterLast('/') + if (b.needed) " MISSING" else " not there, not needed") }) + "\n"
     }.getOrElse { "" }
 

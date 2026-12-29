@@ -8,6 +8,9 @@
 #include "include/libretro_vulkan.h"
 #include "gl.h"
 #include <dlfcn.h>
+#include <elf.h>
+#include <link.h>
+#include <sys/mman.h>
 #include <media/NdkImageReader.h>
 #include <mutex>
 #include <set>
@@ -110,6 +113,13 @@ class Vk {
         return real(i, name);
     }
 
+    static inline PFN_vkGetInstanceProcAddr chosen = nullptr;
+    static void* find(void* library, const char* name) {
+        if (chosen && !strcmp(name, "vkGetInstanceProcAddr")) return reinterpret_cast<void*>(chosen);
+        if (chosen && !strncmp(name, "vk", 2)) if (auto f = chosen(VK_NULL_HANDLE, name)) return reinterpret_cast<void*>(f);
+        return dlsym(library, name);
+    }
+
     bool drop(const char* why) { say("vulkan: %s", why); return false; }
 
     bool make(Target& t, int w, int h) {
@@ -145,17 +155,36 @@ public:
     explicit Vk(Gl& g) : gl(g) {}
     std::string name;
 
+    /** LRPS2 asks Android's Vulkan for its functions, whatever it was handed; with another driver's instance that crashes. [inside]: any function of the engine. */
+    static void redirect(void* inside) {
+        Dl_info at; if (!dladdr(inside, &at)) return;
+        const auto base = reinterpret_cast<uintptr_t>(at.dli_fbase); const auto* head = reinterpret_cast<const Elf64_Ehdr*>(base); const auto* part = reinterpret_cast<const Elf64_Phdr*>(base + head->e_phoff);
+        const Elf64_Dyn* d = nullptr; for (int i = 0; i < head->e_phnum; i++) if (part[i].p_type == PT_DYNAMIC) d = reinterpret_cast<const Elf64_Dyn*>(base + part[i].p_vaddr);
+        const Elf64_Rela* jumps = nullptr; size_t size = 0; const Elf64_Sym* symbols = nullptr; const char* names = nullptr;
+        for (; d && d->d_tag != DT_NULL; d++) switch (d->d_tag) { case DT_JMPREL: jumps = reinterpret_cast<const Elf64_Rela*>(base + d->d_un.d_ptr); break; case DT_PLTRELSZ: size = d->d_un.d_val; break;
+            case DT_SYMTAB: symbols = reinterpret_cast<const Elf64_Sym*>(base + d->d_un.d_ptr); break; case DT_STRTAB: names = reinterpret_cast<const char*>(base + d->d_un.d_ptr); break; default: break; }
+        if (!jumps || !symbols || !names) return;
+        const uintptr_t page = uintptr_t(sysconf(_SC_PAGESIZE));
+        for (size_t i = 0; i < size / sizeof(Elf64_Rela); i++) if (!strcmp(names + symbols[ELF64_R_SYM(jumps[i].r_info)].st_name, "dlsym")) {
+            const uintptr_t slot = base + jumps[i].r_offset;
+            if (mprotect(reinterpret_cast<void*>(slot & ~(page - 1)), page, PROT_READ | PROT_WRITE) == 0) { *reinterpret_cast<void**>(slot) = reinterpret_cast<void*>(&find); mprotect(reinterpret_cast<void*>(slot & ~(page - 1)), page, PROT_READ); }
+        }
+    }
+
     void agree(const retro_hw_render_context_negotiation_interface_vulkan* d) { deal = d; }
 
-    /** [driver]: a file, or empty for the phone's own. */
-    bool start(const std::string& driver, void* (*open)(const char*)) {
+    /** Opens [driver], a file. Before the engine starts: some look for Vulkan at once. */
+    void choose(const std::string& driver, void* (*open)(const char*)) {
         if (!driver.empty()) {
             void* l = open ? open(driver.c_str()) : nullptr;
             if (!l) l = dlopen(driver.c_str(), RTLD_NOW | RTLD_LOCAL);
             auto m = l ? static_cast<const Module*>(dlsym(l, "HMI")) : nullptr; Hardware* hw = nullptr;
-            if (m && m->methods && m->methods->open(m, "vk0", reinterpret_cast<void**>(&hw)) == 0 && hw) { gipa = hw->get; library = l; }
+            if (m && m->methods && m->methods->open(m, "vk0", reinterpret_cast<void**>(&hw)) == 0 && hw) { gipa = chosen = hw->get; library = l; }
             else say("vulkan: the chosen driver does not open (%s), the phone's own instead", dlerror());
         }
+    }
+
+    bool start() {
         if (!gipa) { void* l = dlopen("libvulkan.so", RTLD_NOW); if (l) gipa = reinterpret_cast<PFN_vkGetInstanceProcAddr>(dlsym(l, "vkGetInstanceProcAddr")); }
         if (!gipa) return drop("not there");
         // A driver the user has chosen is another one.

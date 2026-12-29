@@ -2,11 +2,12 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
-## 2026-12-29 8:30 AM EST — PS2 pictures on Qualcomm's driver (fix/ps2-blending, not merged)
+## 2026-12-29 8:30 AM EST — PS2 pictures on Qualcomm's driver and our own driver for it (fix/ps2-blending, not merged)
 - Owner's picture (8:19 AM, Odin, Need for Speed Underground 2, 4x): blocks beside a black car. With his saved spot in the bench: the car is green with purple decals; black and blocks come with every blending accuracy above Minimum in Vulkan, right with paraLLEl-GS, OpenGL and Minimum.
 - Cause: VK_EXT_rasterization_order_attachment_access, as used by LRPS2, does not work on Qualcomm's own driver (Adreno 830, 512.800.72). `native/retro/vk.h` hides it there; the engine puts barriers in between and all levels are right. A driver the user has chosen keeps it.
-- Speed at that spot, 4x (bench, shown a second): before 47, fixed Basic 32, Minimum 50; 2x: fixed Basic 42, Minimum 60. So Minimum is the start value on Adreno. Burnout 3 60 in all three and the same picture; Tekken 5, Simpsons, Crash: openings look the same with Minimum.
-- Open: Mali (other extension path, nobody to try), our Turnip in the bench crashes at the start (the app opens it in another way, not tried).
+- That way is slow: owner, 8:41 AM, blending High at 4x: 24.7 a second (bench 25.8). Our own Turnip has no such fault and is fast: at that spot, 4x: High 50, Basic 60, Minimum 60, all with the right picture; Burnout 3 60. Qualcomm's with the fix: 26, 32, 50.
+- So the PS2 engine draws with our Turnip on Qualcomm phones (Core.ours; a "Graphics driver" choice in the console's Engine tab). LRPS2 asked Android's Vulkan for its functions whatever driver it was handed, and crashed with another one: `Vk::choose` opens the driver before the engine starts, `Vk::redirect` leads the engine's dlsym to it.
+- Tekken 5, San Andreas, Crash: openings right with Turnip. Not tried in the app yet. Mali: nobody to try.
 
 ## 2026-12-29 7:26 AM EST — ICU for launchers that need it (main)
 - Tester (Telegram, 0.8.1, POCO with Adreno 730): Albion Online (Steam 761890) ends before a picture, with both Wines. Log: `loader_init "icuuc.dll" failed to initialize`, c0000142. Cause: our Wine's icu.dll, icuuc.dll and icuin.dll only lead on to ICU 68, which Proton ships apart and we do not; so every program that needs ICU at its start (Qt 6 with its browser) ends at once.

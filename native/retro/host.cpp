@@ -445,6 +445,7 @@ std::string host::run(const Start& start) {
     if (!s.gl.start()) return over("The picture could not be set up");
     auto& c = s.core;
     if (std::string e = c.load(start.core.c_str()); !e.empty()) return over(e);
+    if (!start.driver.empty()) { s.vk.choose(start.driver, start.open); Vk::redirect(reinterpret_cast<void*>(c.retro_init)); }
     retro_system_info info{}; c.retro_get_system_info(&info);
     say("engine: %s %s", info.library_name, info.library_version);
     c.retro_set_environment(ask);
@@ -456,7 +457,7 @@ std::string host::run(const Start& start) {
     c.retro_get_system_av_info(&s.av);
     say("game: %ux%u (up to %ux%u), shape %.3f, %.3f pictures and %.0f sounds a second", s.av.geometry.base_width, s.av.geometry.base_height, s.av.geometry.max_width, s.av.geometry.max_height, s.av.geometry.aspect_ratio, s.av.timing.fps, s.av.timing.sample_rate);
     if (s.hardware) {
-        if (s.vulkan) { if (!s.vk.start(start.driver, start.open)) { c.retro_unload_game(); c.retro_deinit(); return over("The engine needs Vulkan, which could not be set up"); } }
+        if (s.vulkan) { if (!s.vk.start()) { c.retro_unload_game(); c.retro_deinit(); return over("The engine needs Vulkan, which could not be set up"); } }
         else if (!s.gl.lend(s.av.geometry.max_width, s.av.geometry.max_height, s.hw.depth, s.hw.stencil)) { c.retro_unload_game(); c.retro_deinit(); return over("The engine's drawing could not be set up"); }
         if (s.hw.context_reset) s.hw.context_reset();
     }
