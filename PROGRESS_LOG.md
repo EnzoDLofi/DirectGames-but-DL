@@ -8,13 +8,15 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 - A guide remembers how far it was read, also after leaving the page and after a new start of the game (the newest 30, core/Settings.kt `guide`), and the size of its letters (A-, A+), in the menu without a second screen as well.
 - 1f093a02 on top of feat/ds-two (74dccb6a), run 52615468750 green, three new tests (StoreBesideTest).
 - Shown on two hidden displays of the Red Magic (1280x720 and 1240x1080) with the test program entered as a Steam game: list of guides, one guide read, letters bigger with the place kept, away to the numbers and back, the game started again: same guide, same place. Without an account friends and achievements say "Sign in to Steam again".
-- Owed: friends and achievements with an account on a second screen, a GOG game there. Merge after feat/ds-two, on the owner's word.
-## 2026-12-29 4:20 PM EST — Nintendo DS on two displays, 4:3 and 16:9 in the menu (feat/ds-two, not merged)
+- Owed: friends and achievements with an account on a second screen, a GOG game there..
+
+## 2026-12-29 4:20 PM EST — Nintendo DS on two displays, 4:3 and 16:9 in the menu (main)
 - Owner, 3:58 PM: "merge and make ds"; 4:07 PM: an aspect ratio in the in-game menu, as in portrait.
 - native/retro: a second window (`Retro.other`) and the order SPLIT: the engine goes on drawing both screens as one tall picture, and each window gets its half. Only the first window waits for its display. Upscaling and frame generation count for the upper screen.
 - RetroScreen `share()`: while the other screen shows the page "DS" (the first one for this console, kept with it) the engine is told to put both screens one above the other without a gap, whatever the user has chosen for one display; that comes back afterwards. The lower screen takes the finger as the stylus. On a built-in second screen the lower one lies there; on an attachment or a television the upper one does; swapping turns that round and is remembered for the DS alone. melonDS DS and DeSmuME.
 - Shown on two hidden displays (Odin, Mario Kart DS): race and map, a touch on the lower screen, numbers and back, swapped both ways, 59.8 FPS.
 - Shape has 4:3 and 16:9 for PC and Mac games: the view takes that shape and the picture fills it, at once and in every game, a little stretched. Undistorted comes from Picture size, which is in the menu now, too, and counts from the next start.
+- Owner on the Odin (212b8a23): DiRT upright in 4:3 "works fine" (4:34 PM), a DS game "works right" (4:35 PM). Merged then, backup main-before-ds-two.
 - Owed: DeSmuME on two displays, a real Duo or Thor.
 
 ## 2026-12-29 3:50 PM EST — The second screen everywhere, PC games in portrait, 4:3 handhelds (main)
