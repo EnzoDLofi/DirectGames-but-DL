@@ -51,6 +51,7 @@ import com.directgames.ui.LookQuicks
 import com.directgames.ui.MenuBody
 import com.directgames.ui.Numbers
 import com.directgames.ui.SteamPlace
+import com.directgames.ui.Toast
 import kotlin.concurrent.thread
 import kotlin.math.roundToInt
 
@@ -157,7 +158,7 @@ class GameActivity : PlayScreen() {
         getSystemService(DisplayManager::class.java).registerDisplayListener(watcher, ui)
         clip.addPrimaryClipChangedListener(clipChanged)
         pace()
-        Screen.shape(entry.shape)
+        Screen.shape(pressed(entry.shape))
         options(entry)
         applyLook(entry)
         if (entry.origin?.store == StoreId.STEAM || entry.origin?.store == StoreId.GOG) Engine.listeners += news
@@ -356,7 +357,7 @@ class GameActivity : PlayScreen() {
         upright = now
         pads?.release(); buttons.release(); pads?.screen(null)
         buttons.layout = buttonsNow()
-        buttons.picture = if (now) view else null
+        if (now) buttons.picture = view
         hudAt = -1f
         if (!now) hud?.turn(game?.hudPlace ?: Settings.hudPlace) else Settings.hudUp?.let { hud?.turn(it) }
     }
@@ -365,20 +366,27 @@ class GameActivity : PlayScreen() {
         val w = stage.width; val h = stage.height
         if (w <= 0 || h <= 0) return
         val p = view.layoutParams as FrameLayout.LayoutParams
-        if (!upright) { if (p.width != MATCH_PARENT) { view.layoutParams = p.apply { width = MATCH_PARENT; height = MATCH_PARENT; topMargin = 0; gravity = Gravity.NO_GRAVITY } }; return }
+        val ratio = GameEntry.ratio(game?.shape)
+        if (!upright) {
+            val (a, b) = if (ratio == null) MATCH_PARENT to MATCH_PARENT else if (w > h * ratio) (h * ratio).roundToInt() to h else w to (w / ratio).roundToInt()
+            if (p.width != a || p.height != b || p.topMargin != 0) view.layoutParams = p.apply { width = a; height = b; topMargin = 0; gravity = Gravity.CENTER }
+            buttons.picture = if (ratio == null) null else view
+            return
+        }
         val top = stage.rootWindowInsets?.displayCutout?.safeInsetTop ?: 0
         // A controller needs no room; on the screen the buttons get theirs first.
         val size = Handling.now.touchSize / 100f
         val room = if (buttons.visibility == View.VISIBLE) ((if (buttons.layout.pad) Upright.pc.room(w / dp, size) else keysUpRoom(w / dp, size)) * dp).roundToInt() else 0
         val free = (h - top - room).coerceAtLeast(h / 3)
-        val whole = (w.toLong() * points.second / points.first).toInt()
-        val high = if (game?.shape == 0) minOf(whole, free) else free
-        val wide = if (game?.shape == 0 && whole > free) (free.toLong() * points.first / points.second).toInt() else w
+        val a = ratio ?: if (game?.shape == 0) points.first.toFloat() / points.second else null
+        val whole = if (a == null) free else (w / a).roundToInt()
+        val high = minOf(whole, free)
+        val wide = if (a != null && whole > free) (free * a).roundToInt() else w
         if (p.width != wide || p.height != high || p.topMargin != top) view.layoutParams = p.apply { width = wide; height = high; topMargin = top; gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL }
         val low = (top + high) / dp
         if (low != end) { end = low; buttons.build() }
         // Its own place upright: below the picture where the buttons leave room, else in the corner.
-        if (Settings.hudUp == null) { val y = if (h - top - high - room > 84 * dp) top + high + 8 * dp else top + 4 * dp; if (y != hudAt) { hudAt = y; hud?.turn(4 * dp to y) } }
+        if (Settings.hudUp == null) { val shown = buttons.visibility == View.VISIBLE; val y = if ((!shown || buttons.layout.pad) && Upright.gap((h - top - high - room) / dp, shown) > 84) top + high + 8 * dp else top + 4 * dp; if (y != hudAt) { hudAt = y; hud?.turn(4 * dp to y) } }
     }
 
     // ---- the other screen
@@ -665,7 +673,11 @@ class GameActivity : PlayScreen() {
 
     var adding by mutableStateOf(false); private set
 
-    fun shape(v: Int) { keep { it.copy(shape = v) }; Screen.shape(v); fit() }
+    fun shape(v: Int) { keep { it.copy(shape = v) }; Screen.shape(pressed(v)); fit() }
+    /** The view has the shape then, and the picture fills it. */
+    private fun pressed(shape: Int) = if (GameEntry.ratio(shape) != null) 1 else shape
+    /** Counts from the next start: Windows' display keeps its size while a game runs. */
+    fun size(v: String?) { keep { it.copy(size = v) }; Toast.makeText(this, "Counts from the next start of the game", Toast.LENGTH_LONG).show() }
 
     /** The running game draws with OpenGL. */
     var openGl by mutableStateOf(false); private set

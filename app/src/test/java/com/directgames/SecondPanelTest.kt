@@ -46,6 +46,7 @@ class SecondPanelTest {
     private var page by mutableIntStateOf(SecondPage.NUMBERS)
     private val done = ArrayList<String>()
     private val floor = Floor()
+    private var twin by mutableStateOf(false)
     private var sheet by mutableStateOf(false)
     /** Android's window here never has the keys: the panel decides itself whether it is touched. */
     private var mode by mutableStateOf(InputMode.Touch)
@@ -63,7 +64,7 @@ class SecondPanelTest {
                             Quick("Volume", "70 %", false, {}) {}
                         }
                     }
-                    PanelBar(page, { page = it }, { done += "swap" }) { done += "off" }
+                    PanelBar(page, { page = it }, { done += "swap" }, twin) { done += "off" }
                 }
                 if (sheet) Sheet("Processor cores", { sheet = false }) { Line("One") { done += "one" } }
                 Sheets(floor)
@@ -106,6 +107,12 @@ class SecondPanelTest {
         assertEquals(listOf("limit", "more", "swap", "off"), done)
         rule.onNodeWithContentDescription("Settings").performClick()
         assertEquals(SecondPage.MENU, page)
+
+        // A console with two screens has a button of its own for its second one.
+        twin = true; rule.waitForIdle(); shot("second-twin")
+        rule.onNodeWithContentDescription("Nintendo DS").performClick()
+        assertEquals(SecondPage.GAME, page)
+        twin = false
 
         sheet = true; rule.waitForIdle(); shot("second-sheet")
         assertEquals(null, org.robolectric.shadows.ShadowDialog.getLatestDialog())

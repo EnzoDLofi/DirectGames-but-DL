@@ -116,6 +116,9 @@ object Upright {
     /** The other engine of the Saturn has two buttons the other way round. */
     private val yaba = Kit(listOf(Y to "X", X to "Y", R to "Z", B to "A", A to "B", L to "C"), listOf(L2 to "L"), listOf(R2 to "R"), stick = true, select = false)
 
+    /** What stays free below the picture of [left] dp that nobody needs: the buttons move up into half of it. */
+    fun gap(left: Float, buttons: Boolean) = if (buttons) left - min(left * 0.5f, 80f) else left
+
     fun of(console: String, core: String = ""): Kit = if (core == "yabasanshiro") yaba else all[console] ?: whole
 
     /** As a layout like any other; [top]: where the picture ends, in dp. */

@@ -187,6 +187,7 @@ fun MenuBody(a: GameActivity, modifier: Modifier, beside: Boolean) {
                 }
                 2 -> {
                     GameTurnPick(game?.turn) { a.turn(it) }
+                    game?.let { SizeLine(it) { v -> a.size(v) } }
                     PictureLines(game?.shape ?: 0, look, { a.shape(it) }) { a.look(it) }
                 }
                 3 -> {
