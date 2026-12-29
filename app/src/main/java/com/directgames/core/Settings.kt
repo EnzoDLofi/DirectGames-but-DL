@@ -82,6 +82,20 @@ object Settings {
         get() = data.optString("hud").ifEmpty { "pill" }
         set(v) = set("hud", v)
 
+    /** The other screen (play/SecondScreen.kt): "auto", "on" or "off"; whether it is dark; whether the game is on it, for a built-in one and one that is plugged in. */
+    var second: String
+        get() = data.optString("second").ifEmpty { "auto" }
+        set(v) = set("second", v)
+    var secondDark: Boolean
+        get() = data.optBoolean("secondDark")
+        set(v) = set("secondDark", if (v) true else null)
+    /** What it shows beside a game: 0 = the numbers, 1 = the menu. */
+    var secondPage: Int
+        get() = data.optInt("secondPage")
+        set(v) = set("secondPage", v)
+    fun secondSwapped(own: Boolean) = data.optBoolean(if (own) "secondSwapped" else "pluggedSwapped")
+    fun setSecondSwapped(own: Boolean, v: Boolean) = set(if (own) "secondSwapped" else "pluggedSwapped", if (v) true else null)
+
     var hudLocked: Boolean
         get() = data.optBoolean("hudLocked")
         set(v) = set("hudLocked", v)
