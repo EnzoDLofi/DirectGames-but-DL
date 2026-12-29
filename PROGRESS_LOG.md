@@ -2,6 +2,14 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-29 5:05 AM EST: the owner's test, memory cards, a rare freeze (feat/retro 47c0d82e, on the Odin)
+- Owner, 4:17-4:22 AM: Burnout 3 "works well" (59.9 a second, WFG 120, memory card, states). "wrap it up" at 5:01 AM.
+- Fixed: memory cards of PlayStation 2 lay among the engine's own files and would have gone with the app; now a link to DirectGames/Retro/saves/ps2/memcards, what was there moves (owner's card compared, same). Dreamcast: a card for each game, with the saves.
+- OPEN, cause unknown: Burnout 3 sometimes stands still at its first LOADING bar, about 8 s after the start (0 a second, sound gone, menu works). With WFG on 4 times (2 of 8 in the counted row, none in 13 after it and none in 12 at the end); off: 0 of 17; the engine alone (bench): 0 of about 40 fresh starts and 60 restarts with a state loaded. The emulated processor's thread runs without its cycle count moving (MTGS.c mtgs_wait_or_wedge gives doubles once a second). Loading a state does not free it.
+- Next for it: /sdcard/Download/cardtest/many.sh (many starts, keeps the stacks of a freeze), then registers and code at the spot; try without ONCE, LSFG instead of WFG, ARMSX2.
+- Not done: a whole race, changing discs, adding one console's folder, long play.
+- Lesson: a frozen game's picture is older than the last thing I did; the first suspect (loading a state) was wrong. Look at the picture before, too.
+
 ## 2026-12-29 12:45 AM EST: Retro tab, every game tried in the app (feat/retro, on the Odin)
 - All 111 games of 31 consoles started from the app on the Odin 3 Portal: right picture, their console's speed, no crash. Controls with the real controller in Sonic, Metal Slug 3 (coin, start), San Andreas (stick) and Wii Sports (pointer); a finger in New Super Mario Bros. (DS). Not played further than their first scenes.
 - Red Magic 12 Pro (strict SELinux), build 231d0df5: PlayStation 2, GameCube, PSP, Dreamcast with on-screen buttons at full speed. New Super Mario Bros. needs the console's own files there.

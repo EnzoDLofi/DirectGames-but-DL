@@ -38,6 +38,22 @@ int main(int n, char** a) {
         if (!started) continue;
         const double t = now() - from; int b = 0; for (auto& p : press) if (t >= p.at && t < p.at + p.hold) b |= 1 << p.button;
         host::pad(0, b, 0, 0, 0, 0, b >> 12 & 1, b >> 13 & 1);
+        // SWEEP=from,to,step with LOADF: again and again a restart, then the state after a longer time.
+        if (const char* w = getenv("SWEEP")) {
+            float a = 5, z = 20, k = 1; sscanf(w, "%f,%f,%f", &a, &z, &k);
+            for (float x = a; x <= z && !over; x += k) {
+                host::order(host::RESET, 0, ""); usleep(useconds_t(x * 1e6));
+                host::order(host::SHOT, 0, out + "-at" + std::to_string(int(x * 10)) + ".ppm"); usleep(60000);
+                host::order(host::PAUSE, 0, ""); usleep(700000); host::order(host::RESUME, 0, ""); const int q = host::order(host::LOAD, 0, getenv("LOADF"));
+                usleep(1500000); host::stats(st); const float was = st[3]; usleep(1000000); host::stats(st);
+                printf("SWEEP %.1f: outcome %d, %.0f pictures in 1 s\n", x, host::outcome(q), st[3] - was); fflush(stdout); if (st[3] == was) { printf("HANGS\n"); fflush(stdout); if (getenv("STAY")) sleep(600); _exit(4); }
+            }
+            break;
+        }
+        // LOADF=file LOADT=seconds: a saved state from elsewhere, and whether the game goes on after it.
+        static const char* const from2 = getenv("LOADF"); static int asked = 0; static float had = 0; static double when = 0;
+        if (from2 && !asked && t >= atof(getenv("LOADT") ? getenv("LOADT") : "5")) { if (getenv("LOADP")) { host::order(host::PAUSE, 0, ""); usleep(1000000); host::order(host::RESUME, 0, ""); } asked = host::order(host::LOAD, 0, from2); when = t; had = st[3]; }
+        if (when && t > when + 4) { printf("AFTER LOAD: outcome %d, %.0f pictures in 4 s\n", host::outcome(asked), st[3] - had); when = 0; }
         if (t > nextStat) { nextStat += 1; low = std::min<double>(low, st[1]); worst = std::max<double>(worst, st[2]); sum += st[1]; count++; }
         if (t > nextShot && shot < 4) { nextShot += seconds / 4 - 0.3; host::order(host::SHOT, 0, out + "-" + std::to_string(++shot) + ".ppm"); }
         for (std::string m = host::message(); !m.empty(); m = host::message()) printf("message: %s\n", m.c_str());
