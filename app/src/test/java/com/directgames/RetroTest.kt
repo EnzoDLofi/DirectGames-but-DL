@@ -24,7 +24,7 @@ class RetroTest {
             val (all, groups) = Setting.all(org.json.JSONObject(File(text, "engines/${k.id}.json").readText()))
             val by = all.associateBy { it.key }
             for (m in k.main) assertTrue("${k.id}: $m", m in by)
-            for ((s, v) in k.start) assertTrue("${k.id}: $s = $v", by[s]?.values?.any { it.first == v } == true)
+            for ((s, v) in k.start + k.strong) assertTrue("${k.id}: $s = $v", by[s]?.values?.any { it.first == v } == true)
             assertTrue(k.id, all.all { it.group.isEmpty() || it.group in groups })
         }
         // No folder name belongs to two consoles.
@@ -65,6 +65,7 @@ class RetroTest {
         val all = listOf("Burnout 3 - Takedown (Japan).png", "Burnout 3 - Takedown (USA, Canada).png", "Burnout 3 - Takedown (USA) (Demo).png", "Burnout Legends (USA).png")
         assertEquals("Burnout 3 - Takedown (USA, Canada).png", RetroArt.best("Burnout 3 - Takedown (USA)", all))
         assertNull(RetroArt.best("Burnout 4 (USA)", all))
+        assertEquals("SoulCalibur (USA).png", RetroArt.best("Soul Calibur (USA)", listOf("SoulCalibur (USA).png", "SoulCalibur II (USA).png")))
         assertEquals("Simpsons, The - Hit _ Run (USA)", RetroArt.safe("Simpsons, The - Hit & Run (USA)"))
     }
 
