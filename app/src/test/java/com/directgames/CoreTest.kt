@@ -1789,6 +1789,23 @@ class CoreTest {
         }
     }
 
+    @Test fun `a file for ARM is told from one for a PC, whatever it says of itself`() {
+        // A 64-bit .dll with one section at 0x1000 that holds the load configuration.
+        fun dll(machine: Int, arm: Long, size: Int = 312, config: Int = 0x1000) = File(temp.newFolder(), "dxgi.dll").apply {
+            val b = java.nio.ByteBuffer.allocate(0x600).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            b.putShort(0, 0x5a4d).putInt(60, 64).putInt(64, 0x4550).putShort(68, machine.toShort()).putShort(70, 1).putShort(84, 240)
+            b.putShort(88, 0x20b).putInt(88 + 112 + 80, config).putInt(88 + 112 + 84, size)
+            val s = 88 + 240; b.putInt(s + 8, 0x200).putInt(s + 12, 0x1000).putInt(s + 16, 0x200).putInt(s + 20, 0x400)
+            b.putInt(0x400, size).putLong(0x400 + 200, arm)
+            writeBytes(b.array())
+        }
+        fun arm(f: File) = com.directgames.core.ExeInfo.arm(f)
+        assertTrue(arm(dll(0x8664, 0x1803636e0))); assertTrue(arm(dll(0xaa64, 0)))
+        assertFalse(arm(dll(0x8664, 0))); assertFalse(arm(dll(0x8664, 1, size = 148))); assertFalse(arm(dll(0x8664, 1, config = 0)))
+        assertFalse(arm(File(temp.root, "none.dll")))
+        val part = temp.newFolder(); dll(0x8664, 1).copyTo(File(part, "system32/d3d12.dll")); assertTrue(Components.forArm(part)); assertFalse(Components.forArm(temp.newFolder()))
+    }
+
     @Test fun `a file of the Linux Wine is replaced once`() {
         val f = File.createTempFile("nsi", null).apply { writeText("old!") }
         EasyAntiCheat.renew(f, "new!".toByteArray())
