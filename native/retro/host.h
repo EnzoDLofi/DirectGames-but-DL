@@ -10,6 +10,8 @@ struct Start {
     int draws = 0;
     int language = 0;
     int latency = 64;
+    /** What is plugged in first; 0 = a plain pad. */
+    unsigned pad = 0;
     void* (*open)(const char*) = nullptr;
 };
 /** Returns when the game is over: empty, or what went wrong. */

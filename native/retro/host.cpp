@@ -18,12 +18,14 @@
 
 using Clock = std::chrono::steady_clock;
 
+static FILE* logFile = nullptr;
 void say(const char* format, ...) {
     char line[1800]; va_list a; va_start(a, format); vsnprintf(line, sizeof line, format, a); va_end(a);
     size_t n = strlen(line); while (n && line[n - 1] == '\n') line[--n] = 0;
     __android_log_write(ANDROID_LOG_INFO, "dgretro", line);
-    fprintf(stderr, "%s\n", line);
+    if (logFile) { fprintf(logFile, "%s\n", line); fflush(logFile); } else fprintf(stderr, "%s\n", line);
 }
+void logTo(const char* file) { FILE* f = fopen(file, "a"); if (f) logFile = f; }
 
 namespace {
 
@@ -187,6 +189,13 @@ retro_proc_address_t procedure(const char* name) {
 }
 
 bool RETRO_CALLCONV ask(unsigned what, void* data) {
+    // Some engines ask with nothing in hand, only to learn whether we know the question.
+    if (!data) switch (what) {
+        case RETRO_ENVIRONMENT_SHUTDOWN: case RETRO_ENVIRONMENT_GET_INPUT_BITMASKS: case RETRO_ENVIRONMENT_SET_KEYBOARD_CALLBACK: case RETRO_ENVIRONMENT_SET_DISK_CONTROL_INTERFACE: case RETRO_ENVIRONMENT_SET_DISK_CONTROL_EXT_INTERFACE: case RETRO_ENVIRONMENT_SET_VARIABLE:
+        case RETRO_ENVIRONMENT_SET_FRAME_TIME_CALLBACK: case RETRO_ENVIRONMENT_SET_AUDIO_BUFFER_STATUS_CALLBACK: case RETRO_ENVIRONMENT_SET_MINIMUM_AUDIO_LATENCY: case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_UPDATE_DISPLAY_CALLBACK: case RETRO_ENVIRONMENT_SET_HW_SHARED_CONTEXT: break;
+        case RETRO_ENVIRONMENT_SET_FASTFORWARDING_OVERRIDE: return true;
+        default: return false;
+    }
     switch (what) {
         case RETRO_ENVIRONMENT_SET_ROTATION: S->rotation = *static_cast<unsigned*>(data) & 3; return true;
         case RETRO_ENVIRONMENT_GET_OVERSCAN: *static_cast<bool*>(data) = false; return true;
@@ -205,10 +214,11 @@ bool RETRO_CALLCONV ask(unsigned what, void* data) {
             for (auto d = static_cast<const retro_input_descriptor*>(data); d && d->description; d++) if (d->port == 0 && (d->device & RETRO_DEVICE_MASK) == RETRO_DEVICE_JOYPAD && d->index == 0) S->buttons[d->id] = d->description;
             return true;
         }
-        case RETRO_ENVIRONMENT_SET_KEYBOARD_CALLBACK: S->keyboard = static_cast<retro_keyboard_callback*>(data)->callback; return true;
+        case RETRO_ENVIRONMENT_SET_KEYBOARD_CALLBACK: S->keyboard = !data ? nullptr : static_cast<retro_keyboard_callback*>(data)->callback; return true;
         case RETRO_ENVIRONMENT_GET_DISK_CONTROL_INTERFACE_VERSION: *static_cast<unsigned*>(data) = 1; return true;
-        case RETRO_ENVIRONMENT_SET_DISK_CONTROL_INTERFACE: if (!S->extDiscs) { memcpy(&S->discs, data, sizeof(retro_disk_control_callback)); S->hasDiscs = true; } return true;
-        case RETRO_ENVIRONMENT_SET_DISK_CONTROL_EXT_INTERFACE: S->discs = *static_cast<retro_disk_control_ext_callback*>(data); S->hasDiscs = S->extDiscs = true; return true;
+        // An engine that has said it can change discs takes it back for a cartridge.
+        case RETRO_ENVIRONMENT_SET_DISK_CONTROL_INTERFACE: if (!data) S->hasDiscs = S->extDiscs = false; else if (!S->extDiscs) { memcpy(&S->discs, data, sizeof(retro_disk_control_callback)); S->hasDiscs = true; } return true;
+        case RETRO_ENVIRONMENT_SET_DISK_CONTROL_EXT_INTERFACE: if (!data) { S->hasDiscs = S->extDiscs = false; return true; } S->discs = *static_cast<retro_disk_control_ext_callback*>(data); S->hasDiscs = S->extDiscs = true; return true;
         case RETRO_ENVIRONMENT_GET_PREFERRED_HW_RENDER: *static_cast<unsigned*>(data) = S->start.draws == 2 ? RETRO_HW_CONTEXT_VULKAN : RETRO_HW_CONTEXT_OPENGLES3; return S->start.draws != 0;
         case RETRO_ENVIRONMENT_SET_HW_RENDER: {
             auto h = static_cast<retro_hw_render_callback*>(data);
@@ -237,7 +247,7 @@ bool RETRO_CALLCONV ask(unsigned what, void* data) {
         case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_DISPLAY: { auto d = static_cast<retro_core_option_display*>(data); std::lock_guard l(S->lock); for (auto& o : S->options) if (o.key == d->key) o.visible = d->visible; return true; }
         case RETRO_ENVIRONMENT_SET_CORE_OPTIONS_UPDATE_DISPLAY_CALLBACK: S->updateDisplay = data ? static_cast<retro_core_options_update_display_callback*>(data)->callback : nullptr; return true;
         case RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME: case RETRO_ENVIRONMENT_SET_SUBSYSTEM_INFO: case RETRO_ENVIRONMENT_SET_MEMORY_MAPS: case RETRO_ENVIRONMENT_SET_SUPPORT_ACHIEVEMENTS: case RETRO_ENVIRONMENT_SET_SERIALIZATION_QUIRKS: case RETRO_ENVIRONMENT_SET_PROC_ADDRESS_CALLBACK: return true;
-        case RETRO_ENVIRONMENT_SET_FRAME_TIME_CALLBACK: S->frameTime = *static_cast<retro_frame_time_callback*>(data); return true;
+        case RETRO_ENVIRONMENT_SET_FRAME_TIME_CALLBACK: S->frameTime = data ? *static_cast<retro_frame_time_callback*>(data) : retro_frame_time_callback{}; return true;
         case RETRO_ENVIRONMENT_SET_AUDIO_BUFFER_STATUS_CALLBACK: S->audioStatus = data ? static_cast<retro_audio_buffer_status_callback*>(data)->callback : nullptr; return true;
         case RETRO_ENVIRONMENT_SET_MINIMUM_AUDIO_LATENCY: { const unsigned ms = data ? *static_cast<unsigned*>(data) : 0; S->audio.latency = std::clamp<int>(std::max<int>(ms, S->start.latency), 20, 256); return true; }
         case RETRO_ENVIRONMENT_GET_RUMBLE_INTERFACE:
@@ -402,6 +412,8 @@ std::string host::run(const Start& start) {
         else if (!s.gl.lend(s.av.geometry.max_width, s.av.geometry.max_height, s.hw.depth, s.hw.stencil)) { c.retro_unload_game(); c.retro_deinit(); return over("The engine's drawing could not be set up"); }
         if (s.hw.context_reset) s.hw.context_reset();
     }
+    // Some engines plug in what belongs to a controller, a memory card say, only when they are told of one.
+    for (int p = 0; p < 4; p++) c.retro_set_controller_port_device(p, p == 0 && start.pad ? start.pad : RETRO_DEVICE_JOYPAD);
     s.saveFile = start.saves + "/" + start.name + ".srm";
     if (auto d = c.retro_get_memory_data(RETRO_MEMORY_SAVE_RAM)) {
         const size_t n = c.retro_get_memory_size(RETRO_MEMORY_SAVE_RAM); auto old = read(s.saveFile);
@@ -462,8 +474,8 @@ std::string host::run(const Start& start) {
     s.running = false;
     keep();
     if (s.hardware && !s.vulkan) s.gl.engines();
-    c.retro_unload_game();
     if (s.hardware && s.hw.context_destroy) s.hw.context_destroy();
+    c.retro_unload_game();
     c.retro_deinit();
     say("over after %lld pictures, %d times without sound", static_cast<long long>(s.frames), s.audio.starved.load());
     (void)mine;

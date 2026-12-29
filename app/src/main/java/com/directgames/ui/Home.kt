@@ -50,9 +50,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val pages = listOf("Games", "Stores", "Recomps", "Saves", "Settings")
-internal const val PAGES = 5
+private val pages = listOf("Games", "Stores", "Recomps", "Retro", "Saves", "Settings")
+internal const val PAGES = 6
 internal const val RECOMPS = 2
+internal const val RETRO = 3
 
 /** What the shelf shows. */
 private const val ALL = "All"
@@ -88,6 +89,8 @@ fun Home(activity: MainActivity) {
     var port by remember { mutableStateOf<String?>(null) }
     var ports by remember { mutableStateOf("") }
     val portView = remember { PortView() }
+    val retro = remember { RetroView() }
+    var retros by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf(Settings.filter) }
     var search by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
@@ -216,8 +219,9 @@ fun Home(activity: MainActivity) {
                         }
                         1 -> StoresPage(activity) { s -> page = 0; filter(s.name) }
                         RECOMPS -> RecompsPage(portView, ports, { ports = "" }, { searching = true }) { port = it }
-                        3 -> SavesPage(activity, games.filter { it.app == null }, { files(it) }) { reload() }
-                        4 -> SettingsPage(activity) { files(it) }
+                        RETRO -> RetroPage(activity, retro, retros, { retros = "" }, { searching = true }) { files(it) }
+                        4 -> SavesPage(activity, games.filter { it.app == null }, { files(it) }) { reload() }
+                        5 -> SettingsPage(activity) { files(it) }
                     }
                 }
                 if (!wide) TabRow(pages, page, Modifier.padding(12.dp)) { page = it }
@@ -247,7 +251,8 @@ fun Home(activity: MainActivity) {
     if (friends) FriendsSheet { friends = false }
     if (connection) ConnectionSheet { connection = false }
     waiting?.let { g -> val s = asks(g)!!; SignInSheet(activity, s, { waiting = null }) { waiting = null; signer.launch(Dispatchers.IO) { Shelf.signedIn(s) }; signed(g, s) } }
-    if (searching && page == RECOMPS) TextSheet("Search", if (portView.only == null) ports else "", { searching = false }) { ports = it; portView.only = null; searching = false }
+    if (searching && page == RETRO) TextSheet("Search", retros, { searching = false }) { retros = it; searching = false }
+    else if (searching && page == RECOMPS) TextSheet("Search", if (portView.only == null) ports else "", { searching = false }) { ports = it; portView.only = null; searching = false }
     else if (searching) TextSheet("Search", search, { searching = false }) { search = it; shown = null; searching = false }
     guarded?.let { g -> GuardSheet(g, { guarded = null }) { guarded = null; play(g, agreed = true) } }
     starting?.let { g -> StartSheet(activity, g, { starting = null }) { how, offline, battleye -> starting = null; reload(); GameActivity.open(activity, g, how = how, offline = offline, battleye = battleye) } }

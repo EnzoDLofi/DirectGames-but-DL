@@ -81,6 +81,9 @@ class Handling private constructor(own: Map<String, Any>?, private val keep: (Ma
         /** What counts in the game that runs, or whose buttons are being arranged. */
         @Volatile var now = app
 
+        /** For a game whose choices are kept elsewhere than in the library. */
+        fun kept(own: Map<String, Any>, keep: (Map<String, Any>) -> Unit) = Handling(own, keep)
+
         fun of(game: GameEntry?): Handling = if (game == null) app else Handling(game.controls) { m -> Library.change(game.id) { it.copy(controls = m) } }
     }
 }

@@ -8,6 +8,7 @@
 #include "include/libretro_vulkan.h"
 #include "gl.h"
 #include <dlfcn.h>
+#include <media/NdkImageReader.h>
 #include <mutex>
 #include <set>
 
@@ -48,7 +49,7 @@ class Vk {
     struct Hardware { uint32_t tag, version; const void* module; uint64_t reserved[12]; const void* close; const void* extensions; const void* create; PFN_vkGetInstanceProcAddr get; };
 
     static const std::vector<const char*>& wanted() {
-        static const std::vector<const char*> v = {"VK_KHR_external_memory", "VK_KHR_external_semaphore", "VK_KHR_external_semaphore_fd", "VK_ANDROID_external_memory_android_hardware_buffer", "VK_EXT_queue_family_foreign", "VK_KHR_sampler_ycbcr_conversion", "VK_KHR_dedicated_allocation", "VK_KHR_get_memory_requirements2", "VK_KHR_bind_memory2", "VK_KHR_maintenance1"};
+        static const std::vector<const char*> v = {"VK_KHR_external_memory", "VK_KHR_external_semaphore", "VK_KHR_external_semaphore_fd", "VK_ANDROID_external_memory_android_hardware_buffer", "VK_EXT_queue_family_foreign", "VK_KHR_sampler_ycbcr_conversion", "VK_KHR_dedicated_allocation", "VK_KHR_get_memory_requirements2", "VK_KHR_bind_memory2", "VK_KHR_maintenance1", "VK_KHR_swapchain"};
         return v;
     }
     std::vector<std::string> has;
@@ -61,6 +62,7 @@ class Vk {
         VkInstanceCreateInfo info = *i; std::vector<const char*> e;
         // The window part belongs to us, and a driver opened as a file does not know it.
         for (uint32_t k = 0; k < i->enabledExtensionCount; k++) if (!strstr(i->ppEnabledExtensionNames[k], "surface") || v.library == nullptr) e.push_back(i->ppEnabledExtensionNames[k]);
+        if (!v.library) for (auto w : {"VK_KHR_surface", "VK_KHR_android_surface"}) { bool there = false; for (auto x : e) there |= !strcmp(x, w); if (!there) e.push_back(w); }
         info.ppEnabledExtensionNames = e.data(); info.enabledExtensionCount = static_cast<uint32_t>(e.size());
         VkInstance out = VK_NULL_HANDLE;
         auto make = reinterpret_cast<PFN_vkCreateInstance>(v.gipa(VK_NULL_HANDLE, "vkCreateInstance"));
@@ -77,6 +79,15 @@ class Vk {
         VkDevice out = VK_NULL_HANDLE; const VkResult r = v.vkCreateDevice(g, &info, nullptr, &out);
         if (r != VK_SUCCESS) say("vulkan: no device, %d", r);
         return r == VK_SUCCESS ? out : VK_NULL_HANDLE;
+    }
+
+    // Some engines do not start without a surface, although they never draw into it: a small one nobody sees.
+    AImageReader* unseen = nullptr; VkSurfaceKHR surface = VK_NULL_HANDLE;
+    void unseenSurface() {
+        auto make = library ? nullptr : reinterpret_cast<PFN_vkCreateAndroidSurfaceKHR>(gipa(instance, "vkCreateAndroidSurfaceKHR")); ANativeWindow* w = nullptr;
+        if (!make || AImageReader_newWithUsage(16, 16, AIMAGE_FORMAT_PRIVATE, AHARDWAREBUFFER_USAGE_GPU_SAMPLED_IMAGE, 3, &unseen) != AMEDIA_OK || AImageReader_getWindow(unseen, &w) != AMEDIA_OK) return;
+        VkAndroidSurfaceCreateInfoKHR i{VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR}; i.window = w;
+        if (make(instance, &i, nullptr, &surface) != VK_SUCCESS) surface = VK_NULL_HANDLE;
     }
 
     bool drop(const char* why) { say("vulkan: %s", why); return false; }
@@ -139,11 +150,11 @@ public:
 #undef X
         uint32_t n = 0; vkEnumeratePhysicalDevices(instance, &n, nullptr); std::vector<VkPhysicalDevice> g(n); vkEnumeratePhysicalDevices(instance, &n, g.data());
         if (!n) return drop("no graphics chip");
-        look(g[0]);
+        look(g[0]); unseenSurface();
         auto need = usable(); VkPhysicalDeviceFeatures none{};
         bool made = false;
-        if (second && deal->create_device2) made = deal->create_device2(&c, instance, g[0], VK_NULL_HANDLE, gipa, wrapDevice, this);
-        if (!made && deal && deal->create_device) { c = {}; made = deal->create_device(&c, instance, g[0], VK_NULL_HANDLE, gipa, need.data(), unsigned(need.size()), nullptr, 0, &none); }
+        if (second && deal->create_device2) made = deal->create_device2(&c, instance, g[0], surface, gipa, wrapDevice, this);
+        if (!made && deal && deal->create_device) { c = {}; made = deal->create_device(&c, instance, g[0], surface, gipa, need.data(), unsigned(need.size()), nullptr, 0, &none); }
         if (!made) {
             c = {}; c.gpu = g[0]; uint32_t q = 0; vkGetPhysicalDeviceQueueFamilyProperties(c.gpu, &q, nullptr); std::vector<VkQueueFamilyProperties> f(q); vkGetPhysicalDeviceQueueFamilyProperties(c.gpu, &q, f.data());
             for (uint32_t k = 0; k < q; k++) if ((f[k].queueFlags & (VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT)) == (VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT)) { c.queue_family_index = k; break; }
@@ -227,6 +238,9 @@ public:
         for (auto& f : fence) if (f) vkDestroyFence(c.device, f, nullptr);
         if (pool) vkDestroyCommandPool(c.device, pool, nullptr);
         if (deal && deal->destroy_device) deal->destroy_device();
-        vkDestroyDevice(c.device, nullptr); vkDestroyInstance(instance, nullptr); c = {};
+        vkDestroyDevice(c.device, nullptr);
+        if (surface) { if (auto d = reinterpret_cast<PFN_vkDestroySurfaceKHR>(gipa(instance, "vkDestroySurfaceKHR"))) d(instance, surface, nullptr); }
+        if (unseen) AImageReader_delete(unseen);
+        vkDestroyInstance(instance, nullptr); c = {};
     }
 };
