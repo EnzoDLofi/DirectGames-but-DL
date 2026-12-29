@@ -93,8 +93,8 @@ struct State {
     retro_fastforwarding_override faster{};
     std::atomic<int> devices[4]{1, 1, 1, 1};
 
-    struct Pad { std::atomic<int> buttons{0}; std::atomic<int16_t> axis[4]{}; std::atomic<int16_t> trigger[2]{}; } pads[4];
-    std::atomic<float> px{0}, py{0}; std::atomic<bool> pdown{false};
+    struct Pad { std::atomic<int> buttons{0}, fresh{0}; int now = 0; std::atomic<int16_t> axis[4]{}; std::atomic<int16_t> trigger[2]{}; } pads[4];
+    std::atomic<float> px{0}, py{0}; std::atomic<bool> pdown{false}, pfresh{false}; bool pnow = false; int phold = 0;
     std::atomic<int> mx{0}, my{0}, mb{0}; int fx = 0, fy = 0;
     std::atomic<bool> keys[512]{};
     std::atomic<int> rumble[4]{};
@@ -307,7 +307,7 @@ size_t sounds(const int16_t* d, size_t n) { if (!quiet()) S->audio.put(d, n); re
 void poll() { S->fx = S->mx.exchange(0); S->fy = S->my.exchange(0); }
 int16_t state(unsigned port, unsigned device, unsigned index, unsigned id) {
     if (port > 3) return 0;
-    auto& p = S->pads[port]; const int b = p.buttons;
+    auto& p = S->pads[port]; const int b = p.now;
     switch (device & RETRO_DEVICE_MASK) {
         case RETRO_DEVICE_JOYPAD: return id == RETRO_DEVICE_ID_JOYPAD_MASK ? static_cast<int16_t>(b) : b >> id & 1;
         case RETRO_DEVICE_ANALOG:
@@ -315,9 +315,9 @@ int16_t state(unsigned port, unsigned device, unsigned index, unsigned id) {
             return index < 2 && id < 2 ? p.axis[index * 2 + id].load() : 0;
         case RETRO_DEVICE_POINTER:
             if (port || index) return 0;
-            switch (id) { case RETRO_DEVICE_ID_POINTER_X: return static_cast<int16_t>((S->px * 2 - 1) * 0x7fff); case RETRO_DEVICE_ID_POINTER_Y: return static_cast<int16_t>((S->py * 2 - 1) * 0x7fff); case RETRO_DEVICE_ID_POINTER_PRESSED: case RETRO_DEVICE_ID_POINTER_COUNT: return S->pdown; default: return 0; }
+            switch (id) { case RETRO_DEVICE_ID_POINTER_X: return static_cast<int16_t>((S->px * 2 - 1) * 0x7fff); case RETRO_DEVICE_ID_POINTER_Y: return static_cast<int16_t>((S->py * 2 - 1) * 0x7fff); case RETRO_DEVICE_ID_POINTER_PRESSED: case RETRO_DEVICE_ID_POINTER_COUNT: return S->pnow; default: return 0; }
         case RETRO_DEVICE_LIGHTGUN:
-            switch (id) { case RETRO_DEVICE_ID_LIGHTGUN_SCREEN_X: return static_cast<int16_t>((S->px * 2 - 1) * 0x7fff); case RETRO_DEVICE_ID_LIGHTGUN_SCREEN_Y: return static_cast<int16_t>((S->py * 2 - 1) * 0x7fff); case RETRO_DEVICE_ID_LIGHTGUN_TRIGGER: return S->pdown || b >> RETRO_DEVICE_ID_JOYPAD_R2 & 1;
+            switch (id) { case RETRO_DEVICE_ID_LIGHTGUN_SCREEN_X: return static_cast<int16_t>((S->px * 2 - 1) * 0x7fff); case RETRO_DEVICE_ID_LIGHTGUN_SCREEN_Y: return static_cast<int16_t>((S->py * 2 - 1) * 0x7fff); case RETRO_DEVICE_ID_LIGHTGUN_TRIGGER: return S->pnow || b >> RETRO_DEVICE_ID_JOYPAD_R2 & 1;
                 case RETRO_DEVICE_ID_LIGHTGUN_AUX_A: return b >> RETRO_DEVICE_ID_JOYPAD_A & 1; case RETRO_DEVICE_ID_LIGHTGUN_AUX_B: return b >> RETRO_DEVICE_ID_JOYPAD_B & 1; case RETRO_DEVICE_ID_LIGHTGUN_AUX_C: return b >> RETRO_DEVICE_ID_JOYPAD_X & 1; case RETRO_DEVICE_ID_LIGHTGUN_RELOAD: return b >> RETRO_DEVICE_ID_JOYPAD_L2 & 1; case RETRO_DEVICE_ID_LIGHTGUN_START: return b >> RETRO_DEVICE_ID_JOYPAD_START & 1; case RETRO_DEVICE_ID_LIGHTGUN_SELECT: return b >> RETRO_DEVICE_ID_JOYPAD_SELECT & 1;
                 case RETRO_DEVICE_ID_LIGHTGUN_DPAD_UP: return b >> 4 & 1; case RETRO_DEVICE_ID_LIGHTGUN_DPAD_DOWN: return b >> 5 & 1; case RETRO_DEVICE_ID_LIGHTGUN_DPAD_LEFT: return b >> 6 & 1; case RETRO_DEVICE_ID_LIGHTGUN_DPAD_RIGHT: return b >> 7 & 1; default: return 0; }
         case RETRO_DEVICE_MOUSE:
@@ -471,6 +471,10 @@ std::string host::run(const Start& start) {
         if (s.audioStatus) { const int level = s.audio.level(); s.audioStatus(speed == 1.f, unsigned(level), level < 25); }
         if (s.sort.exchange(false) && s.updateDisplay) s.updateDisplay();
         s.framed = false;
+        // A press shorter than a picture still counts; a finger's lasts a few, as games look at it only now and then.
+        for (auto& p : s.pads) p.now = p.buttons | p.fresh.exchange(0);
+        if (s.pfresh.exchange(false)) s.phold = 4;
+        s.pnow = s.pdown || s.phold > 0; if (s.phold > 0) s.phold--;
         c.retro_run();
         s.frames++; count++;
         s.audio.mend();
@@ -513,11 +517,11 @@ void host::window(ANativeWindow* w) {
 }
 
 void host::pad(int port, int buttons, float lx, float ly, float rx, float ry, float l2, float r2) {
-    std::lock_guard l(life); if (!S || port < 0 || port > 3) return; auto& p = S->pads[port]; p.buttons = buttons;
+    std::lock_guard l(life); if (!S || port < 0 || port > 3) return; auto& p = S->pads[port]; p.fresh |= buttons & ~p.buttons; p.buttons = buttons;
     int i = 0; for (float v : {lx, ly, rx, ry}) p.axis[i++] = static_cast<int16_t>(std::clamp(v, -1.f, 1.f) * 0x7fff);
     p.trigger[0] = static_cast<int16_t>(std::clamp(l2, 0.f, 1.f) * 0x7fff); p.trigger[1] = static_cast<int16_t>(std::clamp(r2, 0.f, 1.f) * 0x7fff);
 }
-void host::pointer(float x, float y, bool down) { std::lock_guard l(life); if (!S) return; S->px = std::clamp(x, 0.f, 1.f); S->py = std::clamp(y, 0.f, 1.f); S->pdown = down; }
+void host::pointer(float x, float y, bool down) { std::lock_guard l(life); if (!S) return; S->px = std::clamp(x, 0.f, 1.f); S->py = std::clamp(y, 0.f, 1.f); if (down && !S->pdown) S->pfresh = true; S->pdown = down; }
 void host::mouse(float dx, float dy, int b) { std::lock_guard l(life); if (!S) return; S->mx += int(dx); S->my += int(dy); S->mb = b; }
 void host::key(int code, int letter, bool down) { std::lock_guard l(life); if (!S || code < 0 || code > 511) return; S->keys[code] = down; if (S->keyboard) S->keyboard(down, code, letter, 0); }
 void host::set(const std::string& k, const std::string& v) { std::lock_guard l(life); if (!S) return; { std::lock_guard o(S->lock); S->values[k] = v; } S->fresh = S->sort = true; }
