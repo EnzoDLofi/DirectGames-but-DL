@@ -42,25 +42,27 @@ vec2 edges(vec2 uv) {
 void main() {
     vec2 whole = vec2(textureSize(picture, 0));
     vec3 c;
+    // Lines and points as wide as the console's own, also when the engine draws finer than that.
+    bool fine = shown.y / size.y < 3.0; vec2 grid = fine ? size / size.y * floor(shown.y / 4.0) : size;
     if (look == 0) c = px(edges(at));
     else if (look == 2) c = texelFetch(picture, ivec2(clamp(at * whole, vec2(0.0), whole - 1.0)), 0).rgb;
     else if (look == 3) {
         vec2 q = (at - part.xy) / part.zw * 2.0 - 1.0; vec2 bent = q * (1.0 + q.yx * q.yx * vec2(0.018, 0.026));
         if (any(greaterThan(abs(bent), vec2(1.0)))) { colour = vec4(0.0, 0.0, 0.0, 1.0); return; }
         vec2 uv = part.xy + (bent * 0.5 + 0.5) * part.zw; vec2 t = uv * whole;
-        float line = fract(t.y) - 0.5; vec2 mid = vec2(uv.x, (floor(t.y) + 0.5) / whole.y); vec2 one = vec2(0.45 / whole.x, 0.0);
+        float line = fine ? fract((bent.y * 0.5 + 0.5) * grid.y) - 0.5 : fract(t.y) - 0.5; vec2 mid = fine ? uv : vec2(uv.x, (floor(t.y) + 0.5) / whole.y); vec2 one = vec2(0.45 / whole.x, 0.0);
         c = px(mid) * 0.6 + px(mid - one) * 0.2 + px(mid + one) * 0.2; c = c * c;
-        float light = dot(c, vec3(0.3, 0.6, 0.1)); float lines = clamp(shown.y / size.y / 3.0, 0.0, 1.0);
+        float light = dot(c, vec3(0.3, 0.6, 0.1)); float lines = clamp(shown.y / grid.y / 3.0, 0.0, 1.0);
         c *= mix(1.0, exp(-line * line * mix(16.0, 6.0, light)) * 1.35, lines);
         float x = mod(gl_FragCoord.x, 3.0); vec3 mask = x < 1.0 ? vec3(1.12, 0.92, 0.92) : x < 2.0 ? vec3(0.92, 1.12, 0.92) : vec3(0.92, 0.92, 1.12);
         c = sqrt(clamp(c * mix(vec3(1.0), mask, lines) * 1.08, 0.0, 1.0)); c *= 1.0 - 0.14 * dot(q, q) * 0.5;
     } else if (look == 4) {
-        c = px(edges(at)); vec2 f = abs(fract(at * whole) - 0.5); float k = clamp(min(shown.x / size.x, shown.y / size.y) / 4.0, 0.0, 1.0);
+        c = px(edges(at)); vec2 f = abs(fract(fine ? (at - part.xy) / part.zw * grid : at * whole) - 0.5); float k = clamp(min(shown.x / grid.x, shown.y / grid.y) / 4.0, 0.0, 1.0);
         c *= 1.0 - 0.28 * k * smoothstep(0.38, 0.5, max(f.x, f.y));
     } else if (look == 5) {
         vec2 one = vec2(1.0 / whole.x, 0.0); vec3 a = px(at); vec3 wide = (px(at - one * 1.5) + px(at + one * 1.5) + px(at - one * 0.6) + px(at + one * 0.6)) * 0.25;
         float y = dot(mix(a, wide, 0.35), vec3(0.299, 0.587, 0.114)); vec3 h = wide - dot(wide, vec3(0.299, 0.587, 0.114)); c = y + h;
-        c *= 0.94 + 0.06 * cos(6.2832 * at.y * whole.y);
+        c *= 0.94 + 0.06 * cos(6.2832 * (fine ? (at.y - part.y) / part.w * grid.y : at.y * whole.y));
     } else c = px(at);
     colour = vec4(c, 1.0);
 })";
