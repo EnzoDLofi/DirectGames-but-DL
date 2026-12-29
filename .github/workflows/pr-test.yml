@@ -6,9 +6,9 @@ on:
   workflow_run:
     workflows: [app]
     types: [completed]
-  # Only to clear up; nothing of the pull request is fetched.
-  pull_request_target:
-    types: [closed]
+  # Only to clear up.
+  push: { branches: [main] }
+  schedule: [{ cron: '23 7 * * *' }]
 permissions: {}
 concurrency:
   group: pr-builds
@@ -67,11 +67,17 @@ jobs:
           old=$(gh api --paginate "repos/$GH_REPO/issues/$PR/comments" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- test build -->"))) | .id' | head -1)
           if [ -n "$old" ]; then gh api -X PATCH "repos/$GH_REPO/issues/comments/$old" -F body=@note.md >/dev/null; else gh pr comment "$PR" --body-file note.md; fi
 
+  # Builds of pull requests that are closed or merged go.
   clear:
-    if: github.event_name == 'pull_request_target'
+    if: github.event_name != 'workflow_run'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions: { contents: write }
-    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', PR: '${{ github.event.pull_request.number }}' }
+    permissions: { contents: write, pull-requests: read }
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
     steps:
-      - run: gh release delete-asset pr-builds "DirectGames-PR$PR.apk" --yes || true
+      - run: |
+          open=$(gh pr list --state open -L 200 --json number --jq '.[].number')
+          gh release view pr-builds --json assets --jq '.assets[].name' 2>/dev/null | while read -r f; do
+            n=${f#DirectGames-PR}; n=${n%.apk}
+            grep -qx "$n" <<< "$open" || gh release delete-asset pr-builds "$f" --yes
+          done
