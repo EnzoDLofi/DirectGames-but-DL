@@ -48,6 +48,7 @@ Almost nothing in an app like this is thought of for the first time. This table 
 |---|---|---|---|
 | **Pictures in buffers Android's display can show** | Android itself: [AHardwareBuffer](https://developer.android.com/ndk/reference/group/a-hardware-buffer) (Android 8) and [ASurfaceControl](https://developer.android.com/ndk/reference/group/native-activity) (Android 10). In an X11 server for Android: Termux:X11, [May 25, 2023](https://github.com/termux/termux-x11/commit/ee2224e474ce0c184de7a2c9c454c658f8afe249) | [Bannerlator, June 25, 2026](https://github.com/The412Banner/Bannerlator/commit/c0df0cb4439d097d539dcc213f714d8bd38bd423) | [Dec 23](https://github.com/The412Banner/DirectGames/commit/b72d054567cf387760b72631c6b03b491bd36f92) |
 | **A Windows game's pictures past the X11 server** | Pipetto's DisplayX, [June 8, 2026](https://github.com/Pipetto-crypto/DisplayX/commit/7d5844d3e0106949dd1061067d3b1162ca4c1f89) | none, idea only | [Dec 23](https://github.com/The412Banner/DirectGames/commit/801a959fd1073bc1d895bbfeb0c534a860044d18), with no display server at all |
+| **A display driver of its own for Wine on Android** | Wine itself: wineandroid.drv by Alexandre Julliard, [May 30, 2017](https://github.com/wine-mirror/wine/commit/e11f2397ac847872fc8e5547c95ad7f0d9ed824b) | none, idea only | WineDirect, [Dec 23](https://github.com/The412Banner/DirectGames/commit/801a959fd1073bc1d895bbfeb0c534a860044d18) |
 | **Choosing the processor cores for games** | Winlator 7.0, [June 10, 2024](https://github.com/brunodev85/winlator/releases/tag/v7.0.0) ("Processor Affinity") | [Bannerlator, Aug 6, 2026](https://github.com/The412Banner/Bannerlator/commit/9eefd867db93299f2957d84376fa1d73856a43df) | [Dec 25](https://github.com/The412Banner/DirectGames/commit/534c9fd79fa135fcc5f4f9e5b19fc577fd643311) |
 | **Telling a game which cores it has** | Valve's Wine, [Nov 2, 2020](https://github.com/ValveSoftware/wine/commit/edd5fa7c08e2d191b97c231ba18de9eade1cef8f), by Paul Gofman | [Winlator Ludashi, June 22, 2026](https://github.com/StevenMXZ/Winlator-Ludashi/commit/cd656172adf893e77ce2d2c83eff9dcf7667e187), [Bannerlator, Nov 23, 2026](https://github.com/The412Banner/Bannerlator/commit/5013a78b461ce919364a00378e5637452ee5a74e) | [Dec 25](https://github.com/The412Banner/DirectGames/commit/534c9fd79fa135fcc5f4f9e5b19fc577fd643311) |
 | **Asking Android for more speed for a game's threads** | Android's [PerformanceHintManager](https://developer.android.com/reference/android/os/PerformanceHintManager) (Android 12) | DroidDeck, [Sep 22, 2026](https://gitlab.com/droiddeck/DroidDeck/-/commit/06e67cd7d529111f9b9cee174c5c7282ebbc9db4) and [Oct 16, 2026](https://gitlab.com/droiddeck/DroidDeck/-/commit/78429c93a846367eee473d41a024f1dfd8c32659); [Bannerlator, Dec 10, 2026](https://github.com/The412Banner/Bannerlator/commit/b9045ad93701d1432c2610ffaa7a8e77148cf672) | [Dec 24](https://github.com/The412Banner/DirectGames/commit/338c42a3dc8c351d92c25f7499083c3b9ee0670e) |
@@ -57,11 +58,56 @@ Almost nothing in an app like this is thought of for the first time. This table 
 | **Keeping and preparing shaders** | Valve's Fossilize, [Mar 11, 2018](https://github.com/ValveSoftware/Fossilize/commit/d199419ca18abd0d7099fb182ae66a063b26bb7c); DXVK's state cache, [Sep 21, 2018](https://github.com/doitsujin/dxvk/commit/57dab630b5e6e1517665fca81c07ae6a361c3eec) | [Bannerlator, Dec 11, 2026](https://github.com/The412Banner/Bannerlator/commit/a62ccf1fd40d31325c2fd16f0e60fabd652541a1), with Fossilize | [Dec 23](https://github.com/The412Banner/DirectGames/commit/711344119817eb51d092750787dce82651ed9b70), with DXVK's cache and the driver's own |
 | **Frame generation with LSFG** | [Lossless Scaling](https://store.steampowered.com/app/993090/Lossless_Scaling/) by THS; outside Windows lsfg-vk by PancakeTAS, [July 26, 2025](https://github.com/PancakeTAS/lsfg-vk/commit/7c0c29c1e74c51921b2f5455e3dc2472a6bc99c0) | [Bannerlator, Sep 4, 2026](https://github.com/The412Banner/Bannerlator/commit/97e205c3945d050f7d5fe7baab376a7db79e6909) | [Dec 23](https://github.com/The412Banner/DirectGames/commit/2809ebd3ec8a4d01eeaec1b0e49d296b20ed694f) |
 | **Controllers through shared memory** | Winlator cmod by coffincolors, [July 14, 2025](https://github.com/coffincolors/winlator/commit/a426c2c6092d596677f136ab15e061195ec5b062) | our own version, Direct controller: [Bannerlator, Oct 15, 2026](https://github.com/The412Banner/Bannerlator/commit/ec04d74995819855ff023aead9efcdcb261538dc) | [Dec 23](https://github.com/The412Banner/DirectGames/commit/54eef9a2502542352f083ab513d7e7dac6471380) |
+| **Sound straight to Android's own sound system** | Android's [AAudio](https://developer.android.com/ndk/guides/audio/aaudio/aaudio) (Android 8); the driver is built like the one Wine has for the Mac, [winecoreaudio.drv](https://github.com/wine-mirror/wine/commit/9402089ea91bbde0fb6f700fb79099d7d5b55357) | our own driver, DirectAudio: [Bannerlator, Aug 10, 2026](https://github.com/The412Banner/Bannerlator/commit/d3dfc92c5f678532aa36d6ae6bc8b2a3ef01fc86) | [Dec 23](https://github.com/The412Banner/DirectGames/commit/1b9cfd0cf313eee1fb8dd3bd50d896c15f6f76ca) |
 | **The HUD** | MangoHud by FlightlessMango, [Jan 28, 2020](https://github.com/flightlessmango/MangoHud/commit/077cac31f34e8732f14385dcf0d136fb43e8b425), whose look it follows | our own code, [FusionHUD](https://github.com/The412Banner/FusionHUD): [Bannerlator, July 25, 2026](https://github.com/The412Banner/Bannerlator/commit/484532f55dda02608d0273b861c0a801b17b8d22) | [Dec 23](https://github.com/The412Banner/DirectGames/commit/86fb3abe0fa751f5581d7a0ea4fce0626c6fe010) |
+
+## Our own earlier work
+
+Three larger pieces were made by the same developer before DirectGames, and are part of its roots.
+
+### Direct controller
+
+Hands a controller's buttons and sticks to a game through a small piece of shared memory, so that no other program stands in between. DirectGames uses it for every controller.
+
+| When | What |
+|---|---|
+| Oct 15, 2026 | [The shared memory, in Rust](https://github.com/The412Banner/Bannerlator/commit/ec04d74995819855ff023aead9efcdcb261538dc) |
+| Oct 16 | [XInput files for Windows that read it directly](https://github.com/The412Banner/Bannerlator/commit/989070324c1d54a747117c69022f0a55bcbc7720) |
+| Dec 6 | [The same for DirectInput](https://github.com/The412Banner/Bannerlator/commit/a7370bbc5702911c8d5e293c19da8c956d872c9f) |
+| Dec 23 | [In DirectGames](https://github.com/The412Banner/DirectGames/commit/54eef9a2502542352f083ab513d7e7dac6471380) |
+
+Before it, Winlator cmod already shared a controller's state this way, [July 14, 2025](https://github.com/coffincolors/winlator/commit/a426c2c6092d596677f136ab15e061195ec5b062). Our code and its format are our own.
+
+### DirectAudio
+
+A sound driver for Wine that plays straight through Android's AAudio, without PulseAudio or an ALSA server. It has a [repository of its own](https://github.com/The412Banner/directaudio) (LGPL-2.1 or later), and other apps may use it under that licence. It is the sound of the Windows games in DirectGames.
+
+| When | What |
+|---|---|
+| Aug 10, 2026 | [A choice in Bannerlator](https://github.com/The412Banner/Bannerlator/commit/d3dfc92c5f678532aa36d6ae6bc8b2a3ef01fc86) |
+| Aug 11 | [Published as DirectAudio v1](https://github.com/The412Banner/directaudio/commit/cd6b4a3c9bdf98ca25f90cbc4e25e55e10cfb740) |
+| Dec 23 | [In DirectGames, from the first version](https://github.com/The412Banner/DirectGames/commit/1b9cfd0cf313eee1fb8dd3bd50d896c15f6f76ca) |
+| Dec 28 | [In its Wine for Easy Anti-Cheat](https://github.com/The412Banner/DirectGames/commit/3ba311c66c85815a3061da6c2b82ce3d52816ffc) |
+
+Its structure follows Wine's own sound driver for the Mac. Some later fixes are by MaxsTechReview and Kurt Himebauch, see its [AUTHORS](https://github.com/The412Banner/directaudio/blob/HEAD/AUTHORS).
+
+### Wayland on Android
+
+A Wayland server inside Bannerlator, for Wine's own Wayland driver. DirectGames was made to do without such a server, so it does not contain one. What was learned there about display buffers, timing and HDR went into it all the same.
+
+| When | What |
+|---|---|
+| July 18, 2026 | [The work begins](https://github.com/The412Banner/Bannerlator/commit/a3f7334f3bc453c6c9a6927366066f33fac7933a) |
+| Sep 13 | [A game's pictures reach the display without a copy](https://github.com/The412Banner/Bannerlator/commit/2ba85ebcd1945fd5a7912fbffc49d1095ca33dbb) |
+| Sep 14 | [HDR10](https://github.com/The412Banner/Bannerlator/commit/25dd603423a4c59204cfcb475dfbe2b8d0a7c6e7) |
+| Sep 17 | [The screen's description for HDR in our Wine](https://github.com/The412Banner/proton-wine/commit/f8d48977dce4e0000aa3a3affa1c775eaad9935f), which WineDirect uses today |
+| Dec 20 | [Written new in Rust](https://github.com/The412Banner/Bannerlator/commit/1b1f9f3d80481a6a77e64b7de5452db67de17279); its effects and frame generation are in DirectGames, too |
+
+It rests on Wine's Wayland driver by Alexandros Frantzis, [Aug 31, 2021](https://github.com/wine-mirror/wine/commit/2a79056e9a790d2a0b999bccc61cf886be8e8c00). The first Wayland server on Android we found is Termux:X11, [Aug 10, 2019](https://github.com/termux/termux-x11/commit/48fd564d21b3f77aecd2308bc972f5e77e643ce8), which later became the X11 server it is known as.
 
 ## What comes from Bannerlator
 
-Frame generation, screen effects, controllers, the HUD, the on-screen buttons' pictures, the desktop's look and the base of the store engine. Bannerlator has roots of its own: it continues Star Bionic (today [winhub](https://github.com/winhub-emu/winhub)), which goes back by way of [Winlator cmod](https://github.com/coffincolors/winlator) to [Winlator](https://github.com/brunodev85/winlator). What was copied is listed in [native/bannerlator](../native/bannerlator/README.md).
+Besides the three above: frame generation, screen effects, the HUD, the on-screen buttons' pictures, the desktop's look and the base of the store engine. Bannerlator has roots of its own: it continues Star Bionic (today [winhub](https://github.com/winhub-emu/winhub)), which goes back by way of [Winlator cmod](https://github.com/coffincolors/winlator) to [Winlator](https://github.com/brunodev85/winlator). What was copied is listed in [native/bannerlator](../native/bannerlator/README.md).
 
 ## What comes from others
 
