@@ -22,7 +22,7 @@ out highp vec2 at;
 void main() {
     vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
     vec2 q = p;
-    if (turn == 1) q = vec2(1.0 - p.y, p.x); else if (turn == 2) q = 1.0 - p; else if (turn == 3) q = vec2(p.y, 1.0 - p.x);
+    if (turn == 1) q = vec2(p.y, 1.0 - p.x); else if (turn == 2) q = 1.0 - p; else if (turn == 3) q = vec2(1.0 - p.y, p.x);
     at = part.xy + q * part.zw;
     gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
 })";

@@ -528,7 +528,7 @@ std::string host::about() {
 void host::stats(float out[16]) {
     std::lock_guard l(life); for (int i = 0; i < 16; i++) out[i] = 0; if (!S) return; auto& s = *S;
     const auto& g = s.av.geometry; const bool side = s.rotation & 1;
-    float shape = g.aspect_ratio > 0 ? g.aspect_ratio : g.base_height ? float(g.base_width) / g.base_height : 1.333f; if (side) shape = 1 / shape;
+    float shape = g.aspect_ratio > 0 ? g.aspect_ratio : g.base_height ? float(g.base_width) / g.base_height : 1.333f;
     out[0] = s.running; out[1] = s.fps; out[2] = s.slow; out[3] = float(s.frames); out[4] = float(side ? s.shownH : s.shownW); out[5] = float(side ? s.shownW : s.shownH); out[6] = shape; out[7] = float(s.av.timing.fps);
     out[8] = float(s.drawnFrames); out[9] = s.busy; out[10] = s.hardware ? s.vulkan ? 2 : 1 : 0; out[11] = float(s.audio.starved); out[12] = s.speed; out[13] = s.paused; out[14] = float(s.audio.frames); out[15] = s.audio.level();
 }
