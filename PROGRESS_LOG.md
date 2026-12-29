@@ -7,7 +7,7 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 - Red Magic 12 Pro (strict SELinux), build 231d0df5: PlayStation 2, GameCube, PSP, Dreamcast with on-screen buttons at full speed. New Super Mario Bros. needs the console's own files there.
 - Fixed on the way: .7z of older versions; saved states 160 to 17 MB; the place is kept when the app is left (Load where you stopped); the app's icon closed the open game, also for Windows games (MainActivity was singleTask); very short presses; Nunchuk and the pointer's height on the Wii; rings in the tube look; covers missing at libretro's server come from its GitHub; a missing BIOS opens the page to choose it.
 - Frame generation gets only new pictures: San Andreas 30 to 60 (LSFG x2).
-- Open: discs changed in a game with several (none at hand), Famicom Disk System, Game Boy Color and Atari 5200 (no games at hand), Mali phones, long play.
+- Open: discs changed in a game with several (none at hand), Famicom Disk System, Game Boy Color and SG-1000 (no games at hand), Mali phones, long play.
 
 ## 2026-12-28 11:35 PM EST: Retro tab, games of old consoles (feat/retro, first test on the Odin)
 - Owner, 10:21-10:34 PM: a Retro tab with each console as a tile and its games behind it; a folder with all games or one console's folder is added, BIOS found by itself, covers fetched; settings per console in and out of a game; side menu, frame generation where possible; build all, test all, an app in the morning.
