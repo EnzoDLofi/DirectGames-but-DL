@@ -2,6 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-28 10:17 PM EST: 0.8.0 (owner, 10:04 PM: "get it all on main then release if all is good"; build 2427d7df, run 52438413586 green)
+- In it since the last entries: a Mac game picked by itself is found alone (DEFCON's folder holds two versions, both were listed), version 0.8.0 (40).
+- Checked with this build: Odin, Rocket League past Easy Anti-Cheat (200, 301) and signed in to Epic; Red Magic, DEFCON found from its .app folder; frame generation off, on, off in a running Mac game (build 6b3ccc19).
+- Seen: with the SD card busy (another program copying) the start waited over a minute for reading the game's files, without a word on the screen. Later: say what it does.
+
 ## 2026-12-28 9:45 PM EST: games added by hand never ask for an Ubisoft or EA sign-in (fix/store-signin 814c503e, not on main yet)
 - Why: a tester's The Crew 2 (added by hand, no store mark on its page) got Ubisoft's login page at Play; from the desktop it started. Owner's rule: only games from Steam that need it, or games from a store, may ask.
 - Built: Ubisoft.on needs a store, Ea.on needs Steam. Tests: CoreTest (both), HomeTest (Play opens the game while nobody is signed in).
