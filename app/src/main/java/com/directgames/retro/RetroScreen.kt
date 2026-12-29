@@ -177,7 +177,7 @@ class RetroScreen : ComponentActivity() {
         var why: String? = null
         try {
             if (!RetroEngines.here(core)) { say(Words.of("Getting {}", core.title)); RetroEngines.get(core) { f -> ui.post { progress = f } } }
-            RetroGames.missing(g.system).takeIf { it.isNotEmpty() && !stands(it) }?.let { m -> throw IOException(Words.of("{} needs a BIOS file: {}", g.system.title, m.joinToString { b -> b.name.substringAfterLast('/').let { if (it == "*") "PS2 BIOS" else it } })) }
+            RetroGames.missing(g.system).takeIf { it.isNotEmpty() }?.let { m -> throw IOException(Words.of("{} needs a BIOS file: {}", g.system.title, m.joinToString { b -> b.name.substringAfterLast('/').let { if (it == "*") "PS2 BIOS" else it } })) }
             say("")
             val file = RetroEngines.prepare(g)
             if (leaving) { ui.post { finish() }; return }
@@ -201,8 +201,6 @@ class RetroScreen : ComponentActivity() {
         alive = false; over = true
         gone(why)
     }
-    /** Nothing is missing when the engine has something of its own in its place. */
-    private fun stands(m: List<Bios>) = false
 
     private fun waitRunning() { val end = System.currentTimeMillis() + 30_000; val s = FloatArray(16); while (!over && System.currentTimeMillis() < end) { Retro.stats(s); if (s[0] != 0f) return; Thread.sleep(20) } }
 

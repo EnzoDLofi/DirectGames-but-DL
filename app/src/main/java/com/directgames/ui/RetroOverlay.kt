@@ -97,7 +97,7 @@ private fun BoxScope.Menu(a: RetroScreen) {
         key(tab) {
             CompositionLocalProvider(LocalPicks provides a.picks, LocalLines provides a.lines[tab]) {
                 Lines(a.places[tab], Modifier.weight(1f, fill = false).focusRequester(list).focusRestorer().focusGroup()) {
-                    version.let {
+                    (version + a.saved).let {
                         when (tab) {
                             0 -> {
                                 Line("Resume") { a.close() }

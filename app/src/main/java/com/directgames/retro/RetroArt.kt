@@ -45,10 +45,11 @@ object RetroArt {
     private fun words(s: String) = s.replace(Regex("\\s*[(\\[][^)\\]]*[)\\]]"), "").lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
 
     /** The best of [all] for a game's file name: the same title, then the same region, then the plainest. */
-    internal fun best(file: String, all: List<String>): String? {
-        val want = words(file); if (want.isEmpty()) return null
+    internal fun best(file: String, all: List<String>): String? = ranked(file, all).firstOrNull()
+    private fun ranked(file: String, all: List<String>): List<String> {
+        val want = words(file); if (want.isEmpty()) return emptyList()
         val region = Regex("\\(([^)]*)\\)").find(file)?.groupValues?.get(1)?.split(", ").orEmpty()
-        return all.filter { words(it.removeSuffix(".png")) == want }.minByOrNull { n ->
+        return all.filter { words(it.removeSuffix(".png")) == want }.sortedBy { n ->
             val r = Regex("\\(([^)]*)\\)").find(n)?.groupValues?.get(1)?.split(", ").orEmpty()
             (if (region.any { it in r }) 0 else if ("World" in r || "USA" in r) 100 else 200) + (if (Regex("Beta|Demo|Proto|Kiosk|Pirate|Hack|Unl", RegexOption.IGNORE_CASE).containsMatchIn(n)) 50 else 0) + n.count { it == '(' } * 3
         }
@@ -61,7 +62,8 @@ object RetroArt {
         val name = safe(if (arcade) Titles.full(g.plain) ?: g.plain else g.plain)
         val places = if (g.console == "ngpc") listOf(g.system.art, "SNK - Neo Geo Pocket") else if (g.console == "wonderswan") listOf(g.system.art, "Bandai - WonderSwan") else if (g.console == "pcengine") listOf(g.system.art, "NEC - PC Engine SuperGrafx") else if (g.console == "gb") listOf(g.system.art, "Nintendo - Game Boy Color") else listOf(g.system.art)
         for (kind in listOf("Named_Boxarts") + if (arcade) listOf("Named_Titles") else emptyList()) for (art in places) {
-            val b = picture(art, kind, "$name.png") ?: best(name, list(art, kind))?.let { picture(art, kind, it) } ?: continue
+            // The list also names pictures that are not there.
+            val b = picture(art, kind, "$name.png") ?: ranked(name, list(art, kind)).take(4).firstNotNullOfOrNull { picture(art, kind, it) } ?: continue
             if (keep(b, g.cover)) return true
         }
         return false
@@ -79,17 +81,21 @@ object RetroArt {
     }
 
     private val none = java.util.Collections.synchronizedSet(HashSet<String>())
-    @Volatile private var busy = false
+    private val taken = java.util.Collections.synchronizedSet(HashSet<String>())
+    @Volatile private var first: String? = null
+    private val busy = java.util.concurrent.atomic.AtomicBoolean()
     /** Fetches the covers that are missing, [console]'s first. Runs until there is nothing more to get. */
     fun all(console: String?) {
-        if (busy || Settings.art == "off") return
-        busy = true
+        first = console
+        if (Settings.art == "off" || !busy.compareAndSet(false, true)) return
         try {
-            var failed = 0
-            while (failed < 3) {
-                val g = RetroGames.games.filter { it.id !in none && !it.cover.isFile }.minByOrNull { if (it.console == console) 0 else 1 } ?: break
-                try { if (find(g)) RetroGames.art++ else none += g.id; failed = 0 } catch (e: Exception) { android.util.Log.w("DirectGames", "retro art ${g.plain}", e); none += g.id; failed++ }
-            }
-        } finally { busy = false }
+            val failed = java.util.concurrent.atomic.AtomicInteger()
+            List(4) { kotlin.concurrent.thread(name = "retro-art") {
+                while (failed.get() < 4) {
+                    val g = synchronized(taken) { RetroGames.games.filter { it.id !in none && it.id !in taken && !it.cover.isFile }.minByOrNull { if (it.console == first) 0 else 1 }?.also { taken += it.id } } ?: break
+                    try { if (find(g)) synchronized(taken) { RetroGames.art++ } else none += g.id; failed.set(0) } catch (e: Exception) { android.util.Log.w("DirectGames", "retro art ${g.plain}", e); none += g.id; failed.incrementAndGet() } finally { taken -= g.id }
+                }
+            } }.forEach { it.join() }
+        } finally { busy.set(false) }
     }
 }

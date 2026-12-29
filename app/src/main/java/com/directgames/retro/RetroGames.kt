@@ -248,5 +248,5 @@ object Titles {
     private val table get() = known ?: read().also { known = it }
     private fun read(): Map<String, String> = runCatching { names().lineSequence().mapNotNull { l -> l.indexOf('\t').let { if (it > 0) l.substring(0, it) to l.substring(it + 1) else null } }.toMap() }.getOrDefault(emptyMap())
     fun full(short: String): String? = table[short.lowercase()]
-    fun arcade(short: String): String = full(short)?.let { it.replace(Regex("\\s*[(\\[][^)\\]]*[)\\]]"), "").substringBefore(" / ").trim() } ?: short
+    fun arcade(short: String): String = full(short)?.let { it.replace(Regex("\\s*[(\\[][^)\\]]*[)\\]]"), "").substringBefore(" / ").trim().replaceFirst(" - ", ": ") } ?: short
 }
