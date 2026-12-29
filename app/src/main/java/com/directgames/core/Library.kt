@@ -111,10 +111,18 @@ data class GameEntry(
 }
 
 object Library {
-    fun load(): List<GameEntry> = runCatching {
-        val a = JSONArray(Paths.library.readText())
+    /** The same list once more, for when a phone that went off has left the first one empty or cut short. */
+    private val copy get() = File(Paths.library.path + ".bak")
+    /** Is there once the list could not be read: its copy may lack a game, so a folder without a name is then no leftover. */
+    private val lost get() = File(Paths.library.path + ".lost")
+
+    /** Null when the list in [f] cannot be read. */
+    private fun list(f: File): List<GameEntry>? = runCatching {
+        val a = JSONArray(f.readText())
         (0 until a.length()).map { read(a.getJSONObject(it)) }
-    }.getOrDefault(emptyList()).sortedWith(compareByDescending<GameEntry> { it.lastPlayed }.thenBy { it.name.lowercase() })
+    }.getOrNull()
+
+    fun load(): List<GameEntry> = (list(Paths.library) ?: list(copy)).orEmpty().sortedWith(compareByDescending<GameEntry> { it.lastPlayed }.thenBy { it.name.lowercase() })
 
     fun read(o: JSONObject): GameEntry {
         val parts = o.optJSONObject("parts") ?: JSONObject()
@@ -152,10 +160,18 @@ object Library {
     private fun save(games: List<GameEntry>) {
         val a = JSONArray()
         for (g in games) a.put(toJson(g))
-        // Written beside the old file first, so a full disk cannot empty the library.
-        val next = File(Paths.library.path + ".new")
-        next.writeText(a.toString())
-        next.renameTo(Paths.library)
+        if (list(Paths.library) == null && Paths.games.list().orEmpty().isNotEmpty()) lost.writeText("")
+        write(Paths.library, a.toString())
+        runCatching { write(copy, a.toString()) }.onFailure { android.util.Log.w("DirectGames", "library", it) }
+    }
+
+    /** Written beside the old file first, so a full disk cannot empty the library; and really on the disk before it takes its place, so a phone that goes off cannot either. */
+    private fun write(f: File, text: String) {
+        val next = File(f.path + ".new")
+        next.outputStream().use { it.write(text.toByteArray()); it.fd.sync() }
+        if (!next.renameTo(f)) throw java.io.IOException("The list of games could not be written")
+        // The new name as well, or an older list could be back after the phone went off.
+        runCatching { java.nio.channels.FileChannel.open(f.parentFile!!.toPath(), java.nio.file.StandardOpenOption.READ).use { it.force(true) } }
     }
 
     fun toJson(g: GameEntry): JSONObject =
@@ -214,10 +230,12 @@ object Library {
     fun tidy() {
         // Up to 0.7.5 a game of EA from Steam could end up with a program of its installer.
         for (g in load()) runCatching { if ("/__Installer/" in g.exe) g.origin?.options?.get("place")?.let { GameFinder.main(File(it)) }?.takeIf { "/__Installer/" !in it.path }?.let { put(g.copy(exe = it.path)) } }
+        // Lists of earlier versions have no copy yet.
+        synchronized(this) { if (!copy.isFile && list(Paths.library) != null) runCatching { write(copy, Paths.library.readText()) } }
         for (d in Paths.games.listFiles().orEmpty()) runCatching {
             if (d.name.endsWith(GONE)) { Wipe.folder(d); return@runCatching }
-            // Only when the list can really be read is a missing name a removed game.
-            val a = JSONArray(Paths.library.readText())
+            // Only when the list can really be read is a missing name a removed game. Not while it is being saved.
+            val a = synchronized(this) { if (lost.exists()) return@runCatching; JSONArray(Paths.library.readText()) }
             if (a.length() == 0 || (0 until a.length()).any { a.getJSONObject(it).getString("id") == d.name }) return@runCatching
             val was = GameEntry(d.name, d.name, "")
             Saves.keep(was)

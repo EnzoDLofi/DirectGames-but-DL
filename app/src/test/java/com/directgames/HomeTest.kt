@@ -555,6 +555,29 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         Paths.library.writeText(list)
     }
 
+    @Test fun `the list of games outlives a phone that goes off while it is written`() {
+        val all = Library.load().map { it.id }.toSet(); val one = Library.load().first()
+        Library.put(one)
+        File(Paths.games, "g1/windows").mkdirs()
+        for (bad in listOf("", "\u0000\u0000\u0000", "[{\"id\":\"g1\"")) {
+            Paths.library.writeText(bad)
+            assertEquals("read from its copy", all, Library.load().map { it.id }.toSet())
+            Library.put(one)
+            assertEquals("whole again after a change", all.size, org.json.JSONArray(Paths.library.readText()).length())
+        }
+        // The copy can be older than the list was: the folder of a game it does not know stays.
+        File(Paths.games, "newer/windows").mkdirs(); Library.tidy()
+        assertEquals(true, File(Paths.games, "newer/windows").isDirectory)
+        // Neither can be read: a game added now must not make the others count as taken out.
+        File(Paths.games, "g1/windows").mkdirs()
+        File(Paths.library.path + ".lost").delete()
+        Paths.library.writeText(""); File(Paths.library.path + ".bak").delete()
+        assertEquals(0, Library.load().size)
+        Library.add(File(Paths.files, "new.exe"), "New"); Library.tidy()
+        assertEquals(true, File(Paths.games, "g1/windows").isDirectory)
+        assertEquals(1, Library.load().size)
+    }
+
     @Test fun `a game has controls of its own`() {
         rule.onNodeWithText("Options").performClick(); rule.waitForIdle()
         rule.onAllNodesWithText("Controls").onFirst().performClick(); rule.waitForIdle(); shot("options-controls")
