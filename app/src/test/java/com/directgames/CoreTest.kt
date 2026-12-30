@@ -1573,7 +1573,7 @@ class CoreTest {
         assertEquals(mapOf("PROTON_LIMIT_RESOLUTIONS" to "32"), Fixes.variables(Fixes.of(game("NieR Automata"), t)))
         // Every line of the list is understood.
         val kinds = t.numbers.values.flatten().toSet()
-        assertTrue(kinds.all { Fixes.variables(listOf(it)).isNotEmpty() || Fixes.cores(listOf(it)) != null || Fixes.sync(listOf(it)) != null })
+        assertTrue(kinds.all { Fixes.variables(listOf(it)).isNotEmpty() || Fixes.cores(listOf(it)) != null || Fixes.sync(listOf(it)) != null || Fixes.size(listOf(it))?.matches(Regex("\\d+x\\d+")) == true })
         assertTrue(t.numbers.size > 110)
     }
 
