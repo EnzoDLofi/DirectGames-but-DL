@@ -2,6 +2,12 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-29 7:15 PM EST — A game's own logs in "Share log" (feat/game-logs, not merged)
+- Why: Dead by Daylight on a Galaxy S25 (Pro Rat) says "Steam offline" although Steam stays signed in with 0.8.2. The game never asks Steam: steam-gameprocess.log names only its starter. A program of our own that asks what a game asks (signed in? tickets?) gets every answer in the Wine for Easy Anti-Cheat, and VRChat (Steam and Easy Anti-Cheat) connects on the Odin. So it is the game or the strict phone; its own log should tell, and the tester did not find it.
+- core/GameLogs.kt: after a game, or when its logs are packed, the newest logs from the user's folders (Unreal, Unity, the start of Easy Anti-Cheat) and from mod loaders beside the game come along as game-*.log: at most 8, 3 MB each, plain text only, no links. Scrub takes out names, players' numbers, keys.
+- The log and the options said "Box64" for games with Easy Anti-Cheat; it is FEX.
+- a856686a, run 52642873730 green. Shown on the Odin with VRChat: both logs there, the user's name and number gone, "initialized Steam connection" readable.
+
 ## 2026-12-29 5:27 PM EST — 0.8.3 RELEASED (Latest)
 - Tag v0.8.3 -> 3b69031a, release run 52627003813, 7 files, plain one 110,172,812 bytes, sha256 a62954301aa4bd0da350b32c383bda4d6fc86022f330c6f4680c8f0e2ac32d7f. Installed on the Odin, hash as on GitHub.
 - Owner, 5:15 PM: "release 0.8.3". Version 43 = 16f40b7d, app run 52625451407 green (5 of 5). Backup main-before-0.8.3. Code besides the number is dcb00b62, the build tried on the Odin and the Red Magic.
