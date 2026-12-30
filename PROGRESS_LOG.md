@@ -2,6 +2,12 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-30 8:36 AM EST — Old packed parts are deleted by themselves (main)
+- Why: 16 drafts among the releases, seen when signed in (owner: "bloated"). The public count never had them: 4,326 downloads are the app alone.
+- 13 "Packed parts" drafts deleted at the owner's word, 8:32 AM: five nobody used, eight that only 0.6 to 0.8.1 name. Those versions cannot be packed anew without making their parts again; their APKs stay. Left: parts-9856e758 (main), parts-98e6d93d (feat/steam-browser), wine-headers-da03271e (media.yml).
+- pack/drafts.sh + drafts.yml, once a day: a parts draft goes when no branch and not the newest release names it in pack/PARTS and it is older than 7 days. Anything not understood: nothing is deleted. A branch left behind keeps its parts.
+- Tried with made-up lists (6 cases) and on GitHub, list only: run 52760880860.
+
 ## 2026-12-29 7:43 PM EST — "Steam offline" in games with Easy Anti-Cheat: the cause (main)
 - VRChat reaches Steam on Pro Rat's phone as well, so it is not the phone. The Wine for Easy Anti-Cheat says it itself (kernelbase/process.c, d234818b): the starter of Easy Anti-Cheat starts the game past Windows, "so env vars set on the PE side will be lost". Our Steam is a Windows program and sets SteamAppId there; Valve's on Linux sets it for all of Wine. Without it steam_api says "No appID found", the game shows "Steam offline", and Steam takes the starter off its list and never adds the game: his log exactly. VRChat brings its own number.
 - EasyAntiCheat.steam(): SteamAppId, SteamGameId and SteamOverlayGameId for the whole of that Wine.
