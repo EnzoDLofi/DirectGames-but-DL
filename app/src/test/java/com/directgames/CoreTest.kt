@@ -141,6 +141,14 @@ class CoreTest {
         assertTrue("\"DoubleClickSpeed\"=\"300\"" in r.readText())
     }
 
+    @Test fun `a game its anti-cheat starts comes to the desktop that hears the mouse`() {
+        val r = temp.newFile("home.reg").apply { writeText("WINE REGISTRY Version 2\n\n[Software\\\\Wine\\\\Explorer\\\\Desktops] 1\n\"Default\"=\"1280x720\"\n") }
+        repeat(2) { WindowsFolder.home(r) }
+        val t = r.readText()
+        assertTrue(t, Regex("\\[Software\\\\\\\\Wine\\\\\\\\Explorer\\][^\n]*\n\"Desktop\"=\"dg\"\n").containsMatchIn(t))
+        assertEquals(2, t.split("\"Desktop\"").size); assertTrue("\"Default\"=\"1280x720\"" in t)
+    }
+
     @Test fun `saves change over to another Windows folder`() {
         val game = temp.newFolder("g"); val a = File(game, "windows-arm"); val b = File(game, "windows")
         File(a, "drive_c/users/xuser/Documents/s").apply { parentFile!!.mkdirs(); writeText("newer") }

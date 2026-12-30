@@ -149,6 +149,7 @@ object WindowsFolder {
         // Windows takes two taps within half a second for a double click; with a finger that opens things by accident.
         if ("\"DoubleClickSpeed\"=\"$DOUBLE_CLICK\"" !in registry.readText()) Registry(registry).set("Control Panel\\Mouse", "DoubleClickSpeed", DOUBLE_CLICK).save()
         desktop(registry, Runner.size(game))
+        if (wine.kind == Kind.LINUX) home(registry)
         videos(game, dir, wine)
         if (WindowsPart.DOTNET in windowsParts) dotNet(dir, wine)
         if (WindowsPart.PHYSX in windowsParts) physX(File(dir, "system.reg"))
@@ -186,6 +187,18 @@ object WindowsFolder {
         if ("\n\"Default\"=\"$size\"\n" in has + "\n") return
         Registry(registry).set("Software\\Wine\\Explorer\\Desktops", "Default", size).save()
     }
+
+    /**
+     * The desktop of a program that was not told one. The starter of an anti-cheat does not pass it on, and the game
+     * then ran on Wine's hidden "Default": it was seen, but mouse and keyboard went to the one it had been started from.
+     */
+    internal fun home(registry: File) {
+        val has = registry.readText(Charsets.ISO_8859_1).substringAfter("[Software\\\\Wine\\\\Explorer]", "").substringBefore("\n[")
+        if ("\n\"Desktop\"=\"$GAMES\"\n" !in has + "\n") Registry(registry).set("Software\\Wine\\Explorer", "Desktop", GAMES).save()
+    }
+
+    /** What the desktop of a game is called (Runner.start). */
+    const val GAMES = "dg"
 
     private const val DOUBLE_CLICK = "300"
 

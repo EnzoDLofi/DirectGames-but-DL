@@ -389,7 +389,7 @@ class Runner private constructor(private val process: Process, private val env: 
                 else -> (store?.exe ?: exe).let { command(it, if (com.directgames.stores.Ea.on(game)) WindowsFolder.path(it) else Drives.path(it, drives)) } + if (program == null) arguments else emptyList()
             }
             // By this name Wine knows the desktop that has a taskbar and a Start menu.
-            val desk = "/desktop=${if (desktop) "shell" else "dg"},$size"
+            val desk = "/desktop=${if (desktop) "shell" else WindowsFolder.GAMES},$size"
             val command = wine.program("wine", Cores.before(plan)) + "explorer" + desk + if (desktop) listOf("C:\\windows\\stay.exe") else what
             if (desktop) {
                 val own = drives.firstOrNull { it.letter == 'g' }?.folder
