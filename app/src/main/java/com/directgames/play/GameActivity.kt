@@ -62,7 +62,8 @@ class GameActivity : PlayScreen() {
 
         /** Starts [game], or [program] in the game's Windows folder, or only its [desktop]. */
         fun open(context: Context, game: GameEntry, program: java.io.File? = null, desktop: Boolean = false, /** How a Steam game starts this time. */ how: String? = null, offline: Boolean = false, battleye: Boolean? = null) =
-            if (game.mac) MacActivity.open(context, game) else context.startActivity(Intent(context, GameActivity::class.java).putExtra("how", how).apply { battleye?.let { putExtra("battleye", it) } }.putExtra("offline", offline).putExtra("game", game.id).putExtra("program", program?.path).putExtra("desktop", desktop))
+            if (com.directgames.core.Move.moves(game.id)) android.widget.Toast.makeText(context, com.directgames.core.Words.of("The game is being moved"), android.widget.Toast.LENGTH_LONG).show()
+            else if (game.mac) MacActivity.open(context, game) else context.startActivity(Intent(context, GameActivity::class.java).putExtra("how", how).apply { battleye?.let { putExtra("battleye", it) } }.putExtra("offline", offline).putExtra("game", game.id).putExtra("program", program?.path).putExtra("desktop", desktop))
     }
 
     var game by mutableStateOf<GameEntry?>(null); private set
@@ -109,6 +110,7 @@ class GameActivity : PlayScreen() {
             ?.let { g -> val how = intent.getStringExtra("how"); if (how == null) g else g.copy(origin = g.origin?.copy(options = g.origin.options + ("start" to how) + ("offline" to if (intent.getBooleanExtra("offline", false)) "on" else "off"))) }
         if (entry == null) { finish(); return }
         game = entry
+        com.directgames.core.Move.screens[this] = entry.id
         Handling.now = Handling.of(entry)
         turnTo()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -889,6 +891,7 @@ class GameActivity : PlayScreen() {
     }
 
     override fun onDestroy() {
+        com.directgames.core.Move.screens -= this
         ui.removeCallbacks(tick)
         Engine.listeners -= news
         writer.shutdown()

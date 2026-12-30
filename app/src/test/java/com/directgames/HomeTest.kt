@@ -773,6 +773,83 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         rule.onNodeWithText("Download: 11 GB · On disk: 20 GB · ", substring = true).assertExists()
     }
 
+    /** A phone with a card, and games on both; [body] gets the two. */
+    private fun stored(body: (File, File) -> Unit) {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        val top = java.nio.file.Files.createTempDirectory("stored").toFile()
+        val (phone, card) = File(top, "phone") to File(top, "card")
+        val manager = org.robolectric.Shadows.shadowOf(app.getSystemService(android.os.storage.StorageManager::class.java))
+        for ((n, d) in listOf("primary" to phone, "AAAA-BBBB" to card)) { d.mkdirs(); manager.addStorageVolume(org.robolectric.shadows.StorageVolumeBuilder(n, d, n, android.os.Process.myUserHandle(), android.os.Environment.MEDIA_MOUNTED).setIsPrimary(d == phone).setIsRemovable(d == card).build()) }
+        fun blocks(gb: Int) = gb * (1 shl 18)
+        org.robolectric.shadows.ShadowStatFs.registerStats(phone, blocks(486), blocks(74), blocks(74)); org.robolectric.shadows.ShadowStatFs.registerStats(card, blocks(990), blocks(83), blocks(83))
+        fun game(id: String, name: String, place: File, gb: Double, own: Boolean, colour: Int) {
+            val dir = File(place, if (own) "DirectGames/Games/$name" else "Winlator/Games/$name")
+            File(dir, "game.exe").apply { parentFile!!.mkdirs(); writeText("MZ") }
+            // Files with a size and nothing in them.
+            java.io.RandomAccessFile(File(dir, "data.pak"), "rw").use { it.setLength((gb * (1L shl 30)).toLong()) }
+            val g = GameEntry(id, name, File(dir, "game.exe").path, lastPlayed = 1, artDate = Long.MAX_VALUE, origin = if (own) Origin(StoreId.STEAM, id, options = mapOf("place" to dir.path)) else null)
+            Library.put(g); art(g.cover, 200, 300, colour, 0xFF111827.toInt())
+            fun kept(path: String, mb: Int) = java.io.RandomAccessFile(File(g.folder, path).apply { parentFile!!.mkdirs() }, "rw").use { it.setLength(mb.toLong() shl 20) }
+            kept("cache/driver-x/a", (gb * 9).toInt() + 3); kept("windows/user.reg", 20)
+        }
+        for (g in listOf("g1", "g2")) Library.load().firstOrNull { it.id == g }?.let { Library.remove(it, true) }
+        game("s1", "STAR WARS Jedi: Survivor", phone, 140.0, true, 0xFFB91C1C.toInt()); game("s2", "Grand Theft Auto V Legacy", card, 130.0, true, 0xFF15803D.toInt()); game("s3", "Halo Infinite", phone, 73.0, true, 0xFF1D4ED8.toInt())
+        game("s4", "Titanfall 2", card, 72.0, false, 0xFFEA580C.toInt()); game("s5", "Brawlhalla", phone, 0.003, true, 0xFF9333EA.toInt())
+        for ((i, n) in listOf("2026-12-28 auto", "2026-12-29 auto", "2026-12-29").withIndex()) File(Saves.folder(Library.load().first { it.id == "s5" }).apply { mkdirs() }, "$n.zip").let { z -> Saves.write(mapOf("windows/users/x/a" to File(phone, "DirectGames/Games/Brawlhalla/game.exe")), "m$i", z); z.setLastModified(1_790_000_000_000 + i) }
+        scene.onActivity { it.visits.intValue++ }; rule.waitForIdle()
+        try { body(phone, card) } finally { Move.current = null; Wipe.folder(top, top.parentFile!!) }
+    }
+
+    @Test fun `the storage page says what takes how much`() = stored { _, _ ->
+        rule.onAllNodesWithText("Settings").onFirst().performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Device").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Storage").performClick(); comes("Internal · 140 GB"); comes("SD · 130 GB"); settle(); shot("storage-games")
+        rule.onNodeWithText("74 GB free of 486 GB").assertExists(); rule.onNodeWithText("83 GB free of 990 GB").assertExists()
+        // The largest first.
+        fun top(t: String) = rule.onNodeWithText(t).fetchSemanticsNode().positionInRoot.y
+        assertTrue(top("STAR WARS Jedi: Survivor") < top("Grand Theft Auto V Legacy") && top("Grand Theft Auto V Legacy") < top("Halo Infinite"))
+        rule.onNodeWithText("App").performClick(); comes("Saved code and shaders"); rule.waitUntil(15_000) { rule.onAllNodesWithText("…").fetchSemanticsNodes().isEmpty() }; settle(); shot("storage-app")
+        for (t in listOf("Wine, drivers and other parts", "Save backups", "Windows folders of the games", "Game art")) rule.onNodeWithText(t).assertExists()
+        rule.onNodeWithText("Saved code and shaders").performClick(); comes("Clear all"); shot("storage-code")
+        rule.onNodeWithText("Halo Infinite").performClick(); rule.waitForIdle(); shot("storage-code-clear")
+        val code = Library.load().associate { it.id to File(it.folder, "cache") }
+        rule.onNodeWithText("Clear").performClick(); comes("Wine, drivers and other parts")
+        assertEquals(listOf(false, true, true), listOf("s3", "s1", "s2").map { code[it]!!.exists() }); assertTrue(File(Paths.games, "s3/windows/user.reg").isFile)
+        rule.onNodeWithText("Windows folders of the games").performClick(); rule.waitForIdle(); rule.onNodeWithText("Titanfall 2").assertExists(); press(android.view.KeyEvent.KEYCODE_BACK)
+        rule.onNodeWithText("Wine, drivers and other parts").performClick(); rule.waitForIdle(); shot("storage-parts"); press(android.view.KeyEvent.KEYCODE_BACK)
+        // A game's own sheet, the same as in its menu. One added by hand stays where the user has put it.
+        rule.onNodeWithText("Games", useUnmergedTree = true).performClick(); comes("Titanfall 2")
+        rule.onNodeWithText("Titanfall 2").performScrollTo().performClick(); comes("Titanfall 2  ·  Storage"); comes("SD card"); settle(); shot("storage-by-hand")
+        rule.onNodeWithText("Remove").assertExists(); rule.onNodeWithText("Where").performClick(); rule.waitForIdle()
+        rule.onAllNodesWithText("Internal storage").assertCountEquals(0)
+    }
+
+    @Test fun `a game is moved to the card, and its backups are cleared`() = stored { phone, card ->
+        fun of() = Library.load().first { it.id == "s5" }
+        val was = File(phone, "DirectGames/Games/Brawlhalla"); val now = File(card, "DirectGames/Games/Brawlhalla")
+        fun open() { scene.onActivity { a -> a.setContent { com.directgames.ui.AppTheme { com.directgames.ui.GameStorageSheet(a, of(), {}, {}, {}) } } }; comes("Brawlhalla  ·  Storage"); settle() }
+        open(); shot("storage-game")
+        rule.onNodeWithText("Where").performClick(); rule.waitForIdle(); settle(); shot("storage-where")
+        rule.onNodeWithText("SD card").performClick(); comes("Move to SD card?"); shot("storage-move")
+        rule.onNodeWithText("Keep").performClick(); comes("Where"); assertTrue(was.isDirectory)
+        // While it is on its way.
+        scene.onActivity { Move.current = Move.Job(of(), was, now).apply { done = 1L shl 30; total = 3L shl 30 } }; comes("Moving"); shot("storage-moving")
+        rule.onNodeWithText("1.0 GB of 3.0 GB").assertExists()
+        assertTrue(runCatching { Library.remove(of(), true) }.isFailure)
+        rule.onNodeWithText("Stop").performClick(); assertTrue(Move.current!!.stopped); scene.onActivity { Move.current = null }; comes("Where")
+        rule.onNodeWithText("Where").performClick(); rule.waitForIdle(); rule.onNodeWithText("SD card").performClick(); comes("Move to SD card?")
+        rule.onNodeWithText("Move").performClick(); rule.waitUntil(20_000) { shadows(); Move.current == null }; settle()
+        assertEquals(listOf(File(now, "game.exe").path, now.path), of().let { listOf(it.exe, it.origin!!.options["place"]) })
+        assertEquals("MZ", File(now, "game.exe").readText()); assertEquals(setOf("game.exe", "data.pak"), now.list()!!.toSet()); assertFalse(was.exists()); assertFalse(File(Paths.files, "stores/moving.json").exists())
+        comes("SD card"); shot("storage-moved")
+        // Automatic backups go; the one made by hand only when it is asked for.
+        rule.onNodeWithText("Save backups").performClick(); rule.waitForIdle(); shot("storage-backups")
+        rule.onNodeWithText("Clear").performClick(); comes("Where"); settle()
+        assertEquals(listOf("2026-12-29.zip"), Saves.list(of()).map { it.file.name })
+        rule.onNodeWithText("Uninstall").performClick(); comes("Uninstall Brawlhalla?"); shot("storage-uninstall")
+    }
+    private fun shadows() = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+
     @Test fun `a language that could not be asked for can be asked for again`() {
         val app = ApplicationProvider.getApplicationContext<android.app.Application>()
         org.robolectric.Shadows.shadowOf(app.getSystemService(android.os.storage.StorageManager::class.java)).addStorageVolume(

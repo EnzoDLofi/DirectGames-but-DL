@@ -112,7 +112,7 @@ object Details {
         return n?.takeIf { it > 0 && go() }?.also { sizes[game.id + game.exe] = it }
     }
 
-    private fun place(game: GameEntry): File? = (game.origin?.options?.get("place")?.let(::File) ?: GameNames.own(File(game.exe)))?.takeIf { it.isDirectory }
+    internal fun place(game: GameEntry): File? = (game.origin?.options?.get("place")?.let(::File) ?: GameNames.own(File(game.exe)))?.takeIf { it.isDirectory }
 
     /** Everything below [dir]. Links are not followed. */
     internal fun bytes(dir: File, go: () -> Boolean = { true }): Long {

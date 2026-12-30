@@ -81,6 +81,7 @@ fun Home(activity: MainActivity) {
     LaunchedEffect(Unit) {
         Downloads.open(activity)
         Downloads.finished = { activity.runOnUiThread { reload() } }
+        Move.ended = { _, problem -> reload(); if (problem != null) Toast.makeText(activity, problem, Toast.LENGTH_LONG).show() }
         Ports.open(activity); PortPlay.init(activity)
         withContext(Dispatchers.IO) { Shelf.open(); if (Shelf.old) Shelf.refresh() }
     }

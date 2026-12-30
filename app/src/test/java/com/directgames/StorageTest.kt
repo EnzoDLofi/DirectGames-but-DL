@@ -45,7 +45,7 @@ class StorageTest {
         for (n in away) assertTrue(n, Saves.comesAgain("windows/$n"))
         // They come along when a game changes its Wine.
         val (from, to) = temp.newFolder("g", "a") to temp.newFolder("g2", "b")
-        for (n in stay) put(from, "drive_c/$n")
+        for (n in stay) put(from, "drive_c/$n", n)
         Saves.move(from, to)
         for (n in stay) assertEquals(n, File(to, "drive_c/$n").readText())
         safe()
@@ -96,5 +96,119 @@ class StorageTest {
         // One with little to gain is not touched, nor one that is broken.
         val small = zip(dir, "2 auto", 2, stay[0], away[1]); val was = small.readBytes(); Saves.slim(small); assertArrayEquals(was, small.readBytes())
         val bad = put(dir, "3 auto.zip", "x"); assertTrue(runCatching { Saves.slim(bad) }.isFailure); assertEquals("x", bad.readText())
+    }
+
+    // ---- moving a game
+
+    private class Trip(val from: File, val to: File) {
+        var named = false; var says: String? = null; var bytes = 0L to 0L
+        fun go(exe: String? = "bin/Game.exe", free: Long = Long.MAX_VALUE, on: Trip.() -> Boolean = { true }, enter: Trip.() -> Boolean = { named = true; true }) =
+            runCatching { Move.carry(from, to, exe, { free }, 4096, { on() }, { d, all -> bytes = d to all }, { says = it }) { enter() } }
+        /** The old copy is whole, and of the new one there is nothing. */
+        fun nothing(files: Map<String, String>) { assertFalse(named); assertEquals(emptyList<String>(), to.parentFile!!.list()!!.toList()); assertEquals(files, all(from)) }
+        companion object { fun all(d: File) = d.walkTopDown().onEnter { !Files.isSymbolicLink(it.toPath()) }.filter { it.isFile && !Files.isSymbolicLink(it.toPath()) }.associate { it.relativeTo(d).path to it.readText() } }
+    }
+
+    private fun trip(name: String = "Game: a story"): Trip {
+        val from = File(temp.newFolder(), "DirectGames/Games/$name")
+        put(from, "bin/Game.exe", "MZ" + "x".repeat(300_000)); put(from, ".directgames.json", "{}"); put(from, "data/pack.bin", "p".repeat(3_000_000)); put(from, "data/empty", ""); File(from, "saves/none").mkdirs()
+        File(from, "data/pack.bin").setLastModified(1_600_000_000_000)
+        return Trip(from, File(File(temp.newFolder(), "DirectGames/Games").apply { mkdirs() }, name))
+    }
+
+    @Test fun `a game goes to another storage with all its files`() {
+        val t = trip()
+        val was = Trip.all(t.from)
+        // While it is copied it has another name, and the old one stays until the library has been told.
+        var seen = false
+        assertTrue(t.go(on = { if (to.parentFile!!.list()!!.toList() == listOf(to.name + ".moving")) seen = true; true }) { assertEquals(was, Trip.all(from)); assertTrue(File(to, "bin/Game.exe").isFile); named = true; true }.isSuccess)
+        assertTrue(seen && t.named)
+        assertEquals(was, Trip.all(t.to)); assertEquals(was, Trip.all(t.from))
+        assertTrue(File(t.to, "saves/none").isDirectory); assertEquals(1_600_000_000_000, File(t.to, "data/pack.bin").lastModified())
+        assertEquals("Checking files", t.says); assertEquals(t.bytes.second, t.bytes.first); assertEquals(3_300_004L, t.bytes.second)
+        assertEquals(listOf(t.to.name), t.to.parentFile!!.list()!!.toList())
+    }
+
+    @Test fun `a move that is stopped or fails leaves the game where it was`() {
+        for (at in listOf(1, 2, 4, 6, 8)) { var n = 0; val t = trip(); val was = Trip.all(t.from); assertTrue("$at", t.go(on = { ++n < at }).exceptionOrNull() is com.directgames.stores.Stopped); t.nothing(was) }
+        trip().let { t -> val was = Trip.all(t.from); assertEquals("Not enough space", t.go(free = 3_400_000).exceptionOrNull()!!.message); t.nothing(was) }
+        // The library does not take it.
+        trip().let { t -> val was = Trip.all(t.from); assertTrue(t.go { false }.isFailure); t.nothing(was) }
+        // A file that changes meanwhile.
+        trip().let { t -> var n = 0; assertTrue(t.go(on = { if (++n == 6) File(from, "late.txt").writeText("x"); true }).isFailure); t.nothing(Trip.all(t.from)) }
+        // What is already there is somebody's.
+        trip().let { t -> put(t.to, "mine.txt", "mine"); assertTrue(t.go().isFailure); assertEquals("mine", File(t.to, "mine.txt").readText()); assertEquals(1, t.to.parentFile!!.list()!!.size) }
+    }
+
+    @Test fun `a copy that differs is found`() {
+        val t = trip(); val tree = Move.look(t.from)
+        val copy = temp.newFolder("copy"); t.from.copyRecursively(copy, overwrite = true)
+        fun same() = runCatching { Move.compare(t.from, copy, tree, "bin/Game.exe") { true } }.isSuccess
+        assertTrue(same())
+        fun with(name: String, at: Int, ok: Boolean) { val f = File(copy, name); val b = f.readBytes(); f.writeBytes(b.copyOf().also { it[at] = 1 }); assertEquals("$name $at", ok, same()); f.writeBytes(b) }
+        // The program throughout, the others at three places.
+        for (at in listOf(0, 100_000, 300_001)) with("bin/Game.exe", at, false)
+        for (at in listOf(0, 1_500_000, 2_999_999)) with("data/pack.bin", at, false)
+        with("data/pack.bin", 700_000, true)
+        File(copy, "more").writeText(""); assertFalse(same()); File(copy, "more").delete(); File(copy, "data/empty").delete(); assertFalse(same())
+    }
+
+    @Test fun `a move never follows a link`() {
+        val t = trip()
+        link(File(t.from, "out"), dear); link(File(t.from, "data/gone"), File("/nowhere"))
+        Files.createSymbolicLink(File(t.from, "own").toPath(), File("data/pack.bin").toPath())
+        assertTrue(t.go().isSuccess)
+        assertEquals(dear.path, Files.readSymbolicLink(File(t.to, "out").toPath()).toString()); assertEquals("data/pack.bin", Files.readSymbolicLink(File(t.to, "own").toPath()).toString())
+        assertFalse("only the game's own", t.bytes.second > 3_300_004)
+        // The old copy goes, with its links and not with what they lead to.
+        Wipe.folder(t.from, t.from.parentFile!!); assertFalse(t.from.exists()); safe()
+        // Stopped, the new one goes the same way.
+        val s = trip(); link(File(s.from, "out"), dear); var n = 0
+        assertTrue(s.go(on = { ++n < 5 }).isFailure); assertEquals(0, s.to.parentFile!!.list()!!.size); safe()
+        // A link to the game's own old place would lead nowhere afterwards.
+        val o = trip(); link(File(o.from, "self"), File(o.from, "data")); val was = Trip.all(o.from)
+        assertTrue(o.go().isFailure); o.nothing(was)
+    }
+
+    @Test fun `after an interruption one whole game is left`() {
+        fun games(): Pair<File, File> = trip().let { t -> link(File(t.from, "out"), dear); put(t.to, "bin/Game.exe"); link(File(t.to, "out"), dear); put(File(t.to.path + ".moving"), "half"); link(File(t.to.path + ".moving/out"), dear); t.from to t.to }
+        val wiped = ArrayList<File>()
+        fun tidy(from: File, to: File, old: Boolean, new: Boolean) = Move.tidy(from, to, old, new) { wiped += it }
+        // Before the library was told: the new one goes, if it is one of a move.
+        games().let { (a, b) -> File(b, Move.MARK).writeText(""); assertTrue(tidy(a, b, true, false)); assertTrue(File(a, "bin/Game.exe").isFile); assertEquals(0, b.parentFile!!.list()!!.size) }
+        games().let { (a, b) -> assertTrue(tidy(a, b, true, false)); assertTrue(File(a, "bin/Game.exe").isFile); assertEquals(listOf(b.name), b.parentFile!!.list()!!.toList()) }
+        assertEquals(emptyList<File>(), wiped)
+        // After it: the old one goes.
+        games().let { (a, b) -> File(b, Move.MARK).writeText(""); assertTrue(tidy(a, b, false, true)); assertEquals(listOf(a), wiped); assertTrue(File(b, "bin/Game.exe").isFile && !File(b, Move.MARK).exists()) }
+        // Nothing known: both stay.
+        wiped.clear()
+        games().let { (a, b) -> File(b, Move.MARK).writeText(""); assertFalse(tidy(a, b, false, false)); assertTrue(File(a, "bin/Game.exe").isFile && File(b, "bin/Game.exe").isFile) }
+        assertEquals(emptyList<File>(), wiped); safe()
+    }
+
+    @Test fun `the library names the new place everywhere`() {
+        val from = File("/storage/emulated/0/DirectGames/Games/DOOM"); val to = File("/storage/AAAA-BBBB/DirectGames/Games/DOOM")
+        val g = GameEntry("g", "DOOM", "$from/bin/doom.exe", """-mod "Z:\storage\emulated\0\DirectGames\Games\DOOM\mods" -x $from Eternal/a""", saveFolder = "$from/base/savegame", variables = "A=$from\nB=$from/x\nC=${from}2", clip = "https://x.y/z",
+            origin = com.directgames.stores.Origin(com.directgames.stores.StoreId.STEAM, "1", options = mapOf("place" to from.path, "start" to "lite")))
+        val m = Move.moved(g, from, to)
+        assertEquals("$to/bin/doom.exe", m.exe); assertEquals("$to/base/savegame", m.saveFolder); assertEquals(mapOf("place" to to.path, "start" to "lite"), m.origin!!.options)
+        assertEquals("""-mod "Z:\storage\AAAA-BBBB\DirectGames\Games\DOOM\mods" -x $from Eternal/a""", m.arguments)
+        assertEquals("A=$to\nB=$to/x\nC=${from}2", m.variables); assertEquals("https://x.y/z", m.clip)
+        // Saves elsewhere stay there, and a game of a longer name is another one.
+        assertEquals("$from Eternal/s", Move.moved(g.copy(saveFolder = "$from Eternal/s"), from, to).saveFolder)
+        assertEquals("a name of the drive", "G:\\DOOM\\bin\\doom.exe", Drives.path(File(m.exe), listOf(Drives.Drive('g', "", to.parentFile!!))))
+        assertEquals(Drives.path(File(g.exe), listOf(Drives.Drive('g', "", from.parentFile!!))), Drives.path(File(m.exe), listOf(Drives.Drive('g', "", to.parentFile!!))))
+    }
+
+    // ---- what takes how much
+
+    @Test fun `sizes are counted and code is cleared without leaving the folder`() {
+        val home = temp.newFolder("files"); val g = File(home, "games/g1")
+        put(g, "cache/code-FEX/a", "12345"); put(g, "cache/driver-x/b", "123"); link(File(g, "cache/out"), dear); put(g, "windows/user.reg", "1234"); link(File(g, "windows/dosdevices/z:"), dear)
+        assertEquals(8, Details.bytes(File(g, "cache"))); assertEquals(12, Details.bytes(g))
+        Space.clear(File(g, "cache"), home)
+        assertFalse(File(g, "cache").exists()); assertEquals(4, Details.bytes(g)); assertTrue(File(g, "windows/user.reg").isFile); safe()
+        val places = listOf(File("/storage/emulated/0"), File("/storage/AAAA-BBBB"))
+        assertEquals(places[1], Space.on("/storage/AAAA-BBBB/a/b.exe", places) { it }); assertEquals(null, Space.on("/storage/AAAA-BBBB2/b.exe", places) { it })
     }
 }

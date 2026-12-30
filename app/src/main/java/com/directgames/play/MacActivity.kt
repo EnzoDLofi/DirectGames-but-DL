@@ -68,12 +68,15 @@ class MacActivity : ComponentActivity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         game = Library.load().firstOrNull { it.id == intent.getStringExtra("game") } ?: run { finish(); return }
+        com.directgames.core.Move.screens[this] = game.id
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         window.setDecorFitsSystemWindows(false)
         setContent { MacDoor(this) }
         if (state?.getBoolean(PLAYING) == true) { playing = true; began = state.getLong(BEGAN); log = state.getString(LOG); step = CLOSING }
         else thread(name = "mac") { prepare() }
     }
+
+    override fun onDestroy() { com.directgames.core.Move.screens -= this; super.onDestroy() }
 
     override fun onSaveInstanceState(out: Bundle) {
         super.onSaveInstanceState(out)

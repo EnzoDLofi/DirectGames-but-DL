@@ -576,6 +576,9 @@ class Runner private constructor(private val process: Process, private val env: 
             }
         }
 
+        /** Something of [game] is still running. */
+        fun lives(game: GameEntry) = processes(File(game.folder, "windows").path).isNotEmpty()
+
         fun killLeftovers(prefix: String) = processes(prefix).forEach { android.os.Process.killProcess(it) }
     }
 }

@@ -401,6 +401,7 @@ fun SettingsPage(activity: MainActivity, files: (() -> Unit) -> Unit) {
                         }
                     }
                     6 -> {
+                        Line("Storage", looked(version) { Words.of("{} free", Words.of(size(Downloads.free(android.os.Environment.getExternalStorageDirectory())))) }) { open = "storage" }
                         Line("Language", languageName()) { open = "language" }
                         Line("Device info") { open = "device" }
                         var asks by remember { mutableStateOf(false) }
@@ -431,6 +432,7 @@ fun SettingsPage(activity: MainActivity, files: (() -> Unit) -> Unit) {
         "cores" -> version.let { CoresSheet(Settings.cores, Settings.coresSeen, remember { com.directgames.core.CpuCores.read().map { it.index } }, { open = "" }, { Settings.coresSeen = it; version++ }) { Settings.cores = it; version++ } }
         "language" -> LanguageSheet { open = ""; version++ }
         "device" -> DeviceSheet { open = "" }
+        "storage" -> StorageSheet(activity) { open = ""; version++ }
         "layout" -> GameLayoutSheet(androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }, { version++ }) { open = "" }
         "place" -> FilePicker("Save logs in", { open = "" }, folder = true, accept = { false }) { f -> Settings.logPlace = f.path; open = ""; version++ }
         "logs" -> {
@@ -497,26 +499,8 @@ fun GameOptions(activity: MainActivity, start: GameEntry, onClose: () -> Unit, f
         open == "translator" -> TranslatorSheet(Translation(game) { how -> keep(how) }, { open = ""; lastPart = null }, { add(it) }, lastPart)
         open == "variables" -> VariablesSheet(game.variables, { open = "" }) { n -> keep { it.copy(variables = n) } }
         open == "cores" -> CoresSheet(game.cores, game.coresSeen ?: Settings.coresSeen, remember(game.id) { game.copy(cores = null).let { g -> Cores.plan(g)?.cores ?: com.directgames.core.CpuCores.read().map { it.index } } }, { open = "" }, { v -> keep { it.copy(coresSeen = v) } }) { v -> keep { it.copy(cores = v) } }
-        open == "remove" -> {
-            var saves by remember { mutableStateOf(false) }
-            // Only a folder our own download list made is taken away with the game.
-            val files = remember { Downloads.ours(game) }
-            var busy by remember { mutableStateOf(false) }
-            if (busy) Sheet(Words.of(if (files != null) "Uninstalling {}" else "Removing {}", game.name), {}) { LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp)) }
-            else Sheet(Words.of(if (files != null) "Uninstall {}" else "Remove {}", game.name) + "?", { open = "" }, bottom = {
-                PillButton("Keep") { open = "" }
-                PillButton(if (files != null) "Uninstall" else "Remove", main = true) {
-                    busy = true
-                    scope.launch {
-                        val r = withContext(Dispatchers.IO) { runCatching { Library.remove(game, saves) } }
-                        busy = false
-                        r.onFailure { Toast.makeText(activity, it.message ?: "That did not work", Toast.LENGTH_LONG).show(); return@launch }
-                        if (files != null) kotlin.concurrent.thread(name = "uninstall") { Downloads.wipe(files) }
-                        onClose()
-                    }
-                }
-            }) { if (game.app == null) Line("Delete its saves too", chosen = saves) { saves = !saves } }
-        }
+        open == "remove" -> RemoveSheet(activity, game, { open = "" }, onClose)
+        open == "storage" -> GameStorageSheet(activity, game, { open = "" }, { game = it }, onClose)
         // Android runs it; only its place in the library is ours.
         game.app != null -> Sheet(game.name, onClose, tabs = listOf("Game", "Art"), tab = tab, onTab = { tab = it }) {
             if (tab == 0) {
@@ -532,6 +516,7 @@ fun GameOptions(activity: MainActivity, start: GameEntry, onClose: () -> Unit, f
                 "Store" -> StoreLines(activity, game, onClose) { o -> keep { it.copy(origin = it.origin?.copy(options = o)) } }
                 "Game" -> {
                     Line("Saves") { open = "saves" }
+                    Line("Storage", storageSays(game)) { open = "storage" }
                     Line("Name", game.name) { open = "name" }
                     Line("Start options", game.arguments.ifEmpty { "None" }) { open = "arguments" }
                     // Only for a game added by hand that has Ubisoft's or EA's part in it.
@@ -583,6 +568,30 @@ fun GameOptions(activity: MainActivity, start: GameEntry, onClose: () -> Unit, f
     }
 }
 
+/** Takes a game out of the library, and its files with it where our own list has put them there. */
+@Composable
+internal fun RemoveSheet(activity: MainActivity, game: GameEntry, onClose: () -> Unit, onGone: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var saves by remember { mutableStateOf(false) }
+    // Only a folder our own download list made is taken away with the game.
+    val files = remember { Downloads.ours(game) }
+    var busy by remember { mutableStateOf(false) }
+    if (busy) Sheet(Words.of(if (files != null) "Uninstalling {}" else "Removing {}", game.name), {}) { LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp)) }
+    else Sheet(Words.of(if (files != null) "Uninstall {}" else "Remove {}", game.name) + "?", onClose, bottom = {
+        PillButton("Keep") { onClose() }
+        PillButton(if (files != null) "Uninstall" else "Remove", main = true) {
+            busy = true
+            scope.launch {
+                val r = withContext(Dispatchers.IO) { runCatching { Library.remove(game, saves) } }
+                busy = false
+                r.onFailure { Toast.makeText(activity, it.message ?: "That did not work", Toast.LENGTH_LONG).show(); return@launch }
+                if (files != null) kotlin.concurrent.thread(name = "uninstall") { Downloads.wipe(files) }
+                onGone()
+            }
+        }
+    }) { if (game.app == null) Line("Delete its saves too", chosen = saves) { saves = !saves } }
+}
+
 /** Sends the logs of one game; nothing before its first start. */
 @Composable
 internal fun ShareLog(logs: File?) {
@@ -601,6 +610,7 @@ private fun MacOptions(activity: MainActivity, game: GameEntry, rates: List<Floa
             "Store" -> StoreLines(activity, game, onClose) { o -> keep { it.copy(origin = it.origin?.copy(options = o)) } }
             "Game" -> {
                 Line("Saves") { open("saves") }
+                Line("Storage", storageSays(game)) { open("storage") }
                 Line("Name", game.name) { open("name") }
                 Line("Start options", game.arguments.ifEmpty { "None" }) { open("arguments") }
                 Line("Use recommended") { keep { it.copy(size = null, limit = null, hz = 0, shape = 0, look = Look(), plainLimit = null, lookDriver = null, parts = emptyMap(), cores = null) } }

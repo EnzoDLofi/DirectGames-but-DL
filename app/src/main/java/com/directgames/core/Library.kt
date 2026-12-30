@@ -238,6 +238,7 @@ object Library {
      * the saves cannot be kept. Takes a moment.
      */
     fun remove(game: GameEntry, deleteSaves: Boolean) {
+        if (Move.moves(game.id)) throw java.io.IOException("The game is being moved")
         if (deleteSaves) Saves.forget(game) else Saves.keep(game)
         alone { save(load().filter { it.id != game.id }) }
         listOf(game.cover, game.art, game.logo, game.icon).forEach { it.delete() }

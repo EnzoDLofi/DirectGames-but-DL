@@ -25,11 +25,12 @@ object Saves {
     internal const val KEEP = 2
     private const val AUTO = " auto"
 
-    private val root get() = File(Environment.getExternalStorageDirectory(), "DirectGames/Saves")
+    internal val root get() = File(Environment.getExternalStorageDirectory(), "DirectGames/Saves")
 
     fun folder(game: GameEntry) = File(root, game.name.replace(Regex("[^\\p{L}\\p{N} ._-]"), "").trim(' ', '.').ifEmpty { game.id })
 
-    fun list(game: GameEntry): List<Backup> = folder(game).listFiles().orEmpty().filter { it.extension.equals("zip", true) }
+    fun list(game: GameEntry): List<Backup> = list(folder(game))
+    fun list(dir: File): List<Backup> = dir.listFiles().orEmpty().filter { it.extension.equals("zip", true) }
         .map { Backup(it, it.nameWithoutExtension.endsWith(AUTO)) }.sortedByDescending { it.date }
 
     private val skip = Regex("""(^|/)(Temp|Temporary Internet Files|INetCache|INetCookies|History|CrashDumps|D3DSCache|NVIDIA|AMD|dxvk-cache|ShaderCache|GPUCache|Code Cache|Package Cache|Microsoft)(/|$)|^GOG\.com/Galaxy/""", RegexOption.IGNORE_CASE)
@@ -167,7 +168,8 @@ object Saves {
         done.writeText("1")
     }
 
-    /** Removes the backups [which] of a game; those that hold a removed game's saves stay. */
+    /** The backups in [dir] that may go: not those that hold the saves of a game that was taken out. */
+    fun free(dir: File): List<Backup> = waiting().let { w -> list(dir).filter { it.file.path !in w } }
     fun drop(which: List<Backup>) = synchronized(zips) { val w = waiting(); for (b in which) if (b.file.path !in w) b.file.delete() }
 
     fun write(files: Map<String, File>, mark: String, to: File) = ZipOutputStream(to.outputStream().buffered(1 shl 16)).use { z ->

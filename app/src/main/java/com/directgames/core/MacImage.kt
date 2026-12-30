@@ -72,7 +72,7 @@ class MacImage(val file: File) {
         stop = false; problem = null; speed = 0; state = State.WAITING
         if (this !in jobs) jobs += this
         app.startForegroundService(Intent(app, LoadService::class.java))
-        lane.execute { if (!stop) work(make); main.postDelayed({ if (!busy && !Downloads.busy && !Ports.busy && !Updates.loading) app.stopService(Intent(app, LoadService::class.java)) }, 1500) }
+        lane.execute { if (!stop) work(make); main.postDelayed({ if (!busy && !Downloads.busy && !Ports.busy && !Updates.loading && Move.current == null) app.stopService(Intent(app, LoadService::class.java)) }, 1500) }
     }
 
     private fun work(make: () -> DmgInstaller.Plan) {
