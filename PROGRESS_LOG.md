@@ -2,6 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-30 12:35 PM EST — Fixes by BannerBot (main)
+- Why: the owner wants to tell BannerBot in Discord to write a fix and hand the person a test build, only on his own word. It pushes bot/..., bot-fix.yml opens a draft pull request and builds all seven apps, signed like a release.
+- .github/bot-fix-check.sh (taken from main): only plain source under app/src and native; build files, scripts, workflows, keys and binaries stop the run. Signing is a job of its own, without any code of the branch.
+- app.yml can be called by it, with another version code. Other builds are unchanged.
+
 ## 2026-12-30 8:36 AM EST — Old packed parts are deleted by themselves (main)
 - Why: 16 drafts among the releases, seen when signed in (owner: "bloated"). The public count never had them: 4,326 downloads are the app alone.
 - 13 "Packed parts" drafts deleted at the owner's word, 8:32 AM: five nobody used, eight that only 0.6 to 0.8.1 name. Those versions cannot be packed anew without making their parts again; their APKs stay. Left: parts-9856e758 (main), parts-98e6d93d (feat/steam-browser), wine-headers-da03271e (media.yml).
