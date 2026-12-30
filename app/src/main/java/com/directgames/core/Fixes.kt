@@ -40,5 +40,7 @@ object Fixes {
     fun variables(fixes: List<String>): Map<String, String> = fixes.filter { it.matches(Regex("[A-Za-z0-9_]+=.*")) }.associate { it.substringBefore('=') to it.substringAfter('=') }
     /** The number of cores a game can take: null = any, 0 = no slow ones. */
     fun cores(fixes: List<String>): Int? = fixes.firstOrNull { it.startsWith("cores ") }?.substringAfter(' ')?.let { it.toIntOrNull() ?: 0 }
+    /** The smallest picture a game fits in: its window is larger than that of a smaller screen. */
+    fun size(fixes: List<String>): String? = fixes.firstOrNull { it.startsWith("size ") }?.substringAfter(' ')
     fun sync(fixes: List<String>): Sync? = fixes.firstOrNull { it.startsWith("sync ") }?.let { if (it == Sync.MANY) Sync.SERVER else Sync.byId(it.substringAfter(' ')) }
 }

@@ -71,8 +71,13 @@ pub fn offline_ready(prefix: &Path, id: u64, app: u32) -> bool {
 
 /// `offline`: with what Steam's client has kept, and without its servers.
 pub fn lite(start: &mut Start, me: &Account, game: &Game, social: bool, port: Option<u16>, task: &dyn Task) -> Res<()> {
-    let mut client = parts::get("steamlite", "SteamLite", &start.parts, task)?;
     let offline = start.options.get("offline").and_then(Value::as_str) == Some("on");
+    // Without a connection the browser would have nothing to show.
+    fs::create_dir_all(&start.prefix)?;
+    let browser = !offline && steam_browser::asked(&programs(&start.folder, &start.exe), &start.prefix.join("steam-browser.json"));
+    // SteamLite with the way to Steam's browser is only for the games that ask for it; the others keep theirs.
+    let with = if browser { match parts::get(steam_browser::LITE, "SteamLite", &start.parts, task) { Ok(c) => Some(c), Err(e) => { task.check()?; eprintln!("SteamLite with the browser: {e}"); None } } } else { None };
+    let mut client = match with { Some(c) => c, None => parts::get("steamlite", "SteamLite", &start.parts, task)? };
     // An older SteamLite would go on line all the same.
     let knows = |c: &Path| fs::read(c.join("steam.exe")).is_ok_and(|b| b.windows(16).any(|w| w == b"WN_STEAM_OFFLINE"));
     if offline && !knows(&client) {
@@ -124,8 +129,7 @@ pub fn lite(start: &mut Start, me: &Account, game: &Game, social: bool, port: Op
     let _ = fs::create_dir_all(events(start));
     let others = others(&start.folder, program.rsplit('\\').next().unwrap_or_default());
 
-    // Without a connection it would have nothing to show. A game that can do without must not wait for Valve's server.
-    let browser = !offline && steam_browser::asked(&programs(&start.folder, &start.exe), &start.prefix.join("steam-browser.json"));
+    // A game that can do without must not wait for Valve's server.
     let browser = if browser { match steam_browser::get(&client, &start.parts, task) { Ok(b) => b, Err(e) => { task.check()?; { eprintln!("Steam's browser: {e}"); None } } } } else { None };
     if let Some(b) = &browser { link_all(&b.join("bin"), &steam.join("bin"), Path::new(""))?; }
 
@@ -518,18 +522,24 @@ mod tests {
     fn steams_browser_only_for_the_game_that_asks() {
         let (mut s, g, d) = game();
         let me = Account { name: "player".into(), id: 76561197960265728 + 77, token: "secret".into() };
-        fs::write(d.join("parts/steamlite/browser.json"), r#"{"files":[{"url":"http://127.0.0.1:9/a","sha256":"aa","bytes":1}]}"#).unwrap();
+        // It comes with a SteamLite of its own; the games that do not ask keep theirs.
+        for n in ["steam.exe", "steamclient64.dll", "CommonFilesSteam/steamservice.dll"] { let f = d.join("parts/steamlite-browser").join(n); fs::create_dir_all(f.parent().unwrap()).unwrap(); fs::write(f, "with browser").unwrap(); }
+        fs::copy(d.join("parts/steamlite.json"), d.join("parts/steamlite-browser.json")).unwrap();
+        let agent = d.join("prefix/drive_c/Program Files (x86)/Steam/steam.exe");
+        fs::write(d.join("parts/steamlite-browser/browser.json"), r#"{"files":[{"url":"http://127.0.0.1:9/a","sha256":"aa","bytes":1}]}"#).unwrap();
         fs::create_dir_all(d.join("parts/steambrowser/bin/cef/cef.win64")).unwrap();
         fs::write(d.join("parts/steambrowser/bin/cef/cef.win64/steamwebhelper.exe"), "helper").unwrap();
         fs::write(d.join("parts/steambrowser/ready"), "aa").unwrap();
         let (helper, on) = (d.join("prefix/drive_c/Program Files (x86)/Steam/bin/cef/cef.win64/steamwebhelper.exe"), ("WN_STEAM_BROWSER".to_string(), "1".to_string()));
         lite(&mut s, &me, &g, true, None, &Quiet::default()).unwrap();
         assert!(!helper.exists() && !s.env.contains(&on));
+        assert_eq!(fs::read_to_string(&agent).unwrap(), "steamlite/steam.exe");
         // The starter does not ask, the game behind it does.
         fs::write(d.join("game/Real.exe"), "MZ STEAMHTMLSURFACE_INTERFACE_VERSION_005").unwrap();
         s.env.clear();
         lite(&mut s, &me, &g, true, None, &Quiet::default()).unwrap();
         assert!(fs::read_to_string(&helper).unwrap() == "helper" && s.env.contains(&on));
+        assert_eq!(fs::read_to_string(&agent).unwrap(), "with browser");
         // What cannot be loaded does not keep the game from starting.
         fs::remove_file(d.join("parts/steambrowser/ready")).unwrap();
         s.env.clear();

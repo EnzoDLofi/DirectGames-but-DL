@@ -157,3 +157,6 @@
 # DirectX 12 says what it lacks one step after "info".
 = VKD3D_DEBUG=fixme
 1240440 Halo Infinite
+# Its window is at least 1280x768 and a title high; on a smaller screen its lower edge is cut off.
+= size 1600x900
+1240440 Halo Infinite

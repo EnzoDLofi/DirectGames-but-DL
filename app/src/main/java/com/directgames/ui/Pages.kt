@@ -185,7 +185,7 @@ internal fun SizePick(now: String?, usual: String, onCustom: () -> Unit, set: (S
 @Composable
 internal fun SizeLine(game: GameEntry, set: (String?) -> Unit) {
     var own by remember { mutableStateOf(false) }
-    SizePick(game.size, Settings.size ?: Runner.usual(game), { own = true }, set)
+    SizePick(game.size, Runner.unsaid(game), { own = true }, set)
     if (own) SizeSheet(Runner.size(game), { own = false }) { own = false; set(it) }
 }
 
@@ -536,7 +536,7 @@ fun GameOptions(activity: MainActivity, start: GameEntry, onClose: () -> Unit, f
                     ControlLines(how, game.layout, true, version, { version++; keep { it } }, {}, { onClose(); com.directgames.play.EditorActivity.open(activity, game.id) }) { l -> keep { it.copy(layout = l) } }
                 }
                 "Screen" -> {
-                    SizePick(game.size, Settings.size ?: Runner.usual(game), { open = "size" }) { v -> keep { it.copy(size = v) } }
+                    SizePick(game.size, Runner.unsaid(game), { open = "size" }) { v -> keep { it.copy(size = v) } }
                     GameTurnPick(game.turn) { v -> keep { it.copy(turn = v) } }
                     PictureLines(game.shape, game.look, { v -> keep { it.copy(shape = v) } }) { l -> keep { it.copy(look = l) } }
                     LimitPick(game.limit, Settings.limit, game.look, game.hz, rates) { v -> keep { it.copy(limit = v) } }
@@ -633,7 +633,7 @@ private fun MacOptions(activity: MainActivity, game: GameEntry, rates: List<Floa
                 ControlLines(how, game.layout, true, version, ::changed, {}, { onClose(); com.directgames.play.EditorActivity.open(activity, game.id) }) { l -> keep { it.copy(layout = l) } }
             }
             "Screen" -> {
-                SizePick(game.size, Settings.size ?: Runner.usual(game), { open("size") }) { v -> keep { it.copy(size = v) } }
+                SizePick(game.size, Runner.unsaid(game), { open("size") }) { v -> keep { it.copy(size = v) } }
                 PictureLines(game.shape, game.look, { v -> keep { it.copy(shape = v) } }) { l -> keep { it.copy(look = l) } }
                 LimitPick(game.limit, Settings.limit, game.look, game.hz, rates) { v -> keep { it.copy(limit = v) } }
                 MadeLines(game.look, adding, { open("lossless") }) { l -> keep { it.with(l) } }

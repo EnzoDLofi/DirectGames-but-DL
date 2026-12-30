@@ -11,6 +11,8 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 use std::time::{Duration, UNIX_EPOCH};
 
+/// The package of SteamLite that knows this browser (parts.rs).
+pub const LITE: &str = "steamlite-browser";
 const NAME: &[u8] = b"STEAMHTMLSURFACE_INTERFACE_VERSION";
 
 /// Whether one of the game's programs asks for it. What was found is kept in `note`: some are half a gigabyte.
