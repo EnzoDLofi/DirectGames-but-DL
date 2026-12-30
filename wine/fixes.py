@@ -190,7 +190,6 @@ struct ipv4_route_data
 # From newer Wine (2026-04-30, "Don't count segments being allocated when reporting vector capacity", with its later
 # corrections of the sizes): a list that several threads add to handed out the mark of a part another thread was still
 # making as if it were memory. Halo Infinite wrote to it while loading its main menu.
-# Its twin for older programs, dlls/msvcp90/details.c, was corrected in Wine 11 already.
 name = "dlls/concrt140/details.c"
 p = wine / name
 s = p.read_text()
@@ -208,3 +207,12 @@ if "|| this->segment[i] == SEGMENT_ALLOC_MARKER)\n            return" not in s:
     assert "(BYTE**)" not in s.split("SEGMENT_ALLOC_MARKER ((void*)1)")[1].split("_Concurrent_vector_base_v4__Internal_swap")[0]
     p.write_text(s)
     print("fixed", name)
+
+# Its twin for programs made with Visual C++ 2010 to 2013 has the right sizes already.
+p = wine / "dlls/msvcp90/details.c"
+s = p.read_text()
+if "|| this->segment[i] == SEGMENT_ALLOC_MARKER)\n            return" not in s:
+    old = "        if(!this->segment[i])\n            return !i ? 0 : 1 << i;"
+    assert s.count(old) == 1, p
+    p.write_text(s.replace(old, "        if(!this->segment[i] || this->segment[i] == SEGMENT_ALLOC_MARKER)\n            return !i ? 0 : 1 << i;"))
+    print("fixed", p)
