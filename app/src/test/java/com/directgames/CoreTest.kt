@@ -200,6 +200,15 @@ class CoreTest {
         assertEquals(setOf("mfc140.dll", "mfc140u.dll", "mfc140enu.dll"), to.list()!!.toSet())
         assertArrayEquals(big, File(to, "mfc140.dll").readBytes())
         assertThrows(java.io.IOException::class.java) { WindowsPart.take(exe, "mfc120", File(temp.root, "none")) }
+        // One file alone, and only the processor's own.
+        val one = ByteArray(50) + cabinet(mapOf("a1" to cabinet(mapOf("concrt140.dll_arm64" to "arm".toByteArray(), "concrt140.dll_amd64" to big))))
+        WindowsPart.take(one, "concrt140", File(temp.root, "one"), 1); assertArrayEquals(big, File(temp.root, "one/concrt140.dll").readBytes())
+        assertThrows(java.io.IOException::class.java) { WindowsPart.take(one, "concrt140", File(temp.root, "none")) }
+        // A game that goes through a list of several threads names it, also where two pieces of the file meet.
+        val name = "??1_Concurrent_queue_iterator_base_v4@details@Concurrency@@IEAA@XZ".toByteArray()
+        for (at in listOf(0, 1000, (1 shl 20) - 20, (1 shl 20) - 3)) assertTrue("$at", WindowsPart.walks(File(temp.root, "g$at.exe").apply { writeBytes(ByteArray(at) + name + ByteArray(9)) }))
+        assertFalse(WindowsPart.walks(File(temp.root, "g.exe").apply { writeBytes(ByteArray(1 shl 20) + "_Concurrent_vector_base_v4@".toByteArray()) }))
+        assertEquals(WindowsPart.CONCRT, WindowsPart.bringing("CONCRT140.dll"))
         // The real ones, where they lie at hand.
         val real = File("/tmp/vc/old")
         for ((f, n, bytes) in listOf(Triple("22x64", "mfc140", 5629600), Triple("22x86", "mfc140", 4853888), Triple("12x64", "mfc120", 5608096), Triple("11x86", "mfc110", 4421192))) File(real, "$f.exe").takeIf { it.isFile }?.let {
