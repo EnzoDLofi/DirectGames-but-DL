@@ -28,9 +28,9 @@ object EasyAntiCheat {
     /** native/fexlinux/pack.sh makes it; another version is replaced. */
     private const val VERSION = "3"
     private const val ADDRESS = "https://github.com/The412Banner/Nightlies/releases/download/directgames-parts/linux-$VERSION.tar.zst"
-    private const val SUM = "91d7a9444ef7be2109f0db1dba9c84571a46cd16c787837ade25195715ae2dbb"
+    private const val SUM = "a4ab694ff994e91ec03816c1392924448cbe5ae7073c26e7c91a32a180f0a99f"
     /** Bytes to fetch. */
-    const val SIZE = 135627975L
+    const val SIZE = 135705890L
     private const val FOLDER = "Wine-11.0-19.12-Linux"
     /** Under this name a game has it; it stands in no list to pick from. */
     const val WINE = "DroidDeck-Proton 11-19.12 x86-64 Linux"
