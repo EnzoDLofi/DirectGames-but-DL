@@ -1349,6 +1349,10 @@ class CoreTest {
         foz(File(d, "game.$h.1.foz"), shader(7, 9) to 4, shader(6, 2) to 700); File(d, "game.$h.2.foz").writeBytes(ByteArray(0))
         Shaders.join(d)
         assertEquals(4, Shaders.count(listOf(File(d, "game.$h.foz")))); assertEquals(2, d.list()!!.size)
+        // What two drivers have in common counts once.
+        foz(File(d, "game.$other.1.foz"), shader(6, 1) to 5, shader(6, 2) to 700, shader(6, 77) to 1); Shaders.join(d)
+        val both = listOf(File(d, "game.$h.foz"), File(d, "game.$other.foz"))
+        assertEquals(6, Shaders.count(both)); assertEquals(8, Shaders.work(both))
     }
 
     @Test fun `shaders are built before a start only when many are missing`() {

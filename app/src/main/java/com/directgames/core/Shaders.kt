@@ -98,8 +98,14 @@ object Shaders {
 
     private fun wholes(lists: File) = lists.listFiles().orEmpty().filter { it.name.startsWith("game.") && it.name.endsWith(".foz") && !piece.matches(it.name) && it.length() > MAGIC }.sortedBy { it.name }
 
-    /** How many shaders are in [files]: programs for pictures, for computing and for rays. */
-    internal fun count(files: List<File>): Int = files.sumOf { f -> var n = 0; entries(f, body = false) { name, _, _ -> if (name.substring(8, 24).toLongOrNull(16) in setOf(6L, 7L, 9L)) n++ }; n }
+    /**
+     * How many shaders are in [files], each once: programs for pictures, for computing and for rays. A driver with other
+     * abilities gets a list of its own, in which most are the same.
+     */
+    internal fun count(files: List<File>): Int = HashSet<String>().also { seen -> for (f in files) entries(f, body = false) { name, _, _ -> if (shader(name)) seen += name } }.size
+    /** With those that are in more than one list, as the builder goes through them. */
+    internal fun work(files: List<File>): Int = files.sumOf { f -> var n = 0; entries(f, body = false) { name, _, _ -> if (shader(name)) n++ }; n }
+    private fun shader(name: String) = name.substring(8, 24).toLongOrNull(16) in setOf(6L, 7L, 9L)
 
     // ---- building before a start
 
@@ -124,6 +130,7 @@ object Shaders {
         val all = count(files)
         if (!due(all, known(lists)[mark(driver)])) return
         val file = Components.driverFile(driver.dir) ?: return
+        val work = work(files)
         if (!says(0f)) return
         // The builder looks for a Vulkan library by this name and gets ours, which opens the game's driver.
         val names = File(Paths.run, "prepare").apply { mkdirs() }
@@ -153,10 +160,10 @@ object Shaders {
         }
         while (!p.waitFor(200, TimeUnit.MILLISECONDS)) {
             // One shader can take long, but not this long.
-            if (!says(built.toFloat() / all) || System.currentTimeMillis() - news > 60_000) { stopped = true; p.destroyForcibly(); p.waitFor(); break }
+            if (!says((built.toFloat() / work).coerceAtMost(1f)) || System.currentTimeMillis() - news > 60_000) { stopped = true; p.destroyForcibly(); p.waitFor(); break }
         }
         reader.join(1000)
-        android.util.Log.i("DirectGames", "shaders: $built of $all built for ${driver.name} in ${System.currentTimeMillis() - began} ms, ${if (stopped) "stopped" else "end ${p.exitValue()}"}" + if (!stopped && p.exitValue() != 0) "\n" + last.joinToString("\n") else "")
+        android.util.Log.i("DirectGames", "shaders: $built of $work built for ${driver.name} in ${System.currentTimeMillis() - began} ms, ${if (stopped) "stopped" else "end ${p.exitValue()}"}" + if (!stopped && p.exitValue() != 0) "\n" + last.joinToString("\n") else "")
         if (stopped) return
         // Even where the builder failed at one of them: it would fail there again at the next start.
         note(lists, driver, all)
