@@ -147,10 +147,11 @@ object EasyAntiCheat {
     /**
      * Newer than in the package (wine/fixes.py, workflow fexwine). Wine's list of network cards: the old one never answered
      * on phones that keep strictly to Android's rules, and Steam waited for ever (native/fexlinux/addresses.c). And lists
-     * that several threads add to: Halo Infinite got one's unfinished part and crashed. And FEX (workflow fexlinux, then
+     * that several threads add to: Halo Infinite got one's unfinished part and crashed. And
+     * saved sign-ins: it gave a list back twice, since Wine's answer did not say that none were found. And FEX (workflow fexlinux, then
      * as native/fexlinux/pack.sh does it): Steam's browser took half a minute for its first page.
      */
-    private val RENEWED = listOf("$FOLDER/lib/wine/x86_64-unix/nsiproxy.so", "$FOLDER/lib/wine/x86_64-windows/concrt140.dll", "fex/bin/FEX")
+    private val RENEWED = listOf("$FOLDER/lib/wine/x86_64-unix/nsiproxy.so", "$FOLDER/lib/wine/x86_64-windows/concrt140.dll", "$FOLDER/lib/wine/x86_64-windows/advapi32.dll", "fex/bin/FEX")
 
     internal fun renew(f: File, new: ByteArray, program: Boolean = false) {
         if (f.length() == new.size.toLong() && f.readBytes().contentEquals(new)) return
