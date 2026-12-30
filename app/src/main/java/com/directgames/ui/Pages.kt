@@ -24,6 +24,7 @@ import com.directgames.R
 import com.directgames.core.*
 import com.directgames.play.GameActivity
 import com.directgames.play.Hud
+import com.directgames.play.SecondScreen
 import com.directgames.stores.CloudSaves
 import com.directgames.stores.Downloads
 import com.directgames.stores.Ea
@@ -384,6 +385,7 @@ fun SettingsPage(activity: MainActivity, files: (() -> Unit) -> Unit) {
                     }
                     1 -> {
                         Pick("Game orientation", TURNS, Settings.gameTurn) { Settings.gameTurn = it; version++ }
+                        if (remember { SecondScreen.any(activity) } || Settings.second != SecondScreen.AUTO) Pick("Second screen", SECONDS, Settings.second) { Settings.second = it; version++ }
                         SizePick(Settings.size, Runner.usual(), { open = "size" }) { Settings.size = it; version++ }
                         LimitPick(Settings.limit, null, Look(), 0, remember { rates(activity) }) { Settings.limit = it ?: 0; version++ }
                         if (remember { Hdr.possible(activity) }) Line("HDR", onOff(Settings.hdr)) { Settings.hdr = !Settings.hdr; version++ }
@@ -538,6 +540,7 @@ fun GameOptions(activity: MainActivity, start: GameEntry, onClose: () -> Unit, f
                 "Screen" -> {
                     SizePick(game.size, Runner.unsaid(game), { open = "size" }) { v -> keep { it.copy(size = v) } }
                     GameTurnPick(game.turn) { v -> keep { it.copy(turn = v) } }
+                    if (remember { SecondScreen.any(activity) } || game.second != null) GameSecondPick(game.second) { v -> keep { it.copy(second = v) } }
                     PictureLines(game.shape, game.look, { v -> keep { it.copy(shape = v) } }) { l -> keep { it.copy(look = l) } }
                     LimitPick(game.limit, Settings.limit, game.look, game.hz, rates) { v -> keep { it.copy(limit = v) } }
                     MadeLines(game.look, adding, { open = "lossless" }) { l -> keep { it.with(l) } }

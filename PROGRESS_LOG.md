@@ -10,6 +10,13 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 - Halo Infinite still freezes now and then. The first idea, interruptions by other apps, was wrong: with them really blocked (CP_SCOPE_CNTL; the kernel ignores the style 0.8.4 asked for) 7 of 7 map loads and one match of the owner's ran, and one match stopped after 30 s with "CP DDE BR opcode error", at a list of generated commands (Mesa MR 46204). Being looked into.
 - Package 4 (linux-4.tar.zst) is online but not used: it differs from 3 only in the driver.
 
+## 2026-12-30 5:30 PM EST — The second screen, after a tester's wishes (main since 6:12 PM, not released)
+- Why: IIIap (Retroid Pocket Duo) tried 0.8.3's second screen; owner, 4:56 PM: make these, test, show pictures.
+- Bug seen on 0.8.4 on a real Duo: in a button's sheet ‹ or ›, then ✕: the sheet is gone, its picture stays. Nothing in it was selected any more, so Android drew nothing anew. `Sheets` tells the view now.
+- Own choice for each game (GameEntry.second, Retro: game or console), "As in the app" follows Settings > Games > Second screen. Pages at the top. Touchpad without the two mouse buttons, larger; its keyboard sign puts the keys away. play/Board.kt: 19 more languages, letters no American keyboard has go as text. The controller's page is there beside a real controller, too.
+- 6841545b, app run 52850791248 green, signed test app run 52851461389. On the Duo: the bug's steps in four ways, "Привет Grüße" typed in Windows' Notepad, the touch stick all the way and back with its own controller connected, off in general and on for one game, the pointer. No crash.
+- Not tried: Mac games, old consoles, a television, Arabic and the other languages in a game.
+
 ## 2026-12-30 3:38 PM EST — 0.8.4 RELEASED (Latest)
 - Owner, 3:36 PM: "release". Tag v0.8.4 -> ac904a1f, release run 52835189302, 7 files, plain one 111,622,875 bytes, sha256 909c1a2efc7d25f33f8d688000f0a593489ca868572677d3ffdf97a03799ce1f, byte for byte the build tried on the Odin (42db303a, run 52833059113). Backup main-before-0.8.4 = 70e946ad.
 - Finished branches deleted, kept as refs/backup/20261230/branches/ (feat/halo-diag and test/steam-browser too, which were never meant for main).
