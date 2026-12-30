@@ -2,6 +2,13 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-30 3:26 PM EST — 0.8.4 being made (feat/first-start)
+- Owner, 3:11 PM: "1 yes release. 2 yes 3 yes" (release, a note about the first start, clean-up).
+- The note (1fe70f0c): `= long start` in fixes.txt, for Halo Infinite. On the loading screen and over the black picture until a key or finger after 15 s, at most 4 minutes; once for each driver (cache/begun.txt). In all 33 languages. Seen on the Odin.
+- Owner, 3:20 PM: the storage page closes the app on the Red Magic. The same on the Odin at 3:23 PM: ClassCastException, Integer and Long in one sorting (`sizes[id] ?: 0` in a comparison is an Integer). It happened as soon as some games had a known size and one did not. Fixed with a test (42db303a); what cannot be counted no longer takes the page away either. The page had only been looked at once, when all sizes were known.
+- 42db303a, run 52833059113 green (5 of 5), INSTALLED on the Odin. 3:33 PM: a game's options first, then Storage (the case that ended the app), every page behind it, sideways and upright from a fresh start: no crash.
+- Owner, 3:28 PM: "don't release yet". Text, README and pictures are ready on this branch.
+
 ## 2026-12-30 1:45 PM EST — Halo Infinite (Steam) from the download to a match, and shaders that are kept (main)
 - Owner, 2026-12-30 1:29 PM: "set it up so this stuff just automatically works for a user if they download and try to play Halo Infinite from Steam". It has Easy Anti-Cheat, needs an Xbox sign-in and DirectX 12 features few games use. What it took, all by itself now:
   - Wine: lists that several threads add to (concrt140.dll), "no saved sign-ins" as an empty list (advapi32.dll), fonts where Windows has them, the way to the internet when Android's list can be read but leaves it out (nsiproxy, both engines), mouse and keyboard on the right desktop.
@@ -11,7 +18,7 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
   - A picture its window fits in (1600x900), unless a larger one is set.
   - Driver (Banners-Turnip, feat/halo-infinite): VK_EXT_device_generated_commands for its indirect jobs; the driver's small buffers are used again; compute lanes in rows on every A8xx (its reflections glowed); other apps interrupt it only between its submissions (the chip hung while a match loaded).
 - Easy Anti-Cheat package 3 (linuxpack run 52814882911, 135,705,890 bytes, sha256 a4ab694f...) holds all of it; the four files the app carried beside package 2 are gone from the app. Who has package 2 fetches 3 before the next such game.
-- Shaders (feat/shaders): written down while a game plays, kept in one store for each driver, and drivers that make the same shaders share them. FEX 2612.1 in the ARM Wine.
+- Shaders (feat/shaders): written down while a game plays, kept in one store for each driver, and drivers that make the same shaders share them. (Corrected 3:20 PM: FEX 2612.1 with DroidDeck's changes has only its recipe here, translator.yml; the app still brings FEX 2612.)
 - On the Odin 3 Portal, 1:13 to 1:25 PM: a whole Firefight match with three other players and most of a second one, 28 to 36 pictures a second at 1080p.
 - Halo looks for the chip in its own list and says at the first start that it is not supported. It sees an AMD Radeon RX 580 now (`= card` in fixes.txt; a card picked by hand counts more). 2:10 PM: a fresh Halo goes to its title without a question; without the rule the box comes back.
 - On main 2:42 PM (d8af7de1, before 197f5ee7), the driver on A8xx (b3e213b5, practice run 52821123334 on the newest Mesa, 17 of 17). Brawlhalla with the ordinary SteamLite still goes online. NOT released.
