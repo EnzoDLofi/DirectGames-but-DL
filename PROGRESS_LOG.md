@@ -2,6 +2,14 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-30 6:07 PM EST — Recommended drivers without a new version of the app (main, version 0.8.5, NOT released)
+- Owner, 5:35 PM: a recommended driver "that auto updates if we choose any time", as SteamLite does; 5:44 PM: the Linux driver of anti-cheat games alone, too; 6:05 PM: "merge to main".
+- online/recommended.json on main is read when the app opens, at most hourly (core/Recommended.kt). `driver`: fetched at once, for who leaves the choice to us. `linuxDriver`: fetched right before a game with Easy Anti-Cheat (DG_DRIVER points to it). `linux`: the whole package, only when more changes. Only files from github.com/The412Banner, with size and sha256; `app` = lowest version code. Putting old lines back is the way back; a new version of the app begins with its own parts.
+- Rule (owner, 5:47 PM): changed only by hand, after a test on a device, never by each release of the driver.
+- 5c3ce0a7, run green (5 of 5). On the Odin at 6:05 PM the app fetched Banners-Turnip AIO 20261230-r4 by itself, the file is the one of the release. NOT tried yet: the Linux driver before Halo, a game on the new driver.
+- Halo Infinite still freezes now and then. The first idea, interruptions by other apps, was wrong: with them really blocked (CP_SCOPE_CNTL; the kernel ignores the style 0.8.4 asked for) 7 of 7 map loads and one match of the owner's ran, and one match stopped after 30 s with "CP DDE BR opcode error", at a list of generated commands (Mesa MR 46204). Being looked into.
+- Package 4 (linux-4.tar.zst) is online but not used: it differs from 3 only in the driver.
+
 ## 2026-12-30 3:38 PM EST — 0.8.4 RELEASED (Latest)
 - Owner, 3:36 PM: "release". Tag v0.8.4 -> ac904a1f, release run 52835189302, 7 files, plain one 111,622,875 bytes, sha256 909c1a2efc7d25f33f8d688000f0a593489ca868572677d3ffdf97a03799ce1f, byte for byte the build tried on the Odin (42db303a, run 52833059113). Backup main-before-0.8.4 = 70e946ad.
 - Finished branches deleted, kept as refs/backup/20261230/branches/ (feat/halo-diag and test/steam-browser too, which were never meant for main).
