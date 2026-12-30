@@ -1020,7 +1020,7 @@ class GameActivity : PlayScreen() {
     private val finger = Touch(Screen::pointer, { ms, then -> ui.postDelayed(then, ms) }) { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) }
 
     /** A key or a finger takes the text away, but not before it can have been read. */
-    private fun longRead() { if (longStart && !loading && System.currentTimeMillis() > longUntil - LONG_MS + 60_000) longStarted() }
+    private fun longRead() { if (longStart && !loading && System.currentTimeMillis() > longUntil - LONG_MS + 15_000) longStarted() }
 
     private fun touch(e: MotionEvent) {
         longRead()

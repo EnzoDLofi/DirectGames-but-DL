@@ -68,8 +68,9 @@ private class Count(val games: List<GameEntry>, val places: List<Storage>) {
     val room = places.associateWith { p -> runCatching { StatFs(p.dir.path).let { it.totalBytes to it.availableBytes } }.getOrDefault(0L to 0L) }
 
     fun app(context: Context, go: () -> Boolean) {
-        for (g in games) { if (!go()) return; val c = Space.code(g, go); val w = Space.windows(g, go); if (go()) { code[g.id] = c; windows[g.id] = w } }
-        backups = Space.backups(); art = Space.art(); parts = Space.parts(context)
+        for (g in games) { if (!go()) return; val c = runCatching { Space.code(g, go) }.getOrDefault(0); val w = runCatching { Space.windows(g, go) }.getOrDefault(0); if (go()) { code[g.id] = c; windows[g.id] = w } }
+        // What cannot be counted is left out; it must not take the page away.
+        backups = runCatching { Space.backups() }.getOrDefault(emptyMap()); art = runCatching { Space.art() }.getOrDefault(0); parts = runCatching { Space.parts(context) }.onFailure { android.util.Log.w("DirectGames", "storage: parts", it) }.getOrDefault(emptyMap())
         counted = true
     }
     fun games(go: () -> Boolean) {
