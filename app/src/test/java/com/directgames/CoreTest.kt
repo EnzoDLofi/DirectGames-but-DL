@@ -1562,7 +1562,7 @@ class CoreTest {
         assertEquals(Sync.SERVER, Fixes.sync(Fixes.of(game("Call of Duty 2"), t)))
         // Halo Infinite: without open files, by fsync where the phone allows it, else by Wine's server; other games as Wine finds it.
         val halo = game("Halo Infinite", "1240440"); val many = Fixes.of(halo, t)
-        assertEquals(listOf(Sync.MANY, "tu_banners_dgc=true", "VKD3D_DEBUG=fixme", "size 1600x900"), many); assertEquals(Sync.SERVER, Fixes.sync(many))
+        assertEquals(listOf(Sync.MANY, "tu_banners_dgc=true", "VKD3D_DEBUG=fixme", "size 1600x900", "card 1002:67df"), many); assertEquals("Radeon RX 580", GraphicsCard.of(Fixes.card(many))?.title); assertEquals(Sync.SERVER, Fixes.sync(many))
         assertEquals("1600x900", Fixes.size(many)); assertNull(Fixes.size(emptyList()))
         assertEquals("fsync" to "1", Sync.linux(halo, many, true).let { it.first to it.second["WINEFSYNC"] })
         assertEquals("Wine server" to "0", Sync.linux(halo, many, false).let { it.first to it.second["WINEFSYNC"] })
@@ -1573,7 +1573,7 @@ class CoreTest {
         assertEquals(mapOf("PROTON_LIMIT_RESOLUTIONS" to "32"), Fixes.variables(Fixes.of(game("NieR Automata"), t)))
         // Every line of the list is understood.
         val kinds = t.numbers.values.flatten().toSet()
-        assertTrue(kinds.all { Fixes.variables(listOf(it)).isNotEmpty() || Fixes.cores(listOf(it)) != null || Fixes.sync(listOf(it)) != null || Fixes.size(listOf(it))?.matches(Regex("\\d+x\\d+")) == true })
+        assertTrue(kinds.all { Fixes.variables(listOf(it)).isNotEmpty() || Fixes.cores(listOf(it)) != null || Fixes.sync(listOf(it)) != null || Fixes.size(listOf(it))?.matches(Regex("\\d+x\\d+")) == true || GraphicsCard.of(Fixes.card(listOf(it))) != null })
         assertTrue(t.numbers.size > 110)
     }
 

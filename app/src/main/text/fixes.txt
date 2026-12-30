@@ -160,3 +160,6 @@
 # Its window is at least 1280x768 and a title high; on a smaller screen its lower edge is cut off.
 = size 1600x900
 1240440 Halo Infinite
+# It says at its first start that a chip it does not know is not supported (AMD Radeon RX 580, near what its makers ask for).
+= card 1002:67df
+1240440 Halo Infinite

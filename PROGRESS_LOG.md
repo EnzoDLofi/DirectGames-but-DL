@@ -14,7 +14,7 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 - Shaders (feat/shaders): written down while a game plays, kept in one store for each driver, and drivers that make the same shaders share them. FEX 2612.1 in the ARM Wine.
 - On the Odin 3 Portal, 1:13 to 1:25 PM: a whole Firefight match with three other players and most of a second one, 28 to 36 pictures a second at 1080p.
 
-## 2026-12-30 11:27 AM EST — Storage: what takes how much, fewer save backups, games to another storage, tidier menus (feat/storage, not merged)
+## 2026-12-30 11:27 AM EST — Storage: what takes how much, fewer save backups, games to another storage, tidier menus (main)
 - Why: the app had taken 9.9 GB on the Odin (measured 2026-12-29), 1.6 GB of it save backups that were mostly caches of two games. Plan and mock-ups of 2026-12-29 8:42 PM; owner, 2026-12-30 9:56 AM: build it.
 - Save backups (bf2a5553): two automatic ones for each game instead of five, without what a few games fetch again by themselves, named by exact place. At the first start the old automatic ones are thinned and made smaller once, each read back before it takes the old one's place. Those made by hand and those of removed games stay.
 - Settings > Device > Storage and the same for one game (acf106ab): what games, app and backups take; clear saved code and shaders, clear backups, uninstall.
