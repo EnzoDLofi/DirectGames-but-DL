@@ -1560,6 +1560,15 @@ class CoreTest {
         assertEquals(listOf("cores 16"), Fixes.of(game("Far Cry® 2: Fortune's Edition").copy(steam = 19900), t))
         assertEquals(emptyList<String>(), Fixes.of(game("Far Cry® 2: Fortune's Edition"), t)); assertEquals(emptyList<String>(), Fixes.of(game("DiRT Showdown").copy(steam = 201700), t))
         assertEquals(Sync.SERVER, Fixes.sync(Fixes.of(game("Call of Duty 2"), t)))
+        // Halo Infinite: without open files, by fsync where the phone allows it, else by Wine's server; other games as Wine finds it.
+        val halo = game("Halo Infinite", "1240440"); val many = Fixes.of(halo, t)
+        assertEquals(listOf(Sync.MANY), many); assertEquals(Sync.SERVER, Fixes.sync(many))
+        assertEquals("fsync" to "1", Sync.linux(halo, many, true).let { it.first to it.second["WINEFSYNC"] })
+        assertEquals("Wine server" to "0", Sync.linux(halo, many, false).let { it.first to it.second["WINEFSYNC"] })
+        assertEquals("Wine server", Sync.linux(halo.copy(sync = "server"), many, true).first)
+        assertEquals(emptyMap<String, String>(), Sync.linux(game("Rocket League"), emptyList(), true).second)
+        assertTrue(Sync.futexes("Name:\tx\nSeccomp:\t0\nSeccomp_filters:\t0\n", "6.6.87-android15-8")); assertFalse(Sync.futexes("Seccomp:\t2\n", "6.6.87"))
+        assertFalse(Sync.futexes("Seccomp:\t0\n", "5.15.1")); assertFalse(Sync.futexes("", "6.6"))
         assertEquals(mapOf("PROTON_LIMIT_RESOLUTIONS" to "32"), Fixes.variables(Fixes.of(game("NieR Automata"), t)))
         // Every line of the list is understood.
         val kinds = t.numbers.values.flatten().toSet()

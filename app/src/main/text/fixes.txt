@@ -148,3 +148,6 @@
 286810 Hard Truck Apocalypse: Rise of Clans / Ex Machina: Meridian 113
 = cores P
 1038250 DIRT 5
+# Found by us: more than 32768 things to wait for at once when it is online.
+= sync many
+1240440 Halo Infinite

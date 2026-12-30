@@ -40,5 +40,5 @@ object Fixes {
     fun variables(fixes: List<String>): Map<String, String> = fixes.filter { it.matches(Regex("[A-Za-z0-9_]+=.*")) }.associate { it.substringBefore('=') to it.substringAfter('=') }
     /** The number of cores a game can take: null = any, 0 = no slow ones. */
     fun cores(fixes: List<String>): Int? = fixes.firstOrNull { it.startsWith("cores ") }?.substringAfter(' ')?.let { it.toIntOrNull() ?: 0 }
-    fun sync(fixes: List<String>): Sync? = fixes.firstOrNull { it.startsWith("sync ") }?.let { Sync.byId(it.substringAfter(' ')) }
+    fun sync(fixes: List<String>): Sync? = fixes.firstOrNull { it.startsWith("sync ") }?.let { if (it == Sync.MANY) Sync.SERVER else Sync.byId(it.substringAfter(' ')) }
 }
