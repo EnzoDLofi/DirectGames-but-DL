@@ -26,7 +26,7 @@ object EasyAntiCheat {
 
     private val linux get() = File(Paths.files, "linux")
     /** native/fexlinux/pack.sh makes it; another version is replaced. */
-    private const val VERSION = "3"
+    const val VERSION = "3"
     private const val ADDRESS = "https://github.com/The412Banner/Nightlies/releases/download/directgames-parts/linux-$VERSION.tar.zst"
     private const val SUM = "a4ab694ff994e91ec03816c1392924448cbe5ae7073c26e7c91a32a180f0a99f"
     /** Bytes to fetch. */

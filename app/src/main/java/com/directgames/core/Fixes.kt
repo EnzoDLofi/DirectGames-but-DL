@@ -44,5 +44,7 @@ object Fixes {
     fun size(fixes: List<String>): String? = fixes.firstOrNull { it.startsWith("size ") }?.substringAfter(' ')
     /** The graphics card a game has to see (GraphicsCard.id). */
     fun card(fixes: List<String>): String? = fixes.firstOrNull { it.startsWith("card ") }?.substringAfter(' ')
+    /** Its first start is black for minutes. */
+    fun long(fixes: List<String>) = "long start" in fixes
     fun sync(fixes: List<String>): Sync? = fixes.firstOrNull { it.startsWith("sync ") }?.let { if (it == Sync.MANY) Sync.SERVER else Sync.byId(it.substringAfter(' ')) }
 }

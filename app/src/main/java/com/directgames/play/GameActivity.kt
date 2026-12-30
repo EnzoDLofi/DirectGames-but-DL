@@ -59,6 +59,7 @@ import kotlin.math.roundToInt
 class GameActivity : PlayScreen() {
     companion object {
         private const val CLOSING = "Closing the game"
+        private const val LONG_MS = 240_000L
 
         /** Starts [game], or [program] in the game's Windows folder, or only its [desktop]. */
         fun open(context: Context, game: GameEntry, program: java.io.File? = null, desktop: Boolean = false, /** How a Steam game starts this time. */ how: String? = null, offline: Boolean = false, battleye: Boolean? = null) =
@@ -68,6 +69,13 @@ class GameActivity : PlayScreen() {
 
     var game by mutableStateOf<GameEntry?>(null); private set
     var loading by mutableStateOf(true); private set
+    /** The first start of a game that stays black for minutes says so, also over its black picture. */
+    var longStart by mutableStateOf(false); private set
+    private var longUntil = 0L
+    private fun begun(g: GameEntry) = java.io.File(Runner.caches(g), "begun.txt")
+    /** Another driver builds them anew: in this Wine it comes with the package. */
+    private fun begunWith(g: GameEntry) = EasyAntiCheat.VERSION + " " + (g.parts[PartType.DRIVER] ?: "")
+    private fun longStarted() { if (longStart) { longStart = false; game?.let { g -> runCatching { begun(g).apply { parentFile?.mkdirs() }.writeText(begunWith(g)) } } } }
     override var menu by mutableStateOf(false)
     /** The menu opens again as it was left. */
     override val picks = Picks()
@@ -110,6 +118,7 @@ class GameActivity : PlayScreen() {
             ?.let { g -> val how = intent.getStringExtra("how"); if (how == null) g else g.copy(origin = g.origin?.copy(options = g.origin.options + ("start" to how) + ("offline" to if (intent.getBooleanExtra("offline", false)) "on" else "off"))) }
         if (entry == null) { finish(); return }
         game = entry
+        longStart = !desktop && Fixes.long(Fixes.of(entry)) && runCatching { begun(entry).readText() }.getOrNull() != begunWith(entry)
         com.directgames.core.Move.screens[this] = entry.id
         Handling.now = Handling.of(entry)
         turnTo()
@@ -489,8 +498,9 @@ class GameActivity : PlayScreen() {
                 else if (fullAt == 0L) {
                     progress = l.at(now - startedAt, there, s.built)
                     if (there && !preparing(s)) { l.done(s.built); progress = 1f; fullAt = now }
-                } else if (now - fullAt >= 250) { loading = false; step = ""; if (!desktop) hudOn = true }
+                } else if (now - fullAt >= 250) { loading = false; step = ""; longUntil = now + LONG_MS; if (!desktop) hudOn = true }
             }
+            if (longStart && !loading && System.currentTimeMillis() > longUntil) longStarted()
             speed.tell(if (paused || leaving || ending || problem != null) Speed.State.NONE else if (loading) Speed.State.STARTING else Speed.State.PLAYING)
             // What was still starting when the user left.
             if (away) pause()
@@ -985,6 +995,7 @@ class GameActivity : PlayScreen() {
             if (menuThere(e)) return second.press(e)
             return super.dispatchKeyEvent(e)
         }
+        if (down) longRead()
         when (e.keyCode) {
             KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE, KeyEvent.KEYCODE_HOME, KeyEvent.KEYCODE_POWER -> return super.dispatchKeyEvent(e)
             KeyEvent.KEYCODE_BACK -> {
@@ -1008,7 +1019,11 @@ class GameActivity : PlayScreen() {
 
     private val finger = Touch(Screen::pointer, { ms, then -> ui.postDelayed(then, ms) }) { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) }
 
+    /** A key or a finger takes the text away, but not before it can have been read. */
+    private fun longRead() { if (longStart && !loading && System.currentTimeMillis() > longUntil - LONG_MS + 60_000) longStarted() }
+
     private fun touch(e: MotionEvent) {
+        longRead()
         pressedAt = System.currentTimeMillis()
         if (e.source and InputDevice.SOURCE_MOUSE == InputDevice.SOURCE_MOUSE) { mouse(e); return }
         finger.touch(e, relative || Handling.now.touchpad, minOf(view.width, view.height).toFloat())

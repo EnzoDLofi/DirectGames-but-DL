@@ -163,3 +163,6 @@
 # It says at its first start that a chip it does not know is not supported (AMD Radeon RX 580, near what its makers ask for).
 = card 1002:67df
 1240440 Halo Infinite
+# It builds its shaders behind a black picture, for 3 to 5 minutes the first time.
+= long start
+1240440 Halo Infinite
