@@ -2,6 +2,18 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-30 1:45 PM EST — Halo Infinite (Steam) from the download to a match, and shaders that are kept (main)
+- Owner, 2026-12-30 1:29 PM: "set it up so this stuff just automatically works for a user if they download and try to play Halo Infinite from Steam". It has Easy Anti-Cheat, needs an Xbox sign-in and DirectX 12 features few games use. What it took, all by itself now:
+  - Wine: lists that several threads add to (concrt140.dll), "no saved sign-ins" as an empty list (advapi32.dll), fonts where Windows has them, the way to the internet when Android's list can be read but leaves it out (nsiproxy, both engines), mouse and keyboard on the right desktop.
+  - Xbox sign-in: the game shows Microsoft's page in Steam's own browser (ISteamHTMLSurface). SteamLite with an agent that starts Valve's steamwebhelper is a package of its own (steamlite-browser.json in winlator-contents, file in Nightlies' directgames-parts); only games that ask for the browser take it, so the others and Bannerlator keep theirs. The browser, 145 MB, comes from Valve.
+  - FEX: ordinary memory for that browser (half a minute per page before).
+  - Online it opens more than 32,768 things to wait for: fsync where the phone allows it, else Wine's server.
+  - A picture its window fits in (1600x900), unless a larger one is set.
+  - Driver (Banners-Turnip, feat/halo-infinite): VK_EXT_device_generated_commands for its indirect jobs; the driver's small buffers are used again; compute lanes in rows on every A8xx (its reflections glowed); other apps interrupt it only between its submissions (the chip hung while a match loaded).
+- Easy Anti-Cheat package 3 (linuxpack run 52814882911, 135,705,890 bytes, sha256 a4ab694f...) holds all of it; the four files the app carried beside package 2 are gone from the app. Who has package 2 fetches 3 before the next such game.
+- Shaders (feat/shaders): written down while a game plays, kept in one store for each driver, and drivers that make the same shaders share them. FEX 2612.1 in the ARM Wine.
+- On the Odin 3 Portal, 1:13 to 1:25 PM: a whole Firefight match with three other players and most of a second one, 28 to 36 pictures a second at 1080p.
+
 ## 2026-12-30 11:27 AM EST — Storage: what takes how much, fewer save backups, games to another storage, tidier menus (feat/storage, not merged)
 - Why: the app had taken 9.9 GB on the Odin (measured 2026-12-29), 1.6 GB of it save backups that were mostly caches of two games. Plan and mock-ups of 2026-12-29 8:42 PM; owner, 2026-12-30 9:56 AM: build it.
 - Save backups (bf2a5553): two automatic ones for each game instead of five, without what a few games fetch again by themselves, named by exact place. At the first start the old automatic ones are thinned and made smaller once, each read back before it takes the old one's place. Those made by hand and those of removed games stay.
