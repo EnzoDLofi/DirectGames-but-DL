@@ -73,6 +73,26 @@ class RecommendedTest {
         Recommended.forget(); assertNull(Recommended.driver)
     }
 
+    @Test fun `the Linux driver alone`() {
+        val b = zip(1); val c = zip(2)
+        fun list(name: String, file: ByteArray, app: Int = 45) = JSONObject().put("linuxDriver", entry(name, file, app))
+        val own = EasyAntiCheat.driver; assertNull(Recommended.linuxFile())
+        // The list alone fetches nothing; that happens before a game that needs it.
+        take(list("L1", b), null); assertEquals("L1", Recommended.linuxDriver?.name); assertNull(Recommended.linuxFile()); assertEquals(own, EasyAntiCheat.driver)
+        assertThrows(IOException::class.java) { Recommended.bringLinuxDriver { b.copyOf(b.size - 1).inputStream() } }; assertNull(Recommended.linuxFile())
+        Recommended.bringLinuxDriver { b.inputStream() }
+        assertArrayEquals(elf(1), Recommended.linuxFile()!!.readBytes()); assertEquals("L1", EasyAntiCheat.driver); assertFalse(File(Paths.components, "linux-driver/new").exists())
+        Recommended.bringLinuxDriver { throw IOException("it is here") }
+        // The next one, and back without fetching again.
+        take(list("L2", c), null); Recommended.bringLinuxDriver { c.inputStream() }; assertArrayEquals(elf(2), Recommended.linuxFile()!!.readBytes())
+        take(list("L1", b), null); Recommended.bringLinuxDriver { throw IOException("it is here") }; assertArrayEquals(elf(1), Recommended.linuxFile()!!.readBytes())
+        // Not for this version, or none any more: that of the package.
+        take(list("L3", c, 46), null); assertNull(Recommended.linuxDriver); assertEquals(own, EasyAntiCheat.driver)
+        take(list("L1", b), null); take(JSONObject(), null); assertNull(Recommended.linuxFile())
+        // The phone's own drivers are not touched by it.
+        assertEquals("Banners A", used())
+    }
+
     @Test fun `another anti-cheat package`() {
         val own = EasyAntiCheat.VERSION; val b = zip(1)
         assertEquals(own, EasyAntiCheat.version)

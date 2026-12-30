@@ -26,17 +26,19 @@ object EasyAntiCheat {
 
     private val linux get() = File(Paths.files, "linux")
     /** native/fexlinux/pack.sh makes it; another version is replaced. */
-    const val VERSION = "4"
+    const val VERSION = "3"
     private const val ADDRESS = "https://github.com/The412Banner/Nightlies/releases/download/directgames-parts/linux-$VERSION.tar.zst"
-    private const val SUM = "8d7786f27d273235b54765de1aade39087ea2c66185486b725072234aa47d215"
+    private const val SUM = "a4ab694ff994e91ec03816c1392924448cbe5ae7073c26e7c91a32a180f0a99f"
     /** Bytes to fetch. */
-    const val SIZE = 135705396L
+    const val SIZE = 135705890L
     private const val FOLDER = "Wine-11.0-19.12-Linux"
     /** Under this name a game has it; it stands in no list to pick from. */
     const val WINE = "DroidDeck-Proton 11-19.12 x86-64 Linux"
     /** What to fetch now: ours from the list online (Recommended), else the one this version of the app knows. */
     private val pack get() = Recommended.linux ?: Recommended.Item(VERSION, ADDRESS, SIZE, SUM)
     val version get() = pack.name
+    /** For the log, and for what is built anew with another one. */
+    val driver get() = Recommended.linuxDriver?.takeIf { Recommended.linuxFile() != null }?.name ?: "of package $version"
     val here get() = runCatching { File(linux, "version").readText().trim() == version }.getOrDefault(false)
     val wine get() = if (here) Part(PartType.WINE, WINE, File(linux, FOLDER), true, false) else null
 
@@ -101,6 +103,7 @@ object EasyAntiCheat {
     /** Gets what is missing: its Linux once, and the runtime from Steam, as Steam itself would; that one is looked after every few days. */
     fun bring(online: Boolean, at: (String, Float) -> Unit) {
         if (!here) { at("Easy Anti-Cheat", 0f); install { at("Easy Anti-Cheat", it) } }
+        if (online) runCatching { Recommended.bringLinuxDriver() }.onFailure { android.util.Log.w("DirectGames", "driver", it) }
         val note = File(runtime, ".directgames.json")
         if (ready && (!online || System.currentTimeMillis() - note.lastModified() < 3 * 86_400_000L)) return
         val steam = Shelf.store(StoreId.STEAM)
@@ -162,7 +165,7 @@ object EasyAntiCheat {
             "FEX_THUNKHOSTLIBS" to File(fex, "lib/fex-emu/HostThunks").path, "FEX_THUNKGUESTLIBS" to File(fex, "share/fex-emu/GuestThunks").path, "FEX_THUNKCONFIG" to bridge.path,
             "DG_ROOM" to room.path, "XDG_RUNTIME_DIR" to File(room, "tmp").path,
             // The same driver, made for Linux.
-            "DG_DRIVER" to File(fex, "lib/libvulkan_freedreno.so").path,
+            "DG_DRIVER" to (Recommended.linuxFile() ?: File(fex, "lib/libvulkan_freedreno.so")).path,
             "PROTON_EAC_RUNTIME" to runtime.path,
         )
     }

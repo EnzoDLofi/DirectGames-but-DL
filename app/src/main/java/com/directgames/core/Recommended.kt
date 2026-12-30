@@ -29,6 +29,24 @@ object Recommended {
     /** Another anti-cheat package than the one the app knows; it is fetched before a game that needs it. */
     val linux: Item? get() = kept()?.let { item(it, "linux", Int.MAX_VALUE) }
 
+    /** Another driver for the games in that package: 3 MB in place of all of it. */
+    val linuxDriver: Item? get() = kept()?.let { item(it, "linuxDriver", Int.MAX_VALUE) }
+    private val drivers get() = File(Paths.components, "linux-driver")
+    /** That driver, once it is here. */
+    fun linuxFile(): File? = linuxDriver?.let { File(drivers, "${it.sum}.so") }?.takeIf { it.isFile }
+
+    /** Fetches it, right before such a game starts. The one before stays as the way back. */
+    @Synchronized fun bringLinuxDriver(open: (String) -> java.io.InputStream = Components::open) {
+        val i = linuxDriver ?: return
+        val to = File(drivers, "${i.sum}.so")
+        if (to.isFile) return
+        val temp = File(drivers, "new").also { Wipe.folder(it) }
+        try {
+            fetch(i, open) { from -> Archive.unpack(from, temp) {}; (Components.driverFile(temp) ?: throw IOException("No driver inside")).renameTo(to) }
+            drivers.listFiles().orEmpty().filter { it.name.endsWith(".so") }.sortedByDescending { it.lastModified() }.drop(2).filter { it != to }.forEach { it.delete() }
+        } finally { Wipe.folder(temp) }
+    }
+
     /** An entry of the list, if this version of the app can use it and it is one of ours. */
     internal fun item(o: JSONObject, key: String, app: Int): Item? {
         val e = o.optJSONObject(key) ?: return null
@@ -39,9 +57,9 @@ object Recommended {
     /** A new version of the app brings its own parts. */
     fun forget() { file.delete() }
 
-    private fun keep(driver: String?, linux: JSONObject?) {
+    private fun keep(driver: String?, linux: JSONObject?, linuxDriver: JSONObject?) {
         val o = JSONObject().put("looked", System.currentTimeMillis())
-        driver?.let { o.put("driver", it) }; linux?.let { o.put("linux", it) }
+        driver?.let { o.put("driver", it) }; linux?.let { o.put("linux", it) }; linuxDriver?.let { o.put("linuxDriver", it) }
         val new = File(file.path + ".new"); new.parentFile?.mkdirs(); new.writeText(o.toString())
         if (!new.renameTo(file)) new.delete()
     }
@@ -64,21 +82,21 @@ object Recommended {
         val name = when {
             new == null || here.any { it.name == new.name && it.ours && !Components.fetched(it) } -> null
             here.any { it.name == new.name } -> new.name
-            else -> { fetch(new, open); new.name }
+            else -> { fetch(new, open) { Components.addOurs(it, new.name) }; new.name }
         }
         val before = driver
-        keep(name, linux)
+        keep(name, linux, list.optJSONObject("linuxDriver")?.takeIf { item(list, "linuxDriver", app) != null })
         // The one before stays: a game may be running on it, and it is the way back.
         for (p in here) if (Components.fetched(p) && p.name != name && p.name != before) Wipe.folder(p.dir)
     }
 
-    private fun fetch(i: Item, open: (String) -> java.io.InputStream) {
+    private fun fetch(i: Item, open: (String) -> java.io.InputStream, use: (java.io.InputStream) -> Unit) {
         val f = File(Paths.files, "recommended.part")
         try {
             val sum = MessageDigest.getInstance("SHA-256")
             open(i.url).use { from -> f.outputStream().use { to -> val b = ByteArray(1 shl 16); while (true) { val n = from.read(b); if (n < 0) break; if (f.length() > i.bytes) throw IOException("The download is damaged"); sum.update(b, 0, n); to.write(b, 0, n) } } }
             if (f.length() != i.bytes || sum.digest().joinToString("") { "%02x".format(it) } != i.sum) throw IOException("The download is damaged")
-            f.inputStream().use { Components.addOurs(it, i.name) }
+            f.inputStream().use(use)
         } finally { f.delete() }
     }
 }
