@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import com.K1rAQu.Machlator.MacBundles
 import com.K1rAQu.Machlator.MachlatorJni
 import com.K1rAQu.Machlator.Rumble
+import com.K1rAQu.Machlator.SteamOffline
 import com.K1rAQu.Machlator.TextPrompts
 import com.K1rAQu.Machlator.UiForms
 import com.directgames.core.Components
@@ -198,9 +199,15 @@ class MacScreen : PlayScreen() {
         thread(name = "mac-game") {
             try {
                 val b = app?.let { MacBundles.inspect(it) } ?: throw java.io.IOException("The game's files are missing")
-                MachlatorJni.load(Mac.dir)
+                val intel = Mac.intel(b)
+                MachlatorJni.load(Mac.dir, intel)
                 loaded = true
-                ui.post { focus() }
+                if (intel) {
+                    MachlatorJni.nativeSetIntelLibraries(Mac.old.path)
+                    // Read once, when the translator starts. What the user wrote among the variables comes after it.
+                    if (entry.loose) android.system.Os.setenv("MACHLATOR_X86_ORDER", "1", true)
+                }
+                ui.post { focus(); hide() }
                 val e = MachlatorJni
                 e.nativeSetFpsLimit(limit)
                 e.nativeSetGameScreenRate(modes.maxOfOrNull { it.refreshRate } ?: hz)
@@ -219,7 +226,7 @@ class MacScreen : PlayScreen() {
                 val steam = intent.getBooleanExtra("steam", false)
                 if (steam) { for ((k, v) in MacSteam.environment(entry)) android.system.Os.setenv(k, v, true); MacSteam.hold(applicationContext) }
                 // A game of one's own library that finds no Steam is to start all the same.
-                e.nativeSetSteamDrmFree(!steam && entry.origin != null)
+                e.nativeSetSteamDrmFree(!steam && entry.origin != null, intent.getLongExtra("player", 0), SteamOffline.language(java.util.Locale.getDefault()))
                 e.nativeSetHdrOutput(false)
                 e.nativeSetGameGamepad(true)
                 e.nativeSetMacAddress(Mac.network)
@@ -266,6 +273,7 @@ class MacScreen : PlayScreen() {
         if (leaving) return
         release()
         menu = false; leaving = true
+        hide()
         hudOn = false
         ui.postDelayed({ gone("closed by the user, stopped", null) }, PATIENCE + 6_000)
         thread(name = "mac-quit") {
@@ -488,6 +496,11 @@ class MacScreen : PlayScreen() {
     override fun onPause() { super.onPause(); front = false; release(); focus() }
     /** Most games pause by themselves when their window is no longer the one in front. */
     private fun focus() { if (alive) MachlatorJni.nativeSetAppFocused(front) }
+    private var hidden = false
+    /** Out of sight it is silent and stands still, as Windows games are. One that is ending is left its last pictures. */
+    private fun hide() { if (alive) MachlatorJni.nativeSetScreenHidden(when { !hidden -> MachlatorJni.HIDDEN_NO; leaving -> MachlatorJni.HIDDEN_ENDING; loading -> MachlatorJni.HIDDEN_SILENT; else -> MachlatorJni.HIDDEN_STILL }) }
+    override fun onStop() { super.onStop(); hidden = true; hide() }
+    override fun onStart() { super.onStart(); hidden = false; hide() }
     override fun onTrimMemory(level: Int) { super.onTrimMemory(level); if (alive) MachlatorJni.nativeTrimMemory(level) }
 
     override fun onDestroy() {

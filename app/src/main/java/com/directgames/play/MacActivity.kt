@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.K1rAQu.Machlator.MacBundles
+import com.K1rAQu.Machlator.SteamOffline
 import com.directgames.core.GameEntry
 import com.directgames.core.Library
 import com.directgames.core.Logs
@@ -100,14 +101,15 @@ class MacActivity : ComponentActivity() {
             saves(true)
             val args = signIn()
             val steam = steam()
+            val player = if (steam) 0L else SteamOffline.steamId(Mac.data(game).apply { mkdirs() }, me())
             if (ending) return
-            val run = Logs.begin(this, game, "A Mac game\nBundle: ${app.path}\nIdentifier: ${b.bundleId}, version ${b.version}\nEngine: ${b.engine.ifEmpty { "unknown" }}, processors ${b.arch.describe()}\nMachlator ${Mac.VERSION.take(7)}\nDriver: ${com.directgames.core.Components.chosen(com.directgames.core.PartType.DRIVER, game.parts[com.directgames.core.PartType.DRIVER])?.name ?: com.directgames.core.Components.PHONE_DRIVER}\nSize: ${com.directgames.core.Runner.size(game)}\nSteam: ${if (!MacSteam.on(game)) "not used" else if (steam) "online" else note ?: "offline"}\n")
+            val run = Logs.begin(this, game, "A Mac game\nBundle: ${app.path}\nIdentifier: ${b.bundleId}, version ${b.version}\nEngine: ${b.engine.ifEmpty { "unknown" }}, processors ${b.arch.describe()}${if (Mac.intel(b)) if (game.loose) ", translated, for speed" else ", translated" else ""}\nMachlator ${Mac.VERSION.take(7)}\nDriver: ${com.directgames.core.Components.chosen(com.directgames.core.PartType.DRIVER, game.parts[com.directgames.core.PartType.DRIVER])?.name ?: com.directgames.core.Components.PHONE_DRIVER}\nSize: ${com.directgames.core.Runner.size(game)}\nSteam: ${if (!MacSteam.on(game)) "not used" else if (steam) "online" else note ?: "offline"}\n")
             val file = run.dir?.let { File(it, "engine.log") } ?: File(Paths.run, "engine.log")
             Mac.begin()
             ui.post {
                 if (ending) return@post
                 playing = true; began = run.began; log = run.dir?.path; step = ""
-                back.launch(Intent(this, MacScreen::class.java).putExtra("game", game.id).putExtra("log", file.path).putExtra("args", args.toTypedArray()).putExtra("steam", steam))
+                back.launch(Intent(this, MacScreen::class.java).putExtra("game", game.id).putExtra("log", file.path).putExtra("args", args.toTypedArray()).putExtra("steam", steam).putExtra("player", player))
             }
             Library.change(game.id) { it.copy(lastPlayed = run.began) }
         } catch (e: Exception) {
@@ -125,6 +127,10 @@ class MacActivity : ComponentActivity() {
         say("")
         return r.isSuccess
     }
+    /** Games without Steam's client name their saves after the player as well. */
+    private fun me(): Long? = if (game.origin?.store != StoreId.STEAM || StoreId.STEAM !in Shelf.accounts) null
+        else runCatching { (Shelf.store(StoreId.STEAM).ask("launch") as JSONObject).optString("id").toLongOrNull()?.takeIf { it > 0 } }.getOrNull()
+
     /** Why Steam was not there, for the log. */
     private var note: String? = null
 

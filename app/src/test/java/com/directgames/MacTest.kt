@@ -33,11 +33,15 @@ class MacTest {
     @Test fun `a Mac game is found and told from one that cannot run`() {
         val good = app("Games/Star Trail/Star Trail.app", "trail", "com.a.trail", program(arm, intel))
         app("Games/Star Trail/Crash Reporter.app", "crash", "com.a.crash", program(arm))
-        app("Games/Old/Old.app", "old", "com.a.old", program(intel))
+        app("Games/Old/Old.app", "old", "com.a.old", program(7))
+        app("Games/Pentium/Pentium.app", "p", "com.a.p", program(intel))
         File(temp.root, "Games/Pc").mkdirs(); File(temp.root, "Games/Pc/pc.exe").writeText("MZ")
         val all = Mac.find(File(temp.root, "Games")).associate { it.name to Mac.problem(it) }
-        assertEquals(setOf("Star Trail", "Old"), all.keys)
-        assertEquals("Made for Intel Macs only", all["Old"])
+        assertEquals(setOf("Star Trail", "Old", "Pentium"), all.keys)
+        assertEquals(Mac.TOO_OLD, all["Old"])
+        assertNull(all["Pentium"])
+        // Its code is translated; one that has both parts runs as it is.
+        assertTrue(Mac.intel(Mac.main(File(temp.root, "Games/Pentium"))!!) && !Mac.intel(Mac.main(File(temp.root, "Games/Star Trail"))!!))
         // One picked by itself is that one alone, whatever lies beside it; also from a folder inside it.
         val older = app("Games/Star Trail/1.0/Star Trail.app", "trail", "com.a.trail", program(arm))
         assertEquals(2, Mac.find(File(temp.root, "Games/Star Trail")).size)
@@ -46,7 +50,6 @@ class MacTest {
         val b = Mac.main(File(temp.root, "Games/Star Trail"))!!
         assertEquals("com.a.trail", b.bundleId)
         assertEquals(good.path, Mac.bundle(b.executable!!)!!.path)
-        assertTrue(Mac.runs(program(arm, intel)) && Mac.runs(program(arm)) && !Mac.runs(program(intel)) && !Mac.runs("MZ".toByteArray()))
         // What lies in an .app is never taken for a Windows game.
         File(good, "Contents/Resources").mkdirs(); File(good, "Contents/Resources/setup game.exe").writeText("MZ")
         assertEquals(listOf("pc.exe"), GameFinder.find(File(temp.root, "Games")).filter { !it.mac }.map { it.exe.name })

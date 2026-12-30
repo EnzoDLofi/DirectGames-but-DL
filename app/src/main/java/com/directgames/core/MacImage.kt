@@ -46,7 +46,7 @@ class MacImage(val file: File) {
     /** The game in it. Throws when it holds none that runs here. */
     fun look(): DmgInstaller.Found {
         val all = installer.bundlesIn(file)
-        return all.filter { it.foreignCpu == null }.maxByOrNull { it.bytes } ?: throw IOException(if (all.isEmpty()) "No game is in this file" else "Made for Intel Macs only")
+        return all.filter { it.foreignCpu == null }.maxByOrNull { it.bytes } ?: throw IOException(if (all.isEmpty()) "No game is in this file" else Mac.TOO_OLD)
     }
 
     fun install(f: DmgInstaller.Found, storage: File) {

@@ -624,7 +624,7 @@ private fun MacOptions(activity: MainActivity, game: GameEntry, rates: List<Floa
                 Line("Start options", game.arguments.ifEmpty { "None" }) { open("arguments") }
                 Fold("Tools", "") {
                     ShareLog(Logs.of(game.name, game.id))
-                    Line("Use recommended") { keep { it.copy(size = null, limit = null, hz = 0, shape = 0, look = Look(), plainLimit = null, lookDriver = null, parts = emptyMap(), cores = null) } }
+                    Line("Use recommended") { keep { it.copy(size = null, limit = null, hz = 0, shape = 0, look = Look(), plainLimit = null, lookDriver = null, parts = emptyMap(), cores = null, loose = false) } }
                 }
                 Line(if (Downloads.ours(game) != null) "Uninstall" else "Remove", warn = true) { open("remove") }
             }
@@ -644,6 +644,7 @@ private fun MacOptions(activity: MainActivity, game: GameEntry, rates: List<Floa
             }
             "System" -> {
                 PartPick(PartType.DRIVER.title, PartType.DRIVER, game.parts[PartType.DRIVER], driver) { n -> part(PartType.DRIVER, n) }
+                if (remember(game.exe) { com.directgames.core.Mac.intel(game) }) Pick("Translator", listOf(Option("Compatibility", false), Option("Speed", true)), game.loose) { v -> keep { it.copy(loose = v) } }
                 Line("Processor cores", coresSay(game.cores)) { open("cores") }
                 Line("Environment variables", Runner.variables(game.variables).size.let { if (it == 0) "None" else "$it" }) { open("variables") }
             }
