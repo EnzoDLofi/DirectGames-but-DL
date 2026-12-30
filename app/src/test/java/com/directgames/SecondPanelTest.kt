@@ -39,6 +39,7 @@ class SecondPanelTest {
         override fun before() {
             val app = ApplicationProvider.getApplicationContext<android.app.Application>()
             shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName(app, ComponentActivity::class.java))
+            com.directgames.core.Paths.init(app.apply { applicationInfo.nativeLibraryDir = "/tmp" })
         }
     }
     @get:Rule val rules: RuleChain = RuleChain.outerRule(known).around(rule)
@@ -56,6 +57,7 @@ class SecondPanelTest {
         rule.setContent {
             AppTheme { CompositionLocalProvider(LocalInputModeManager provides input, LocalFloor provides floor) {
                 Column(Modifier.fillMaxSize().background(Night).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PanelBar(page, { page = it }, { done += "swap" }, pages = listOfNotNull(SecondPage.GAME.takeIf { twin }, SecondPage.NUMBERS, SecondPage.MENU)) { done += "off" }
                     Box(Modifier.weight(1f)) {
                         NumbersView(58f, 51, List(80) { if (it == 60) 31f else 56f + it % 5 }, Numbers(0.46f, 61, 0.93f, 58, 6041, 7680, 71, 9.3f, false)) {
                             Quick("Frame limit", "60", true, { done += "more" }) { done += "limit" }
@@ -64,7 +66,6 @@ class SecondPanelTest {
                             Quick("Volume", "70 %", false, {}) {}
                         }
                     }
-                    PanelBar(page, { page = it }, { done += "swap" }, pages = listOfNotNull(SecondPage.GAME.takeIf { twin }, SecondPage.NUMBERS, SecondPage.MENU)) { done += "off" }
                 }
                 if (sheet) Sheet("Processor cores", { sheet = false }) { Line("One") { done += "one" } }
                 Sheets(floor)
@@ -90,7 +91,7 @@ class SecondPanelTest {
         }
         val bar = rule.onNodeWithContentDescription("Swap screens").getUnclippedBoundsInRoot()
         assertTrue("the bar can be hit", bar.bottom - bar.top >= 44.dp)
-        assertTrue("the last row ends above the bar", rule.onNodeWithText("70 %", useUnmergedTree = true).getUnclippedBoundsInRoot().bottom <= bar.top)
+        assertTrue("the first row begins below the bar", rule.onNodeWithText("58", useUnmergedTree = true).getUnclippedBoundsInRoot().top >= bar.bottom)
     }
 
     @Config(qualifiers = "w472dp-h411dp-land-420dpi") @Test fun `on a Thor`() = whole("thor")
@@ -128,8 +129,8 @@ class SecondPanelTest {
         val input = object : InputModeManager { override val inputMode get() = InputMode.Touch; override fun requestInputMode(inputMode: InputMode) = true }
         rule.setContent { AppTheme { CompositionLocalProvider(LocalInputModeManager provides input, LocalFloor provides floor) {
             Column(Modifier.fillMaxSize().background(Night).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.weight(1f)) { content() }
                 PanelBar(SecondPage.KEYS, {}, {}, com.directgames.stores.StoreId.STEAM, listOf(SecondPage.NUMBERS, SecondPage.MENU, SecondPage.KEYS, SecondPage.BOARD, SecondPage.PAD, SecondPage.STORE)) {}
+                Box(Modifier.weight(1f)) { content() }
             }
             Sheets(floor)
         } } }
@@ -159,13 +160,57 @@ class SecondPanelTest {
 
     @Config(qualifiers = "w472dp-h411dp-land-420dpi") @Test fun `the keyboard types, and shift stays for one key`() {
         val sent = ArrayList<Int>()
-        page { BoardPage(com.directgames.play.Touch({ f, _, _, _ -> sent += f }, { _, _ -> }, { 1f })) { held += it } }; shot("second-board")
+        page { BoardPage(com.directgames.play.Touch({ f, _, _, _ -> sent += f }, { _, _ -> }, { 1f }), { held += it }) }; shot("second-board")
         fun tap(t: String) { rule.onNodeWithText(t).performTouchInput { down(center); up() }; rule.waitForIdle() }
         tap("Q"); assertTrue(setOf(0x10) in held); assertEquals(emptySet<Int>(), held.last())
         held.clear(); tap("⇧"); assertEquals(setOf(0x2a), held.last()); tap("A"); assertTrue(setOf(0x2a, 0x1e) in held); assertEquals(emptySet<Int>(), held.last())
         rule.onNodeWithText("123").performClick(); rule.waitForIdle(); shot("second-board-123"); held.clear(); tap("7"); assertTrue(setOf(0x08) in held)
         rule.onNodeWithContentDescription("Touchpad").performTouchInput { swipe(center, center + androidx.compose.ui.geometry.Offset(120f, 0f)) }; rule.waitForIdle()
         assertTrue(com.directgames.play.Screen.MOVE in sent)
+    }
+
+    @Config(qualifiers = "w640dp-h480dp-land-320dpi") @Test fun `the keyboard has other languages, and can be put away`() {
+        val written = ArrayList<String>(); var phone = 0
+        page { BoardPage(com.directgames.play.Touch({ _, _, _, _ -> }, { _, _ -> }, { 1f }), { held += it }, { written += it }, { phone++ }) }
+        fun tap(t: String) { rule.onNodeWithText(t).performTouchInput { down(center); up() }; rule.waitForIdle() }
+        // Nothing chosen yet and a phone that speaks English: the list comes up.
+        rule.onNodeWithContentDescription("Language").performClick(); rule.waitForIdle(); shot("second-board-languages")
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Deutsch")); rule.onNodeWithText("Deutsch").performClick(); rule.waitForIdle(); shot("second-board-de")
+        tap("Ü"); assertEquals(listOf("ü"), written)
+        tap("⇧"); tap("Ö"); assertEquals("Ö", written.last()); assertEquals(emptySet<Int>(), held.last())
+        // The letters a Windows game knows stay keys, wherever they lie.
+        held.clear(); tap("Z"); assertTrue(setOf(0x2c) in held); assertEquals(2, written.size)
+        rule.onNodeWithContentDescription("Language").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Ü").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Language").performTouchInput { longClick() }; rule.waitForIdle()
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Русский")); rule.onNodeWithText("Русский").performClick(); rule.waitForIdle(); shot("second-board-ru")
+        tap("Й"); assertEquals("й", written.last())
+        val small = rule.onNodeWithContentDescription("Touchpad").getUnclippedBoundsInRoot()
+        rule.onNodeWithContentDescription("Keyboard").performClick(); rule.waitForIdle(); shot("second-pad-only")
+        val large = rule.onNodeWithContentDescription("Touchpad").getUnclippedBoundsInRoot()
+        assertTrue(large.bottom - large.top > (small.bottom - small.top) * 1.5f)
+        rule.onNodeWithText("Й").assertDoesNotExist(); rule.onNodeWithContentDescription("left").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Keyboard").performClick()
+        com.directgames.core.Settings.boardLanguage = ""; com.directgames.core.Settings.boardOther = false
+    }
+
+    @Test fun `every language's letters are written as they should be`() {
+        val b = com.directgames.play.Board
+        for ((id, rows) in b.others) {
+            assertTrue(id, b.name(id).isNotEmpty() && rows.size == 3 && rows.all { it.length in 5..15 })
+            val all = rows.joinToString(""); assertEquals("$id: a letter twice", all.length, all.toSet().size)
+            for (c in all) { val t = b.text(c, id, false); if (t != null) assertEquals("$id $c", 1, t.length) }
+        }
+        assertEquals("ı", b.text('I', "tr", false)); assertEquals("i", b.text('İ', "tr", false)); assertEquals(null, b.text('Q', "tr", false))
+        assertEquals("ẞ", b.text('ß', "de", true)); assertEquals("ς", b.text('ς', "el", false)); assertEquals("es", b.of("es-419")); assertEquals(null, b.of("ja"))
+    }
+
+    @Test fun `a game has its own choice for the other screen`() {
+        val lib = com.directgames.core.Library
+        val g = lib.read(org.json.JSONObject("""{"id":"a","name":"A","exe":"/a.exe"}"""))
+        assertEquals(null, g.second)
+        assertEquals("off", lib.read(lib.toJson(g.copy(second = "off"))).second)
+        assertTrue(!lib.toJson(g).has("second"))
     }
 
     @Config(qualifiers = "w472dp-h411dp-land-420dpi") @Test fun `a controller for who has none`() {

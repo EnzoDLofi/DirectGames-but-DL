@@ -331,7 +331,14 @@ val LocalFloor = staticCompositionLocalOf<Floor?> { null }
 
 /** The sheets of [floor], over everything else there. */
 @Composable
-fun Sheets(floor: Floor) = floor.pieces.forEach { p -> key(p) { Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f))) { p.content() } } }
+fun Sheets(floor: Floor) {
+    val view = LocalView.current
+    floor.pieces.forEach { p -> key(p) {
+        // One that goes while nothing in it is selected leaves its picture behind: Android is not told that anything has changed.
+        DisposableEffect(Unit) { onDispose { view.invalidate() } }
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f))) { p.content() }
+    } }
+}
 
 @Composable
 private fun OwnWindow(onClose: () -> Unit, content: @Composable () -> Unit) {
