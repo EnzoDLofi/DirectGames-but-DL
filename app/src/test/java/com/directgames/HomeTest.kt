@@ -509,15 +509,16 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
     @Test fun `every setting of a game is in one of five tabs`() {
         rule.onNodeWithText("Options").performClick(); rule.waitForIdle()
         fun tap(t: String) { rule.onAllNodesWithText(t).onLast().performScrollTo().performClick(); rule.waitForIdle() }
+        fun turn(t: String) { rule.onNodeWithText(t).performClick(); rule.waitForIdle() }
         fun has(vararg t: String) = t.forEach { rule.onAllNodesWithText(it).onLast().assertExists() }
         has("Saves", "Storage", "Start options", "Remove")
         tap("Name and art"); settle(); shot("options-game"); has("Name", "Cover", "Background", "Logo", "Preview")
         // A sheet in between, and the group is open as before.
         tap("Name"); rule.onNodeWithText("Done").assertExists(); press(android.view.KeyEvent.KEYCODE_BACK); has("Cover", "Preview")
         tap("Tools"); has("Open desktop", "Run installer", "Use recommended")
-        tap("Screen"); shot("options-screen"); has("Picture size", "Orientation", "Shape", "Upscaling", "Screen effects", "Sharpen", "Smooth colours", "Colours", "Frame limit", "Frame generation", "Vsync")
-        tap("System"); for (g in listOf("Graphics", "DirectX", "Windows", "Processor")) tap(g)
-        shot("options-system-open"); has("Graphics driver", "Effects driver", "Graphics card games see", "DirectX 8-11", "DirectX 12", "Wine", "Windows components", "Environment variables", "PC code translator", "Sync", "Processor cores")
+        turn("Screen"); shot("options-screen"); has("Picture size", "Orientation", "Shape", "Upscaling", "Screen effects", "Sharpen", "Smooth colours", "Colours", "Frame limit", "Frame generation", "Vsync")
+        turn("System"); for (g in listOf("Graphics", "DirectX", "Windows", "Processor")) tap(g)
+        settle(); shot("options-system-open"); has("Graphics driver", "Effects driver", "Graphics card games see", "DirectX 8-11", "DirectX 12", "Wine", "Windows components", "Environment variables", "PC code translator", "Sync", "Processor cores")
         // What differs from the usual says so.
         rule.onAllNodesWithText("Changed").assertCountEquals(0)
         tap("DirectX 8-11"); tap("Async shaders"); press(android.view.KeyEvent.KEYCODE_BACK); rule.onAllNodesWithText("Changed").assertCountEquals(1)

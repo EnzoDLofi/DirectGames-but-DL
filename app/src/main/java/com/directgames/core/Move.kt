@@ -79,7 +79,7 @@ object Move {
             main.post {
                 current = null
                 val now = Library.load().firstOrNull { it.id == game.id }
-                if (now != null) ended?.invoke(now, r.exceptionOrNull()?.let { e -> if (e is Stopped) null else e.message?.takeIf { e is Bad } ?: "That did not work" })
+                if (now != null) ended?.invoke(now, r.exceptionOrNull()?.let { e -> if (e is Stopped) null else if (e is Bad) e.message else if ("ENOSPC" in e.message.orEmpty()) "Not enough space" else "That did not work" })
                 main.postDelayed({ if (current == null && !Downloads.busy && !Ports.busy && !Updates.loading && !MacImage.busy) app.stopService(Intent(app, LoadService::class.java)) }, 1500)
             }
         }
@@ -183,7 +183,8 @@ object Move {
         var done = 0L
         for (name in tree.files.keys) {
             val f = File(from, name); val t = File(to, name)
-            Files.newInputStream(f.toPath(), LinkOption.NOFOLLOW_LINKS).use { i -> java.io.FileOutputStream(t).use { o ->
+            if (Files.isSymbolicLink(f.toPath())) throw Bad("The copy is not the same")
+            f.inputStream().use { i -> java.io.FileOutputStream(t).use { o ->
                 var own = 0L
                 while (true) {
                     if (!go()) throw Stopped()
