@@ -85,8 +85,9 @@ fun AppTheme(content: @Composable () -> Unit) = MaterialTheme(
     CompositionLocalProvider(LocalStays provides stays) { SameSize(content); Forget(stays) }
 }
 
-/** What a [Sheet] remembers while another one takes its place: where its list stands and the line that was used last. */
+/** What a [Sheet] remembers while another one takes its place: where its list stands, the line that was used last and the groups that are unfolded. */
 class Stay {
+    val unfolded = mutableStateMapOf<String, Boolean>()
     val place = ListPlace()
     val list = LazyListState()
     val lines = LineMemory()
@@ -364,7 +365,7 @@ fun Sheet(title: String, onClose: () -> Unit, scroll: Boolean = true, tabs: List
     DisposableEffect(stays) { stays.open++; onDispose { stays.open-- } }
     OwnWindow(onClose) {
         val start = remember { FocusRequester() }
-        val picks = remember(tab) { Picks() }
+        val picks = remember(tab, stay) { Picks(stay.unfolded) }
         FocusFirst(start, Triple(title, tab, part), stay.lines.focus)
         Box(Modifier.fillMaxSize().pointerInput(onClose) { detectTapGestures { onClose() } }.safeDrawingPadding().padding(12.dp), contentAlignment = if (tabs.isEmpty()) Alignment.Center else Alignment.TopCenter) {
             Column(

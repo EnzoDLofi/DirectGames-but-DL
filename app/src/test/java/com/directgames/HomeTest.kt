@@ -280,9 +280,10 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
                 assertEquals("$l: read from its own side", l == "ar", cross < title)
                 rule.onAllNodesWithText(w("Store")).onFirst().performClick(); rule.waitForIdle(); shot("$l-options-store")
                 rule.onNodeWithText("✕").performClick(); rule.waitForIdle()
-                rule.onAllNodesWithText(w("Settings")).onFirst().performClick(); rule.waitForIdle(); shot("$l-settings")
-                rule.onNodeWithText(w("Device")).performClick(); rule.waitForIdle(); shot("$l-device")
+                rule.onAllNodesWithText(w("Settings")).onFirst().performClick(); rule.waitForIdle(); rule.onNodeWithText(w("App")).performClick(); rule.waitForIdle(); shot("$l-settings")
                 rule.onNodeWithText(w("Language")).assertExists()
+                rule.onNodeWithText(w("Device")).performClick(); rule.waitForIdle(); shot("$l-device")
+                rule.onNodeWithText(w("Storage")).assertExists()
                 rule.onNodeWithText(w("Controls")).performClick(); rule.waitForIdle(); shot("$l-controls")
             }
         } finally { com.directgames.core.Words.take("en", "{}") }
@@ -306,11 +307,13 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         if (name == "wide") { assertEquals("side by side", chip.top.value, graphics.top.value, 1f); assertTrue(graphics.left > chip.right) } else assertTrue("one below the other", graphics.top > chip.bottom)
         shot("device-info")
         rule.onNodeWithText("✕").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("App").performClick(); rule.waitForIdle(); shot("settings-app")
         rule.onNodeWithText("Language").performClick(); rule.waitForIdle(); shot("language")
         try {
             rule.onNodeWithText("Deutsch").performScrollTo().performClick(); rule.waitForIdle()
             assertEquals("de", com.directgames.core.Settings.language)
             rule.onNodeWithText("Sprache").assertExists()
+            rule.onNodeWithText(w("Device")).performClick(); rule.waitForIdle()
             rule.onNodeWithText(w("Device info")).performClick(); rule.waitForIdle()
             rule.waitUntil(10_000) { rule.onAllNodesWithText(w("Processor")).fetchSemanticsNodes().isNotEmpty() }
             shot("de-device-info")
@@ -503,11 +506,41 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         rule.onNodeWithText("Check files").assertExists()
     }
 
+    @Test fun `every setting of a game is in one of five tabs`() {
+        rule.onNodeWithText("Options").performClick(); rule.waitForIdle()
+        fun tap(t: String) { rule.onAllNodesWithText(t).onLast().performScrollTo().performClick(); rule.waitForIdle() }
+        fun has(vararg t: String) = t.forEach { rule.onAllNodesWithText(it).onLast().assertExists() }
+        has("Saves", "Storage", "Start options", "Remove")
+        tap("Name and art"); settle(); shot("options-game"); has("Name", "Cover", "Background", "Logo", "Preview")
+        // A sheet in between, and the group is open as before.
+        tap("Name"); rule.onNodeWithText("Done").assertExists(); press(android.view.KeyEvent.KEYCODE_BACK); has("Cover", "Preview")
+        tap("Tools"); has("Open desktop", "Run installer", "Use recommended")
+        tap("Screen"); shot("options-screen"); has("Picture size", "Orientation", "Shape", "Upscaling", "Screen effects", "Sharpen", "Smooth colours", "Colours", "Frame limit", "Frame generation", "Vsync")
+        tap("System"); for (g in listOf("Graphics", "DirectX", "Windows", "Processor")) tap(g)
+        shot("options-system-open"); has("Graphics driver", "Effects driver", "Graphics card games see", "DirectX 8-11", "DirectX 12", "Wine", "Windows components", "Environment variables", "PC code translator", "Sync", "Processor cores")
+        // What differs from the usual says so.
+        rule.onAllNodesWithText("Changed").assertCountEquals(0)
+        tap("DirectX 8-11"); tap("Async shaders"); press(android.view.KeyEvent.KEYCODE_BACK); rule.onAllNodesWithText("Changed").assertCountEquals(1)
+        Library.change("g1") { it.copy(directX = emptyMap()) }
+    }
+
+    @Test fun `every setting of the app is in one of five tabs`() {
+        rule.onAllNodesWithText("Settings").onFirst().performClick(); rule.waitForIdle()
+        fun has(vararg t: String) = t.forEach { rule.onNodeWithText(it).assertExists() }
+        has("Orientation", "Layout", "Game art", "Previews", "Language"); shot("settings-app-tab")
+        rule.onAllNodesWithText("Games").run { if (name == "tall") onFirst() else onLast() }.performClick(); rule.waitForIdle(); shot("settings-games")
+        has("Game orientation", "Picture size", "Frame limit", "HUD", "Sync", "Processor cores", "Environment variables", "Back up saves after playing")
+        rule.onNodeWithText("Components").performClick(); rule.waitForIdle(); has("Graphics driver", "Wine", "PC code translator")
+        rule.onNodeWithText("Device").performClick(); rule.waitForIdle(); has("Storage", "Device info", "Logs", "Check for updates")
+    }
+
     @Test fun `a game that has run has its logs in its own menu`() {
         rule.onNodeWithText("Options").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Tools").performClick(); rule.waitForIdle(); rule.onNodeWithText("Run installer").assertExists()
         rule.onNodeWithText("Share log").assertDoesNotExist()
         for (g in Library.load()) File(com.directgames.core.Logs.root, "${g.name}/current/info.txt").apply { parentFile!!.mkdirs(); writeText("== App\n") }
         rule.onAllNodesWithText("Store").onFirst().performClick(); rule.waitForIdle()
+        // The group is still open when its tab is shown again.
         rule.onNodeWithText("Game").performClick(); rule.waitForIdle(); shot("options-log")
         rule.onNodeWithText("Share log").performScrollTo().assertIsDisplayed()
     }
@@ -526,8 +559,9 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         rule.onNodeWithText("Swap A/B and X/Y").performScrollTo(); rule.waitForIdle(); shot("controls-end")
         rule.onNodeWithText("Swap A/B and X/Y").assertIsDisplayed()
         assertEquals(before, rule.onNodeWithText("Components").getUnclippedBoundsInRoot())
+        rule.onNodeWithText("Device").performClick(); rule.waitForIdle(); rule.onNodeWithText("Record logs").assertDoesNotExist()
         rule.onNodeWithText("Logs").performClick(); rule.waitForIdle(); shot("logs")
-        rule.onNodeWithText("Record logs").assertExists()
+        for (t in listOf("Record logs", "Save logs in", "Share logs")) rule.onNodeWithText(t).assertExists()
         rule.onNodeWithText("Components").performClick(); rule.waitForIdle(); shot("components")
         rule.onNodeWithText("Paused").performClick(); rule.waitForIdle(); shot("downloads")
         assertEquals(2, Downloads.items.size)
@@ -603,6 +637,7 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
     @Test fun `DXVK's settings have their own sheet`() {
         rule.onNodeWithText("Options").performClick(); rule.waitForIdle()
         rule.onNodeWithText("System").performClick(); rule.waitForIdle(); shot("options-system")
+        rule.onNodeWithText("DirectX").performClick(); rule.waitForIdle(); shot("options-system-directx")
         rule.onNodeWithText("DirectX 8-11").performScrollTo().performClick(); rule.waitForIdle(); shot("directx")
         rule.onNodeWithText("Async shaders").performClick(); rule.waitForIdle()
         assertEquals("off", DirectX.ASYNC.of(Library.load().first { it.id == "g1" }))
@@ -659,6 +694,7 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
     @Test fun `only a Mali phone has a Mali sheet`() {
         rule.onNodeWithText("Options").performClick(); rule.waitForIdle()
         rule.onNodeWithText("System").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Graphics").performClick(); rule.waitForIdle(); rule.onNodeWithText("Graphics driver").assertExists()
         rule.onAllNodesWithText("Mali").assertCountEquals(0)
         assertEquals(false, Presets.offered(com.directgames.core.Engine.BOX64, null).any { "Mali" in it.title })
         Phone.pretend = Phone("Mali-G68 MC4")
@@ -680,7 +716,7 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         rule.onNodeWithText("System").performClick(); rule.waitForIdle()
         fun tap(t: String) { rule.onNodeWithText(t).performScrollTo().performClick(); rule.waitForIdle() }
         fun card() = Library.load().first { it.id == "g1" }.card
-        tap("Graphics card games see"); tap("NVIDIA"); tap("GeForce RTX 3070"); shot("card")
+        tap("Graphics"); tap("Graphics card games see"); tap("NVIDIA"); tap("GeForce RTX 3070"); shot("card")
         assertEquals("10de:2484", card())
         // "As in the app" says the same behind it.
         rule.onAllNodesWithText("The phone's own chip").onLast().performScrollTo().performClick(); rule.waitForIdle(); assertEquals("", card())
@@ -808,7 +844,7 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         // The largest first.
         fun top(t: String) = rule.onNodeWithText(t).fetchSemanticsNode().positionInRoot.y
         assertTrue(top("STAR WARS Jedi: Survivor") < top("Grand Theft Auto V Legacy") && top("Grand Theft Auto V Legacy") < top("Halo Infinite"))
-        rule.onNodeWithText("App").performClick(); comes("Saved code and shaders"); rule.waitUntil(15_000) { rule.onAllNodesWithText("…").fetchSemanticsNodes().isEmpty() }; settle(); shot("storage-app")
+        rule.onAllNodesWithText("App").onLast().performClick(); comes("Saved code and shaders"); rule.waitUntil(15_000) { rule.onAllNodesWithText("…").fetchSemanticsNodes().isEmpty() }; settle(); shot("storage-app")
         for (t in listOf("Wine, drivers and other parts", "Save backups", "Windows folders of the games", "Game art")) rule.onNodeWithText(t).assertExists()
         rule.onNodeWithText("Saved code and shaders").performClick(); comes("Clear all"); shot("storage-code")
         rule.onNodeWithText("Halo Infinite").performClick(); rule.waitForIdle(); shot("storage-code-clear")
@@ -818,7 +854,7 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         rule.onNodeWithText("Windows folders of the games").performClick(); rule.waitForIdle(); rule.onNodeWithText("Titanfall 2").assertExists(); press(android.view.KeyEvent.KEYCODE_BACK)
         rule.onNodeWithText("Wine, drivers and other parts").performClick(); rule.waitForIdle(); shot("storage-parts"); press(android.view.KeyEvent.KEYCODE_BACK)
         // A game's own sheet, the same as in its menu. One added by hand stays where the user has put it.
-        rule.onNodeWithText("Games", useUnmergedTree = true).performClick(); comes("Titanfall 2")
+        rule.onAllNodesWithText("Games").onLast().performClick(); comes("Titanfall 2")
         rule.onNodeWithText("Titanfall 2").performScrollTo().performClick(); comes("Titanfall 2  ·  Storage"); comes("SD card"); settle(); shot("storage-by-hand")
         rule.onNodeWithText("Remove").assertExists(); rule.onNodeWithText("Where").performClick(); rule.waitForIdle()
         rule.onAllNodesWithText("Internal storage").assertCountEquals(0)
