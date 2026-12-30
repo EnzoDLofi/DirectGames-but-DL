@@ -74,7 +74,7 @@ class GameActivity : PlayScreen() {
     private var longUntil = 0L
     private fun begun(g: GameEntry) = java.io.File(Runner.caches(g), "begun.txt")
     /** Another driver builds them anew: in this Wine it comes with the package. */
-    private fun begunWith(g: GameEntry) = EasyAntiCheat.VERSION + " " + (g.parts[PartType.DRIVER] ?: "")
+    private fun begunWith(g: GameEntry) = EasyAntiCheat.version + " " + (g.parts[PartType.DRIVER] ?: "")
     private fun longStarted() { if (longStart) { longStart = false; game?.let { g -> runCatching { begun(g).apply { parentFile?.mkdirs() }.writeText(begunWith(g)) } } } }
     override var menu by mutableStateOf(false)
     /** The menu opens again as it was left. */

@@ -34,20 +34,24 @@ object EasyAntiCheat {
     private const val FOLDER = "Wine-11.0-19.12-Linux"
     /** Under this name a game has it; it stands in no list to pick from. */
     const val WINE = "DroidDeck-Proton 11-19.12 x86-64 Linux"
-    val here get() = runCatching { File(linux, "version").readText().trim() == VERSION }.getOrDefault(false)
+    /** What to fetch now: ours from the list online (Recommended), else the one this version of the app knows. */
+    private val pack get() = Recommended.linux ?: Recommended.Item(VERSION, ADDRESS, SIZE, SUM)
+    val version get() = pack.name
+    val here get() = runCatching { File(linux, "version").readText().trim() == version }.getOrDefault(false)
     val wine get() = if (here) Part(PartType.WINE, WINE, File(linux, FOLDER), true, false) else null
 
     @Synchronized private fun install(progress: (Float) -> Unit) {
         if (here) return
+        val pack = pack
         val new = File(Paths.files, "linux.new")
         try {
             Wipe.folder(new)
             val sum = java.security.MessageDigest.getInstance("SHA-256")
-            java.security.DigestInputStream(Components.open(ADDRESS), sum).use { from ->
-                Archive.unpack(from, new) { progress((it.toFloat() / SIZE).coerceAtMost(1f)) }
+            java.security.DigestInputStream(Components.open(pack.url), sum).use { from ->
+                Archive.unpack(from, new) { progress((it.toFloat() / pack.bytes).coerceAtMost(1f)) }
                 val rest = ByteArray(1 shl 16); while (from.read(rest) >= 0) Unit
             }
-            if (sum.digest().joinToString("") { "%02x".format(it) } != SUM) throw IOException("The download is damaged")
+            if (sum.digest().joinToString("") { "%02x".format(it) } != pack.sum) throw IOException("The download is damaged")
             for (f in File(new, "fex/bin").listFiles().orEmpty()) { place(f, Paths.name); f.setExecutable(true, true) }
             Wipe.folder(linux)
             if (!new.renameTo(linux)) throw IOException("Not enough space")

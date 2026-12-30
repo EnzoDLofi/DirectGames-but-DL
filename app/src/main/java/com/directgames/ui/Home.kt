@@ -137,7 +137,7 @@ fun Home(activity: MainActivity) {
     var installing by remember { mutableStateOf<Owned?>(null) }
     var loading by remember { mutableStateOf(false) }
     var updating by remember { mutableStateOf(false) }
-    LaunchedEffect(visits) { Updates.back(activity); withContext(Dispatchers.IO) { Updates.visit(activity) } }
+    LaunchedEffect(visits) { Updates.back(activity); withContext(Dispatchers.IO) { Updates.visit(activity); com.directgames.core.Recommended.look(activity) } }
     var friends by remember { mutableStateOf(false) }
     // The connection to Steam stands while the app is open.
     LaunchedEffect(visits, Shelf.accounts[StoreId.STEAM]) { activity.repeatOnLifecycle(Lifecycle.State.STARTED) { while (true) { withContext(Dispatchers.IO) { Shelf.connect() }; delay(if (Shelf.steam == "online") 10_000 else 30_000) } } }
