@@ -1954,4 +1954,9 @@ class CoreTest {
         assertEquals("nameserver 1.1.1.1\nnameserver 8.8.8.8\noptions timeout:2 attempts:2 no-aaaa\n", Net.resolver(emptyList(), true))
         assertEquals("nameserver 8.8.8.8\nnameserver 1.1.1.1\noptions timeout:2 attempts:2\n", Net.resolver(listOf("8.8.8.8", "8.8.8.8"), false))
     }
+
+    @Test fun `what Steam's browser writes is not shared`() {
+        for (n in listOf("webhelper.txt", "webhelper_js.txt", "cef_log.txt")) assertTrue(n, com.directgames.core.Logs.browser(n))
+        for (n in listOf("connection_log.txt", "content_log.txt", "wn-launcher.log")) assertFalse(n, com.directgames.core.Logs.browser(n))
+    }
 }
