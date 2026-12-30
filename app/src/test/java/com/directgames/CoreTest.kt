@@ -1185,6 +1185,41 @@ class CoreTest {
         d.deleteRecursively()
     }
 
+    @Test fun `Easy Anti-Cheat's games are told which of Steam's they are`() {
+        val eac = com.directgames.core.EasyAntiCheat
+        assertEquals("381210", eac.steam(com.directgames.stores.Origin(com.directgames.stores.StoreId.STEAM, "381210"))["SteamAppId"])
+        assertTrue(eac.steam(com.directgames.stores.Origin(com.directgames.stores.StoreId.EPIC, "Sugar")).isEmpty() && eac.steam(null).isEmpty())
+    }
+
+    @Test fun `a game's own logs come along, cleaned`() {
+        val logs = com.directgames.core.GameLogs
+        for (n in listOf("DeadByDaylight.log", "output_log_2026-12-29_18-34-42.txt", "Player.log", "log.txt", "LogOutput.log", "game-logs.txt", "outlog.txt")) assertTrue(n, logs.isLog(n))
+        for (n in listOf("dialog.txt", "catalogue.txt", "login.txt", "save.dat", "readme.txt", "logo.png")) assertFalse(n, logs.isLog(n))
+        val d = java.nio.file.Files.createTempDirectory("own").toFile()
+        fun put(path: String, text: ByteArray, ago: Long = 0) = File(d, path).apply { parentFile!!.mkdirs(); writeBytes(text); setLastModified(10_000_000L - ago) }
+        val local = "c/users/steamuser/AppData/Local"
+        put("$local/DeadByDaylight/Saved/Logs/DeadByDaylight.log", "LogOnline: STEAM: init failed\nUser Authenticated: Some One (usr_1)\n".toByteArray())
+        put("$local/DeadByDaylight/Saved/Logs/old.log", "old".toByteArray(), 5_000_000L)
+        put("$local/Steam/x.log", "not about the game".toByteArray())
+        put("c/users/steamuser/Documents/My Games/A/Launch.log", byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + "mail me@example.com".toByteArray(Charsets.UTF_16LE))
+        put("c/users/steamuser/Documents/B/DeadByDaylight.log", "second".toByteArray())
+        put("c/users/steamuser/Documents/B/secret.log", byteArrayOf(1, 0, 2, 0, 3))
+        put("game/BepInEx/LogOutput.log", "mods".toByteArray()); put("game/content/deep/other.log", "x".toByteArray())
+        put("game/Dead/Saved/Logs/beside.log", "beside".toByteArray()); put("game/Engine/Binaries/ThirdParty/Steamworks/Steamv153/Win64/steam_api64.dll", ByteArray(5))
+        put("phone/private.log", "never".toByteArray())
+        java.nio.file.Files.createSymbolicLink(File(d, "c/users/steamuser/Documents/phone").toPath(), File(d, "phone").toPath())
+        val to = File(d, "to").apply { mkdirs() }; File(to, "game-gone.log").writeText("of the start before")
+        logs.bring(File(d, "c"), File(d, "game"), 9_000_000L, to)
+        assertEquals(setOf("game-DeadByDaylight.log", "game-DeadByDaylight-2.log", "game-Launch.log", "game-LogOutput.log", "game-beside.log", "game-files.txt"), to.list()!!.toSet())
+        val vr = "QR code login approved for Some Body\nchecks for Some Body (usr_9b7b025b-87ad-4142-a7d2-885d9d91a347)\nThree checks for the world"
+        com.directgames.core.Scrub.learnPlayers(vr)
+        assertEquals("QR code login approved for <redacted:account>|checks for <redacted:account> (<redacted:account>)|Three checks for the world", vr.lines().joinToString("|") { com.directgames.core.Scrub.line(it, true) })
+        to.listFiles()!!.forEach { com.directgames.core.Scrub.file(it) }
+        val all = to.listFiles()!!.joinToString("\n") { it.readText() }
+        assertTrue(all, "init failed" in all && "mail <redacted:email>" in all && "Some One" !in all && "never" !in all && "game/Engine/Binaries/ThirdParty/Steamworks/Steamv153/Win64/steam_api64.dll (5)" in all && "Documents/B/secret.log (5)" in all && "Steam/x.log" !in all && "/users/steamuser/AppData/Local/DeadByDaylight" in all)
+        d.walkBottomUp().filter { !java.nio.file.Files.isSymbolicLink(it.toPath()) || it.delete() }.forEach { it.delete() }
+    }
+
     @Test fun `a network with dead IPv6 is noticed and only its games lose it`() {
         val here = java.net.ServerSocket(0, 5, java.net.InetAddress.getByName("127.0.0.1"))
         val open = java.net.InetSocketAddress("127.0.0.1", here.localPort)

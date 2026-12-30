@@ -76,6 +76,14 @@ object EasyAntiCheat {
         generateSequence(File(game.exe).parentFile) { it.parentFile }.take(4).any { File(it, "EasyAntiCheat/Settings.json").isFile }
     }
 
+    /**
+     * Which of Steam's games it is. Steam gives this to what it starts, and that is the start of Easy Anti-Cheat;
+     * it starts the game past Windows, and Windows' variables are lost on that way (kernelbase/process.c of that
+     * Wine says so). Those of the whole Wine are not. Without them Steam's part in the game says there is no Steam
+     * (Dead by Daylight: "Steam offline"); VRChat knows its own number.
+     */
+    fun steam(o: com.directgames.stores.Origin?): Map<String, String> = if (o?.store != com.directgames.stores.StoreId.STEAM) emptyMap() else mapOf("SteamAppId" to o.app, "SteamGameId" to o.app, "SteamOverlayGameId" to o.app)
+
     /** The driver that comes with it is Turnip, for Adreno 600 and newer. */
     fun on(game: GameEntry): Boolean = Phone.current.wantsTurnip && there(game)
 
