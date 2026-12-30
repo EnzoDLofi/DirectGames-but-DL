@@ -1562,7 +1562,7 @@ class CoreTest {
         assertEquals(Sync.SERVER, Fixes.sync(Fixes.of(game("Call of Duty 2"), t)))
         // Halo Infinite: without open files, by fsync where the phone allows it, else by Wine's server; other games as Wine finds it.
         val halo = game("Halo Infinite", "1240440"); val many = Fixes.of(halo, t)
-        assertEquals(listOf(Sync.MANY), many); assertEquals(Sync.SERVER, Fixes.sync(many))
+        assertEquals(listOf(Sync.MANY, "tu_banners_dgc=true", "VKD3D_DEBUG=fixme"), many); assertEquals(Sync.SERVER, Fixes.sync(many))
         assertEquals("fsync" to "1", Sync.linux(halo, many, true).let { it.first to it.second["WINEFSYNC"] })
         assertEquals("Wine server" to "0", Sync.linux(halo, many, false).let { it.first to it.second["WINEFSYNC"] })
         assertEquals("Wine server", Sync.linux(halo.copy(sync = "server"), many, true).first)

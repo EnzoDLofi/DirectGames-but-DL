@@ -151,3 +151,9 @@
 # Found by us: more than 32768 things to wait for at once when it is online.
 = sync many
 1240440 Halo Infinite
+# Its jobs for the graphics chip bring their own settings along (ExecuteIndirect with state). A driver that can do that does it with this.
+= tu_banners_dgc=true
+1240440 Halo Infinite
+# DirectX 12 says what it lacks one step after "info".
+= VKD3D_DEBUG=fixme
+1240440 Halo Infinite
