@@ -856,7 +856,7 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         rule.onNodeWithText("Wine, drivers and other parts").performClick(); rule.waitForIdle(); shot("storage-parts"); press(android.view.KeyEvent.KEYCODE_BACK)
         // A game's own sheet, the same as in its menu. One added by hand stays where the user has put it.
         rule.onAllNodesWithText("Games").onLast().performClick(); comes("Titanfall 2")
-        rule.onNodeWithText("Titanfall 2").performScrollTo().performClick(); comes("Titanfall 2  ·  Storage"); comes("SD card"); settle(); shot("storage-by-hand")
+        rule.onNodeWithText("Titanfall 2").performScrollTo().performClick(); comes("Titanfall 2  ·  Storage"); comes("SD card · 72 GB"); settle(); shot("storage-by-hand")
         rule.onNodeWithText("Remove").assertExists(); rule.onNodeWithText("Where").performClick(); rule.waitForIdle()
         rule.onAllNodesWithText("Internal storage").assertCountEquals(0)
     }

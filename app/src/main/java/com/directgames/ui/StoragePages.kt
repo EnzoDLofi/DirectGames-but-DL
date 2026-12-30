@@ -257,7 +257,7 @@ internal fun GameStorageSheet(activity: MainActivity, start: GameEntry, onClose:
         else -> Sheet(game.name + "  ·  Storage", onClose) {
             // A folder of the user's stays where he has put it.
             if (ours && here != null && places.size > 1) Pick("Where", places.map { Option(it.name, it, Words.of("{} free", Words.of(size(Downloads.free(it.dir))))) }, here) { if (it !== here) target = it }
-            else Line("Where", here?.name ?: "Not found") {}
+            else Line("Where", listOfNotNull(here?.name ?: "Not found", bytes?.takeIf { !ours }?.let(::size)).joinToString(" · ")) {}
             Line(CODE, shown(code)) { if ((code ?: 0) > 0) ask = "code" }
             Line(BACKUPS, backups?.let(::counted) ?: "…") { if (Saves.free(Saves.folder(game)).isNotEmpty()) ask = "backups" }
             Line(if (ours) "Uninstall" else "Remove", if (ours) shown(bytes) else null, warn = true) { ask = "remove" }
