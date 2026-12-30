@@ -22,6 +22,17 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 - Settings and a game's options have five tabs each, seldom used lines are folded (62940bd1).
 - 33b18a39, run 52782313376 green (5 of 5). NOT tried on a device yet: a real move to and from a card, a store game after a move, the thinning with real backups. Games added by hand show their size only.
 
+## 2026-12-30 12:35 PM EST — Fixes by BannerBot (main)
+- Why: the owner wants to tell BannerBot in Discord to write a fix and hand the person a test build, only on his own word. It pushes bot/..., bot-fix.yml opens a draft pull request and builds all seven apps, signed like a release.
+- .github/bot-fix-check.sh (taken from main): only plain source under app/src and native; build files, scripts, workflows, keys and binaries stop the run. Signing is a job of its own, without any code of the branch.
+- app.yml can be called by it, with another version code. Other builds are unchanged.
+
+## 2026-12-30 8:36 AM EST — Old packed parts are deleted by themselves (main)
+- Why: 16 drafts among the releases, seen when signed in (owner: "bloated"). The public count never had them: 4,326 downloads are the app alone.
+- 13 "Packed parts" drafts deleted at the owner's word, 8:32 AM: five nobody used, eight that only 0.6 to 0.8.1 name. Those versions cannot be packed anew without making their parts again; their APKs stay. Left: parts-9856e758 (main), parts-98e6d93d (feat/steam-browser), wine-headers-da03271e (media.yml).
+- pack/drafts.sh + drafts.yml, once a day: a parts draft goes when no branch and not the newest release names it in pack/PARTS and it is older than 7 days. Anything not understood: nothing is deleted. A branch left behind keeps its parts.
+- Tried with made-up lists (6 cases) and on GitHub, list only: run 52760880860.
+
 ## 2026-12-29 7:43 PM EST — "Steam offline" in games with Easy Anti-Cheat: the cause (main)
 - VRChat reaches Steam on Pro Rat's phone as well, so it is not the phone. The Wine for Easy Anti-Cheat says it itself (kernelbase/process.c, d234818b): the starter of Easy Anti-Cheat starts the game past Windows, "so env vars set on the PE side will be lost". Our Steam is a Windows program and sets SteamAppId there; Valve's on Linux sets it for all of Wine. Without it steam_api says "No appID found", the game shows "Steam offline", and Steam takes the starter off its list and never adds the game: his log exactly. VRChat brings its own number.
 - EasyAntiCheat.steam(): SteamAppId, SteamGameId and SteamOverlayGameId for the whole of that Wine.
