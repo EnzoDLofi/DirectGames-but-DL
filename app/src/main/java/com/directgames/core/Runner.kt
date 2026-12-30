@@ -283,10 +283,8 @@ class Runner private constructor(private val process: Process, private val env: 
 
             val env = environment(prefix, wine, driver?.let { Components.driverFile(it.dir) }).toMutableMap()
             val caches = caches(game).apply { mkdirs() }
-            // Turnip keeps finished shaders by itself, but on Android only when told to.
-            env["MESA_SHADER_CACHE_DIR"] = caches.path
-            env["MESA_SHADER_CACHE_DISABLE"] = "false"
-            env["MESA_SHADER_CACHE_MAX_SIZE"] = "1G"
+            if (driver != null) { env += Shaders.environment(caches, driver); if (wine.kind != Kind.LINUX) env += Shaders.recording(game, caches) }
+            Shaders.tidy(caches, driver, Components.list(PartType.FEX).map { it.dir.name }.toSet())
             // For the phone's own driver our Vulkan part does it.
             if (driver == null) env["DG_SHADERS"] = caches.path
             val preset = Presets.of(Engine.FEX, game)
@@ -310,7 +308,7 @@ class Runner private constructor(private val process: Process, private val env: 
             }
             env["DXVK_STATE_CACHE_PATH"] = WindowsFolder.path(caches)
             // DirectX 12 starts all over when it finds another driver's file, so each driver has its own.
-            env["VKD3D_SHADER_CACHE_PATH"] = WindowsFolder.path(File(caches, "dx12-" + (driver?.dir?.name ?: "phone")).apply { mkdirs() })
+            env["VKD3D_SHADER_CACHE_PATH"] = WindowsFolder.path(Shaders.twelve(caches, driver).apply { mkdirs() })
             val size = size(game)
             val sync = Sync.of(game)
             env -= Sync.names

@@ -1099,5 +1099,8 @@
 "Open": "Megnyitás",
 "Second screen": "Második képernyő",
 "Swap screens": "Képernyők felcserélése",
-"Game orientation": "Játékok tájolása"
+"Game orientation": "Játékok tájolása",
+"Prepare shaders": "Shaderek előkészítése",
+"Preparing shaders": "Shaderek előkészítése folyamatban",
+"Skip": "Kihagyás"
 }

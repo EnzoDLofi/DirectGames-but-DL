@@ -183,6 +183,22 @@ class GameActivity : PlayScreen() {
         ui.post { step = ""; progress = 0f }
     }
 
+    /** Shaders are being built before the start; the user may not want to wait. */
+    var skips by mutableStateOf(false); private set
+    @Volatile private var skipped = false
+    fun skip() { skipped = true; skips = false }
+
+    /** After a new driver a game's shaders are built before it starts, not while it is played. */
+    private fun shaders(entry: GameEntry) {
+        val driver = Components.chosen(PartType.DRIVER, entry.parts[PartType.DRIVER]) ?: return
+        skipped = false
+        ui.post { bar = null }
+        try {
+            com.directgames.core.Shaders.prepare(entry, Runner.caches(entry), driver) { f -> ui.post { skips = !skipped; step = "Preparing shaders"; progress = f }; !skipped && !ending }
+        } catch (e: Exception) { android.util.Log.w("DirectGames", "shaders", e) }
+        ui.post { skips = false; step = ""; progress = 0f }
+    }
+
     /** Both the saves here and those in the cloud are new: the user says which count. */
     class Question(val here: Long, val there: Long) { internal val answer = java.util.concurrent.CompletableFuture<CloudSaves.Side>() }
     var question by mutableStateOf<Question?>(null); private set
@@ -249,6 +265,8 @@ class GameActivity : PlayScreen() {
             }
             fetch(Runner.windowsParts(entry) + extra)
             if (ending) { ui.post { finish() }; return }
+            if (intent.getStringExtra("program") == null && !desktop) shaders(entry)
+            if (ending) { ui.post { finish() }; return }
             val began = System.currentTimeMillis()
             val shaders = Runner.knowsShaders(entry)
             val fresh = Loading(java.io.File(Runner.caches(entry), "start.txt"), shaders)
@@ -297,6 +315,7 @@ class GameActivity : PlayScreen() {
             trace?.end(android.os.SystemClock.elapsedRealtime())
             writer.shutdown()
             runCatching { writer.awaitTermination(2, java.util.concurrent.TimeUnit.SECONDS) }
+            if (shown && !desktop && program == null) Components.chosen(PartType.DRIVER, entry.parts[PartType.DRIVER])?.let { d -> runCatching { com.directgames.core.Shaders.played(Runner.caches(entry), d) }.onFailure { android.util.Log.w("DirectGames", "shaders", it) } }
             Logs.end(this, r.record, entry, frames, if (ending) ended else if (shown) "by itself" else why)
             // The log names a file we can bring: get it and try once more.
             if (!shown && !ending && !desktop && missing != null && missing !in extra && missing !in Runner.windowsParts(entry)) {

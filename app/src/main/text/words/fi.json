@@ -1099,5 +1099,8 @@
 "Open": "Avaa",
 "Second screen": "Toinen näyttö",
 "Swap screens": "Vaihda näytöt",
-"Game orientation": "Pelien suunta"
+"Game orientation": "Pelien suunta",
+"Prepare shaders": "Valmistele varjostimet",
+"Preparing shaders": "Valmistellaan varjostimia",
+"Skip": "Ohita"
 }

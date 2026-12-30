@@ -1099,5 +1099,8 @@
 "Open": "Öffnen",
 "Second screen": "Zweiter Bildschirm",
 "Swap screens": "Bildschirme tauschen",
-"Game orientation": "Ausrichtung der Spiele"
+"Game orientation": "Ausrichtung der Spiele",
+"Prepare shaders": "Shader vorbereiten",
+"Preparing shaders": "Shader werden vorbereitet",
+"Skip": "Überspringen"
 }

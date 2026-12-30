@@ -1099,5 +1099,8 @@
 "Open": "Aç",
 "Second screen": "İkinci ekran",
 "Swap screens": "Ekranları değiştir",
-"Game orientation": "Oyun yönü"
+"Game orientation": "Oyun yönü",
+"Prepare shaders": "Gölgelendiricileri hazırla",
+"Preparing shaders": "Gölgelendiriciler hazırlanıyor",
+"Skip": "Atla"
 }

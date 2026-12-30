@@ -1099,5 +1099,8 @@
 "Open": "開啟",
 "Second screen": "第二螢幕",
 "Swap screens": "交換螢幕",
-"Game orientation": "遊戲方向"
+"Game orientation": "遊戲方向",
+"Prepare shaders": "準備著色器",
+"Preparing shaders": "正在準備著色器",
+"Skip": "略過"
 }

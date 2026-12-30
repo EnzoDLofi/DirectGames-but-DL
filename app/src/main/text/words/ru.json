@@ -1099,5 +1099,8 @@
 "Open": "Открыть",
 "Second screen": "Второй экран",
 "Swap screens": "Поменять экраны местами",
-"Game orientation": "Ориентация игр"
+"Game orientation": "Ориентация игр",
+"Prepare shaders": "Подготовка шейдеров",
+"Preparing shaders": "Шейдеры подготавливаются",
+"Skip": "Пропустить"
 }

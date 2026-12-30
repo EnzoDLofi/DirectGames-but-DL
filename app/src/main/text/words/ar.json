@@ -1099,5 +1099,8 @@
 "Open": "فتح",
 "Second screen": "الشاشة الثانية",
 "Swap screens": "تبديل الشاشتين",
-"Game orientation": "اتجاه الألعاب"
+"Game orientation": "اتجاه الألعاب",
+"Prepare shaders": "تحضير المظلّلات",
+"Preparing shaders": "جارٍ تحضير المظلّلات",
+"Skip": "تخطٍّ"
 }

@@ -69,7 +69,10 @@ fun GameOverlay(a: GameActivity) = AppTheme {
                     if (!a.leaving) {
                         val first = remember { FocusRequester() }
                         FocusFirst(first, a.lost)
-                        PillButton("Cancel", Modifier.onFocusChanged { a.selected = it.hasFocus }, focus = first) { a.quit() }
+                        Row(Modifier.onFocusChanged { a.selected = it.hasFocus }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            PillButton("Cancel", focus = first) { a.quit() }
+                            if (a.skips) PillButton("Skip") { a.skip() }
+                        }
                     }
                 } else {
                     Text(problem, textAlign = TextAlign.Center, color = Color.White)

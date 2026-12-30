@@ -1099,5 +1099,8 @@
 "Open": "開く",
 "Second screen": "2つ目の画面",
 "Swap screens": "画面を入れ替える",
-"Game orientation": "ゲームの向き"
+"Game orientation": "ゲームの向き",
+"Prepare shaders": "シェーダーを準備",
+"Preparing shaders": "シェーダーを準備中",
+"Skip": "スキップ"
 }

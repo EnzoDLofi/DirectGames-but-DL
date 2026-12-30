@@ -1325,6 +1325,57 @@ class CoreTest {
         assertEquals(listOf(own, own, own, touch, tv, tv), listOf(s.kind(1, "x", false), s.kind(null, "Retroid Pocket Duo Lite Plus", false), s.kind(null, "AYN Thor", true), s.kind(2, "Retroid Pocket 6", true), s.kind(2, "AYN Thor", false), s.kind(null, "x", false)))
     }
 
+    // ---- shaders kept from one start to the next
+
+    /** A list as Fossilize writes it: a start, then entries with their name, size and content. */
+    private fun foz(f: File, vararg entries: Pair<String, Int>, cut: Int = 0) = f.apply {
+        val b = java.io.ByteArrayOutputStream(); b.write(ByteArray(16) { 7 })
+        for ((name, size) in entries) { b.write(name.toByteArray()); b.write(ByteArray(16).also { it[0] = size.toByte(); it[1] = (size shr 8).toByte() }); b.write(ByteArray(size) { name.last().code.toByte() }) }
+        writeBytes(b.toByteArray().let { it.copyOf(it.size - cut) })
+    }
+    private fun shader(kind: Int, n: Int) = "00000000" + "%016x".format(kind) + "%016x".format(n)
+
+    @Test fun `lists of shaders become one without anything twice`() {
+        val d = temp.newFolder("lists"); val h = "400377a65cce95dd"; val other = "0123456789abcdef"
+        foz(File(d, "game.$h.1.foz"), shader(4, 1) to 300, shader(6, 1) to 5, shader(7, 1) to 0)
+        // The game was killed while the last one was being written.
+        foz(File(d, "game.$h.2.foz"), shader(6, 1) to 5, shader(6, 2) to 700, shader(6, 3) to 90, cut = 20)
+        foz(File(d, "game.$other.1.foz"), shader(9, 1) to 1)
+        Shaders.join(d)
+        assertEquals(listOf("game.$other.foz", "game.$h.foz"), d.list()!!.sorted())
+        assertEquals(3, Shaders.count(listOf(File(d, "game.$h.foz")))); assertEquals(1, Shaders.count(listOf(File(d, "game.$other.foz"))))
+        assertEquals(16L + 4 * 56 + 300 + 5 + 700, File(d, "game.$h.foz").length())
+        // A later start adds to it; what is empty adds nothing and goes.
+        foz(File(d, "game.$h.1.foz"), shader(7, 9) to 4, shader(6, 2) to 700); File(d, "game.$h.2.foz").writeBytes(ByteArray(0))
+        Shaders.join(d)
+        assertEquals(4, Shaders.count(listOf(File(d, "game.$h.foz")))); assertEquals(2, d.list()!!.size)
+    }
+
+    @Test fun `shaders are built before a start only when many are missing`() {
+        assertTrue(Shaders.due(5, null)); assertFalse(Shaders.due(0, null)); assertFalse(Shaders.due(1000, 1000))
+        assertFalse(Shaders.due(1150, 1000)); assertTrue(Shaders.due(1300, 1000)); assertFalse(Shaders.due(20500, 19000)); assertTrue(Shaders.due(23000, 19000))
+    }
+
+    @Test fun `stores of drivers that are gone are taken away`() {
+        val c = temp.newFolder("caches")
+        fun driver(n: String) = Part(PartType.DRIVER, n, File("/c/$n"), true, false)
+        fun dir(n: String, age: Long) = File(c, n).apply { mkdirs(); File(this, "f").writeText(n); setLastModified(2_000_000_000_000 - age * 1000) }
+        dir("dx12-A", 30); dir("driver-A", 30); dir("dx12-B", 20); dir("driver-B", 20); dir("driver-C", 10); dir("dx12-phone", 90); dir("code-FEX-1", 5); dir("code-FEX-1-game-x", 5); dir("code-FEX-0", 5); dir("recorded", 1)
+        Shaders.tidy(c, driver("C"), setOf("FEX-1"), c)
+        assertEquals(setOf("dx12-B", "driver-B", "driver-C", "dx12-phone", "code-FEX-1", "code-FEX-1-game-x", "recorded"), c.list()!!.toSet())
+        // DirectX 12's notes go along to the new driver, never over some that are there.
+        Shaders.carry(c, driver("C")); assertEquals("dx12-B", File(c, "dx12-C/f").readText())
+        File(c, "dx12-C/f").writeText("own"); Shaders.carry(c, driver("C")); assertEquals("own", File(c, "dx12-C/f").readText())
+    }
+
+    @Test fun `finished shaders of earlier versions stay with their driver`() {
+        fun driver(n: String) = Part(PartType.DRIVER, n, File("/c/$n"), true, false)
+        val c = temp.newFolder("earlier"); File(c, "mesa_shader_cache").mkdirs(); File(c, "mesa_shader_cache/x").writeText("x"); File(c, "dx12-A").mkdirs()
+        val a = Shaders.environment(c, driver("A"))
+        assertTrue(File(c, "driver-A/mesa_shader_cache/x").isFile); assertNull(a["MESA_DISK_CACHE_DATABASE"]); assertEquals(File(c, "driver-A").path, a["MESA_SHADER_CACHE_DIR"])
+        assertEquals("true", Shaders.environment(c, driver("B"))["MESA_DISK_CACHE_DATABASE"])
+    }
+
     // ---- languages
 
     private fun words(name: String) = org.json.JSONObject(File("src/main/text/words/$name.json").readText()).let { o -> o.keys().asSequence().associateWith { o.getString(it) } }

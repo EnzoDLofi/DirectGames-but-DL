@@ -43,6 +43,10 @@ The drawings of the consoles are from the theme Systematic by [baxysquare](https
 
 Frame generation, screen effects and their sources: [native/bannerlator](../native/bannerlator/README.md).
 
+Preparing shaders: [Fossilize](https://github.com/ValveSoftware/Fossilize) by Valve (MIT) writes down which shaders a game builds and builds them again before a start; built by [fossilize.yml](../.github/workflows/fossilize.yml). The idea of doing it before a start is from [DroidDeck](https://gitlab.com/droiddeck/DroidDeck), on work by Oldair13, by way of Bannerlator.
+
+The translator's changes (less memory, a kept code store that mends itself) are [DroidDeck](https://gitlab.com/droiddeck/DroidDeck)'s, by Kurt Himebauch and others: [translator.yml](../.github/workflows/translator.yml).
+
 For Mali chips: the shaders that convert PC textures are from [MaliBridge](https://github.com/ASEbrahim/MaliBridge) by ASEbrahim (GPL-3.0), with parts by Lee Gao (MIT) and Sergii Kudlai (MIT), see [native/dgvk/shaders](../native/dgvk/shaders/README.md). Its idea to keep them packed on the chip goes back to Lee Gao's [bcn_layer](https://github.com/leegao/bcn_layer). Offered for download, not part of the app: PanVK drivers by zenithblue, FristOneRR, GunaCharanTeja, faux123, HonoVK, DanishSalute and MrClone22, and GunaCharanTeja's DXML.
 - [comet](https://github.com/imLinguin/comet) by Paweł Lidwin (imLinguin) and contributors, Apache-2.0: answers GOG games in GOG Galaxy's place (native/comet); its message formats are from [gog_protocols](https://github.com/Yepoleb/gog_protocols) by Yepoleb, CC0
 - [DroidDeck](https://gitlab.com/droiddeck/DroidDeck)'s EA store by Kurt Himebauch, GPL-3.0, which rests on [Maxima](https://github.com/ArmchairDevelopers/Maxima) by ArmchairDevelopers, GPL-3.0: how EA's games are answered without EA's program (native/stores/src/shop/ea)

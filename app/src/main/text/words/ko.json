@@ -1099,5 +1099,8 @@
 "Open": "열기",
 "Second screen": "두 번째 화면",
 "Swap screens": "화면 바꾸기",
-"Game orientation": "게임 화면 방향"
+"Game orientation": "게임 화면 방향",
+"Prepare shaders": "셰이더 준비",
+"Preparing shaders": "셰이더 준비 중",
+"Skip": "건너뛰기"
 }
