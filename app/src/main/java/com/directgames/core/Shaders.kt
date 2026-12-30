@@ -5,7 +5,6 @@ import java.io.DataInputStream
 import java.io.EOFException
 import java.io.File
 import java.io.FileOutputStream
-import java.util.concurrent.TimeUnit
 
 /**
  * What a game's shaders become on this phone, kept from one start to the next.
@@ -102,10 +101,18 @@ object Shaders {
      * How many shaders are in [files], each once: programs for pictures, for computing and for rays. A driver with other
      * abilities gets a list of its own, in which most are the same.
      */
-    internal fun count(files: List<File>): Int = HashSet<String>().also { seen -> for (f in files) entries(f, body = false) { name, _, _ -> if (shader(name)) seen += name } }.size
-    /** With those that are in more than one list, as the builder goes through them. */
-    internal fun work(files: List<File>): Int = files.sumOf { f -> var n = 0; entries(f, body = false) { name, _, _ -> if (shader(name)) n++ }; n }
-    private fun shader(name: String) = name.substring(8, 24).toLongOrNull(16) in setOf(6L, 7L, 9L)
+    internal fun count(files: List<File>): Int = kinds(files).sum()
+    /** The same for each of [KINDS]. */
+    internal fun kinds(files: List<File>): List<Int> {
+        val seen = KINDS.keys.associateWith { HashSet<String>() }
+        for (f in files) entries(f, body = false) { name, _, _ -> seen[name.substring(8, 24).toLongOrNull(16)]?.add(name) }
+        return seen.values.map { it.size }
+    }
+    /** The number Fossilize gives a kind, and what its builder calls it. */
+    private val KINDS = linkedMapOf(6L to "graphics", 7L to "compute", 9L to "raytracing")
+
+    /** The work in [n] parts: for each the first and the last+1 of every kind. */
+    internal fun parts(kinds: List<Int>, n: Int): List<List<Pair<Int, Int>>> = (0 until n).map { i -> kinds.map { (it.toLong() * i / n).toInt() to (it.toLong() * (i + 1) / n).toInt() } }
 
     // ---- building before a start
 
@@ -130,14 +137,11 @@ object Shaders {
         val all = count(files)
         if (!due(all, known(lists)[mark(driver)])) return
         val file = Components.driverFile(driver.dir) ?: return
-        val work = work(files)
         if (!says(0f)) return
         // The builder looks for a Vulkan library by this name and gets ours, which opens the game's driver.
         val names = File(Paths.run, "prepare").apply { mkdirs() }
         File(names, "libvulkan.so").let { l -> l.delete(); android.system.Os.symlink(File(Paths.libraries, "libdgvk.so").path, l.path) }
-        val b = ProcessBuilder(listOf(builder.path, "--num-threads", (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 8).toString()) + files.map { it.path }).directory(lists).redirectErrorStream(true)
-        b.environment().apply {
-            clear()
+        val told = buildMap {
             put("HOME", File(Paths.run, "home").path); put("TMPDIR", File(Paths.run, "tmp").path)
             put("ANDROID_ROOT", "/system"); put("ANDROID_DATA", "/data")
             put("LD_LIBRARY_PATH", names.path); put("DG_DRIVER", file.path); put("DG_TELL", "1")
@@ -146,28 +150,42 @@ object Shaders {
             put("MESA_DRICONF_EXECUTABLE_OVERRIDE", File(game.exe).name)
             putAll(Runner.variables(Settings.variables, game.variables).filterKeys { k -> listOf("TU_", "IR3_", "FD_", "MESA_").any { k.startsWith(it) } })
         }
+        // Threads of one builder wait for each other (three cores' worth at most); builders side by side do not. In small
+        // parts, so that all end together and one that fails takes little with it.
+        val workers = (Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 8)
+        val left = java.util.concurrent.ConcurrentLinkedQueue(parts(kinds(files), (all / 100).coerceIn(1, workers * 5)))
         val began = System.currentTimeMillis()
-        val p = b.start()
-        var built = 0
-        var news = began
-        var stopped = false
-        val last = ArrayDeque<String>()
-        val reader = kotlin.concurrent.thread(name = "shaders") {
-            runCatching { p.inputStream.bufferedReader().forEachLine { l ->
-                val n = l.removePrefix("dgvk: built ").takeIf { it != l }?.toIntOrNull()
-                if (n != null) { built = n; news = System.currentTimeMillis() } else { last += l; if (last.size > 8) last.removeFirst() }
-            } }
-        }
-        while (!p.waitFor(200, TimeUnit.MILLISECONDS)) {
+        val built = java.util.concurrent.atomic.AtomicInteger()
+        val failed = java.util.concurrent.atomic.AtomicInteger()
+        val running = java.util.concurrent.ConcurrentHashMap.newKeySet<Process>()
+        val news = java.util.concurrent.atomic.AtomicLong(began)
+        val stopped = java.util.concurrent.atomic.AtomicBoolean()
+        val crew = List(workers) { kotlin.concurrent.thread(name = "shaders") {
+            while (!stopped.get()) {
+                val part = left.poll() ?: break
+                runCatching {
+                    val b = ProcessBuilder(listOf(builder.path, "--num-threads", "1") + KINDS.values.zip(part).flatMap { (kind, r) -> listOf("--$kind-pipeline-range", "${r.first}", "${r.second}") } + files.map { it.path }).directory(lists).redirectErrorStream(true)
+                    b.environment().apply { clear(); putAll(told) }
+                    val p = b.start(); running += p
+                    if (stopped.get()) p.destroyForcibly()
+                    var here = 0
+                    p.inputStream.bufferedReader().forEachLine { l -> l.removePrefix("dgvk: built ").takeIf { it != l }?.toIntOrNull()?.let { built.addAndGet(it - here); here = it; news.set(System.currentTimeMillis()) } }
+                    // Its last words may be older than its last shader.
+                    if (p.waitFor() == 0) { val size = part.sumOf { it.second - it.first }; if (here < size) built.addAndGet(size - here) } else if (!stopped.get()) failed.incrementAndGet()
+                    running -= p
+                }.onFailure { failed.incrementAndGet() }
+            }
+        } }
+        while (crew.any { it.isAlive }) {
+            Thread.sleep(200)
             // One shader can take long, but not this long.
-            if (!says((built.toFloat() / work).coerceAtMost(1f)) || System.currentTimeMillis() - news > 60_000) { stopped = true; p.destroyForcibly(); p.waitFor(); break }
+            if (!stopped.get() && (!says((built.get().toFloat() / all).coerceAtMost(1f)) || System.currentTimeMillis() - news.get() > 60_000)) { stopped.set(true); running.forEach { it.destroyForcibly() } }
         }
-        reader.join(1000)
-        android.util.Log.i("DirectGames", "shaders: $built of $work built for ${driver.name} in ${System.currentTimeMillis() - began} ms, ${if (stopped) "stopped" else "end ${p.exitValue()}"}" + if (!stopped && p.exitValue() != 0) "\n" + last.joinToString("\n") else "")
-        if (stopped) return
+        android.util.Log.w("DirectGames", "shaders: ${built.get()} of $all built for ${driver.name} in ${System.currentTimeMillis() - began} ms" + (if (stopped.get()) ", stopped" else "") + if (failed.get() > 0) ", ${failed.get()} parts failed" else "")
+        if (stopped.get()) return
         // Even where the builder failed at one of them: it would fail there again at the next start.
         note(lists, driver, all)
-        if (p.exitValue() == 0) carry(caches, driver)
+        carry(caches, driver)
     }
 
     /** DirectX 12 has notes of its own that name finished shaders. Those of the last driver count again now; it looks itself whether they fit. */
