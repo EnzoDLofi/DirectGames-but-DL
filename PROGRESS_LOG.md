@@ -13,6 +13,9 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 - Easy Anti-Cheat package 3 (linuxpack run 52814882911, 135,705,890 bytes, sha256 a4ab694f...) holds all of it; the four files the app carried beside package 2 are gone from the app. Who has package 2 fetches 3 before the next such game.
 - Shaders (feat/shaders): written down while a game plays, kept in one store for each driver, and drivers that make the same shaders share them. FEX 2612.1 in the ARM Wine.
 - On the Odin 3 Portal, 1:13 to 1:25 PM: a whole Firefight match with three other players and most of a second one, 28 to 36 pictures a second at 1080p.
+- Halo looks for the chip in its own list and says at the first start that it is not supported. It sees an AMD Radeon RX 580 now (`= card` in fixes.txt; a card picked by hand counts more). 2:10 PM: a fresh Halo goes to its title without a question; without the rule the box comes back.
+- On main 2:42 PM (d8af7de1, before 197f5ee7), the driver on A8xx (b3e213b5, practice run 52821123334 on the newest Mesa, 17 of 17). Brawlhalla with the ordinary SteamLite still goes online. NOT released.
+- Open: in one of three runs one floor texture had a single size level full of coloured noise (with the rule 1 of 2, without 0 of 1), cause unknown. The first start is black for 4 to 5 minutes while Halo builds its shaders.
 
 ## 2026-12-30 11:27 AM EST — Storage: what takes how much, fewer save backups, games to another storage, tidier menus (main)
 - Why: the app had taken 9.9 GB on the Odin (measured 2026-12-29), 1.6 GB of it save backups that were mostly caches of two games. Plan and mock-ups of 2026-12-29 8:42 PM; owner, 2026-12-30 9:56 AM: build it.
