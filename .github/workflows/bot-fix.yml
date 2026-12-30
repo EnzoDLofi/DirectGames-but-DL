@@ -89,7 +89,7 @@ jobs:
             sh pack/apk.sh "$RUNNER_TEMP/v.apk" "$RUNNER_TEMP/base" "$f"
             aapt2 dump badging "$f" | head -1 | grep "^package: name='$p' versionCode='${CODE:-[0-9]*}'"
           done < <(echo "plain com.directgames"; cat pack/variants)
-          rm "$DG_KEYSTORE"; echo "count=$(ls out | wc -l)"
+          rm "$DG_KEYSTORE"; find out -name "*.idsig" -delete; find out -type f
       - uses: actions/upload-artifact@v4
         with: { name: 'DirectGames-${{ needs.check.outputs.label }}', path: out/plain, if-no-files-found: error, retention-days: 14, compression-level: 0 }
       - uses: actions/upload-artifact@v4
