@@ -1960,4 +1960,18 @@ class CoreTest {
         for (n in listOf("webhelper.txt", "webhelper_js.txt", "cef_log.txt")) assertTrue(n, com.directgames.core.Logs.browser(n))
         for (n in listOf("connection_log.txt", "content_log.txt", "wn-launcher.log")) assertFalse(n, com.directgames.core.Logs.browser(n))
     }
+
+    @Test fun `Windows' font folder has Wine's fonts`() {
+        val d = temp.newFolder()
+        val wine = com.directgames.core.Part(PartType.WINE, "W", File(d, "wine"), true, false)
+        val fonts = File(d, "wine/share/wine/fonts").apply { mkdirs() }
+        for (n in listOf("tahoma.ttf", "arial.ttf")) File(fonts, n).writeText("Wine's $n")
+        val here = File(d, "p/drive_c/windows/Fonts").apply { mkdirs() }
+        File(here, "arial.ttf").writeText("the game's")
+        java.nio.file.Files.createSymbolicLink(File(here, "tahoma.ttf").toPath(), File("/gone/tahoma.ttf").toPath())
+        repeat(2) { WindowsFolder.fonts(File(d, "p"), wine) }
+        assertEquals("Wine's tahoma.ttf", File(here, "tahoma.ttf").readText())
+        assertEquals("the game's", File(here, "arial.ttf").readText())
+        WindowsFolder.fonts(File(d, "q"), wine); assertEquals(2, File(d, "q/drive_c/windows/Fonts").list()!!.size)
+    }
 }

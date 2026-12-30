@@ -68,6 +68,18 @@ object WindowsFolder {
         Os.symlink(to.path, at.path)
     }
 
+    /**
+     * Wine's fonts, where Windows keeps them. Its own list names some without a folder, and programs that draw with
+     * DirectWrite then look here: Steam's browser went round in circles for want of the window font. What an installer brought stays.
+     */
+    internal fun fonts(dir: File, wine: Part) {
+        val here = File(dir, "drive_c/windows/Fonts").apply { mkdirs() }
+        for (f in File(wine.dir, "share/wine/fonts").listFiles().orEmpty()) File(here, f.name).toPath().let { at ->
+            if (Files.isSymbolicLink(at)) Files.delete(at) else if (Files.exists(at)) return@let
+            Files.createSymbolicLink(at, f.toPath())
+        }
+    }
+
     /** Brings [game]'s folder in line with its chosen parts, creating it when needed. */
     fun prepare(game: GameEntry, wine: Part, translator: Part, box64: Part?, dxvk: Part?, vkd3d: Part?, windowsParts: Set<WindowsPart>): File {
         makeTemplate(wine, translator)
@@ -142,6 +154,7 @@ object WindowsFolder {
             // Wine reads here what translates 64-bit programs.
             File(dir, "system.reg").let { r -> if ("\"box64ec.dll\"" in r.readText(Charsets.ISO_8859_1) != ec.isFile) Registry(r).set("Software\\Microsoft\\Wow64\\amd64", null, if (ec.isFile) "box64ec.dll" else "libarm64ecfex.dll").save() }
         }
+        fonts(dir, wine)
         drives(dir)
         // Without these Wine offers games 60 Hz only. (The first name is misleading: "Y" switches it off.)
         val registry = File(dir, "user.reg")
