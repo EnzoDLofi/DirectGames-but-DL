@@ -138,13 +138,16 @@ object EasyAntiCheat {
         val etc = File(linux, "root/etc")
         File(etc, "resolv.conf").writeText(Net.resolver(Net.servers(context), env["DG_IPV4"] == "1"))
         File(etc, "hosts").writeText("127.0.0.1 localhost\n::1 localhost\n")
-        renew(File(linux, "$FOLDER/lib/wine/x86_64-unix/nsiproxy.so"), context.assets.open("linux/nsiproxy.so").use { it.readBytes() })
+        for ((folder, name) in RENEWED) renew(File(linux, "$FOLDER/lib/wine/$folder/$name"), context.assets.open("linux/$name").use { it.readBytes() })
     }
 
     /**
-     * Newer than in the package: Wine's list of network cards. The old one never answered on phones that keep
-     * strictly to Android's rules, and Steam waited for ever (native/fexlinux/addresses.c, workflow fexwine).
+     * Newer than in the package (wine/fixes.py, workflow fexwine). Wine's list of network cards: the old one never answered
+     * on phones that keep strictly to Android's rules, and Steam waited for ever (native/fexlinux/addresses.c). And lists
+     * that several threads add to: Halo Infinite got one's unfinished part and crashed.
      */
+    private val RENEWED = listOf("x86_64-unix" to "nsiproxy.so", "x86_64-windows" to "concrt140.dll")
+
     internal fun renew(f: File, new: ByteArray) {
         if (f.length() == new.size.toLong() && f.readBytes().contentEquals(new)) return
         val beside = File(f.path + ".new").apply { writeBytes(new) }
