@@ -216,3 +216,25 @@ if "|| this->segment[i] == SEGMENT_ALLOC_MARKER)\n            return" not in s:
     assert s.count(old) == 1, p
     p.write_text(s.replace(old, "        if(!this->segment[i] || this->segment[i] == SEGMENT_ALLOC_MARKER)\n            return !i ? 0 : 1 << i;"))
     print("fixed", p)
+
+# Windows empties the answer first: a program that finds no saved sign-in, and then gives the list back, gives back
+# nothing. Halo Infinite looks twice with one variable, for entries of two kinds, and gave the first list back twice.
+change("dlls/advapi32/cred.c", "*Credentials = NULL;  /* DirectGames */",
+       ("""    char *buffer;
+    BYTE key_data[KEY_SIZE];
+
+    TRACE("(%s, 0x%lx, %p, %p)\\n", debugstr_w(Filter), Flags, Count, Credentials);
+""", """    char *buffer;
+    BYTE key_data[KEY_SIZE];
+
+    TRACE("(%s, 0x%lx, %p, %p)\\n", debugstr_w(Filter), Flags, Count, Credentials);
+
+    *Count = 0;
+    *Credentials = NULL;  /* DirectGames */
+"""),
+       ("""    TRACE("(%s, 0x%lx, %p, %p)\\n", debugstr_a(Filter), Flags, Count, Credentials);
+""", """    TRACE("(%s, 0x%lx, %p, %p)\\n", debugstr_a(Filter), Flags, Count, Credentials);
+
+    *Count = 0;
+    *Credentials = NULL;
+"""))
