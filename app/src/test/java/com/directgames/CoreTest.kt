@@ -1947,6 +1947,7 @@ class CoreTest {
         assertTrue(!File(f.path + ".new").exists())
         f.setLastModified(1000); EasyAntiCheat.renew(f, "new!".toByteArray())
         assertEquals(1000L, f.lastModified()); f.delete()
+        EasyAntiCheat.renew(f, "tool".toByteArray(), program = true); assertTrue(f.readText() == "tool" && f.canExecute())
     }
 
     @Test fun `a Linux program is told where names are looked up`() {
