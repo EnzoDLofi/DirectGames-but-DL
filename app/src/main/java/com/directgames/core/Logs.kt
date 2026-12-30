@@ -121,6 +121,7 @@ object Logs {
         if (game != null) Scrub.learnSteam(File(game.folder, "windows"))
         // SteamLite names the account it signs in with.
         File(dir, "steam-lite.log").takeIf { it.isFile }?.let { f -> runCatching { Scrub.learn(Regex("\\b(?:user|account)=([^\\s,)<]+)").findAll(f.readText()).map { it.groupValues[1] }.toList()) } }
+        for (f in dir.listFiles().orEmpty()) if (f.name.startsWith(GameLogs.NAME)) runCatching { Scrub.learnPlayers(f.readText()) }
         val mark = File(dir, CLEAN)
         val since = if (runCatching { mark.readText() }.getOrNull() == RULES) mark.lastModified() else 0L
         for (f in dir.listFiles().orEmpty()) if (f.isFile && f.name != CLEAN && (since == 0L || f.lastModified() > since)) Scrub.file(f)

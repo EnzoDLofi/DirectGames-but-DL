@@ -1204,6 +1204,9 @@ class CoreTest {
         val to = File(d, "to").apply { mkdirs() }; File(to, "game-gone.log").writeText("of the start before")
         logs.bring(File(d, "c"), File(d, "game"), 9_000_000L, to)
         assertEquals(setOf("game-DeadByDaylight.log", "game-DeadByDaylight-2.log", "game-Launch.log", "game-LogOutput.log"), to.list()!!.toSet())
+        val vr = "QR code login approved for Some Body\nchecks for Some Body (usr_9b7b025b-87ad-4142-a7d2-885d9d91a347)\nThree checks for the world"
+        com.directgames.core.Scrub.learnPlayers(vr)
+        assertEquals("QR code login approved for <redacted:account>|checks for <redacted:account> (<redacted:account>)|Three checks for the world", vr.lines().joinToString("|") { com.directgames.core.Scrub.line(it, true) })
         to.listFiles()!!.forEach { com.directgames.core.Scrub.file(it) }
         val all = to.listFiles()!!.joinToString("\n") { it.readText() }
         assertTrue(all, "init failed" in all && "mail <redacted:email>" in all && "Some One" !in all && "never" !in all && "/users/steamuser/AppData/Local/DeadByDaylight" in all)
