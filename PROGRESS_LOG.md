@@ -2,6 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-30 3:38 PM EST — 0.8.4 RELEASED (Latest)
+- Owner, 3:36 PM: "release". Tag v0.8.4 -> ac904a1f, release run 52835189302, 7 files, plain one 111,622,875 bytes, sha256 909c1a2efc7d25f33f8d688000f0a593489ca868572677d3ffdf97a03799ce1f, byte for byte the build tried on the Odin (42db303a, run 52833059113). Backup main-before-0.8.4 = 70e946ad.
+- Finished branches deleted, kept as refs/backup/20261230/branches/ (feat/halo-diag and test/steam-browser too, which were never meant for main).
+- Owed: the Red Magic (it had the build whose storage page closed the app), Halo Infinite on another phone, moving a game installed from a store and playing it after.
+
 ## 2026-12-30 3:26 PM EST — 0.8.4 being made (feat/first-start)
 - Owner, 3:11 PM: "1 yes release. 2 yes 3 yes" (release, a note about the first start, clean-up).
 - The note (1fe70f0c): `= long start` in fixes.txt, for Halo Infinite. On the loading screen and over the black picture until a key or finger after 15 s, at most 4 minutes; once for each driver (cache/begun.txt). In all 33 languages. Seen on the Odin.
