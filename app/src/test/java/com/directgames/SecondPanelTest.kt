@@ -43,6 +43,9 @@ class SecondPanelTest {
     }
     @get:Rule val rules: RuleChain = RuleChain.outerRule(known).around(rule)
 
+    /** The pages read the app's settings; no other test need have run before. */
+    @org.junit.Before fun folders() = com.directgames.core.Paths.init(org.robolectric.RuntimeEnvironment.getApplication().apply { applicationInfo.nativeLibraryDir = "/tmp" })
+
     private var page by mutableIntStateOf(SecondPage.NUMBERS)
     private val done = ArrayList<String>()
     private val floor = Floor()
