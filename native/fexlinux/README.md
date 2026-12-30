@@ -33,7 +33,7 @@ Android refuses apps two questions that glibc and Wine ask for the list of netwo
 (`nsiproxy.so`) then broke down in the middle of a request, and every program that had asked waited for ever: Steam at
 its start, on phones that keep strictly to the rules (SELinux enforcing). `addresses.c` asks the way Android allows, and
 `wine/fixes.py` does the rest, as in the app's other Wines. `fexwine.yml` builds it; the app brings it itself
-(`app/src/main/text/linux/nsiproxy.so`, run 52546264276) and puts it into the package it has fetched.
+(`app/src/main/text/linux`, runs 52546264276 and, for `concrt140.dll`, 52663313004) and puts it into the package it has fetched.
 
 ## The package
 
