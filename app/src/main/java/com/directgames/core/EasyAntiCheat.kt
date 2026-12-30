@@ -26,7 +26,7 @@ object EasyAntiCheat {
 
     private val linux get() = File(Paths.files, "linux")
     /** native/fexlinux/pack.sh makes it; another version is replaced. */
-    private const val VERSION = "2"
+    private const val VERSION = "3"
     private const val ADDRESS = "https://github.com/The412Banner/Nightlies/releases/download/directgames-parts/linux-$VERSION.tar.zst"
     private const val SUM = "91d7a9444ef7be2109f0db1dba9c84571a46cd16c787837ade25195715ae2dbb"
     /** Bytes to fetch. */
@@ -138,25 +138,6 @@ object EasyAntiCheat {
         val etc = File(linux, "root/etc")
         File(etc, "resolv.conf").writeText(Net.resolver(Net.servers(context), env["DG_IPV4"] == "1"))
         File(etc, "hosts").writeText("127.0.0.1 localhost\n::1 localhost\n")
-        for (path in RENEWED) File(linux, path).let { f ->
-            val program = f.parentFile!!.name == "bin"
-            renew(f, context.assets.open("linux/${f.name}").use { it.readBytes() }.also { if (program) place(it, Paths.name) }, program)
-        }
-    }
-
-    /**
-     * Newer than in the package (wine/fixes.py, workflow fexwine). Wine's list of network cards: the old one never answered
-     * on phones that keep strictly to Android's rules, and Steam waited for ever (native/fexlinux/addresses.c). And lists
-     * that several threads add to: Halo Infinite got one's unfinished part and crashed. And
-     * saved sign-ins: it gave a list back twice, since Wine's answer did not say that none were found. And FEX (workflow fexlinux, then
-     * as native/fexlinux/pack.sh does it): Steam's browser took half a minute for its first page.
-     */
-    private val RENEWED = listOf("$FOLDER/lib/wine/x86_64-unix/nsiproxy.so", "$FOLDER/lib/wine/x86_64-windows/concrt140.dll", "$FOLDER/lib/wine/x86_64-windows/advapi32.dll", "fex/bin/FEX")
-
-    internal fun renew(f: File, new: ByteArray, program: Boolean = false) {
-        if (f.length() == new.size.toLong() && f.readBytes().contentEquals(new)) return
-        val beside = File(f.path + ".new").apply { writeBytes(new); if (program) setExecutable(true, true) }
-        if (!beside.renameTo(f)) throw IOException("${f.name}: not written")
     }
 
     /** What is Android's in the surroundings goes, and the small Linux comes. */
