@@ -301,9 +301,9 @@ What is only for Mali is not shown on other phones.
 
 ## 📝 Logs
 
-Logs are on by default and stay on the device, under Documents > DirectGames, until you share them yourself. The app sends nothing on its own. Settings > Logs switches them off or moves them. The last five starts of each game are kept.
+Logs are on by default and stay on the device, under Documents > DirectGames, until you share them yourself. The app sends nothing on its own. Settings > Device > Logs switches them off or moves them. The last five starts of each game are kept.
 
-One tap packs them for a bug report, in a game's options (Game > Share log), in its menu for old consoles, or under Settings > Logs: the device's details, the game's choices, what Wine or the Mac part, the graphics parts and the game were doing, and what the controller sent. If the very first setup fails, its own screen has a Share log button.
+One tap packs them for a bug report, in a game's options (Game > Share log), in its menu for old consoles, or under Settings > Device > Logs: the device's details, the game's choices, what Wine or the Mac part, the graphics parts and the game were doing, and what the controller sent. If the very first setup fails, its own screen has a Share log button.
 
 <details>
 <summary><b>🔒 What is taken out before you share them</b></summary>

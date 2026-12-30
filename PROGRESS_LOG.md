@@ -2,6 +2,14 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-30 11:27 AM EST — Storage: what takes how much, fewer save backups, games to another storage, tidier menus (feat/storage, not merged)
+- Why: the app had taken 9.9 GB on the Odin (measured 2026-12-29), 1.6 GB of it save backups that were mostly caches of two games. Plan and mock-ups of 2026-12-29 8:42 PM; owner, 2026-12-30 9:56 AM: build it.
+- Save backups (bf2a5557): two automatic ones for each game instead of five, without what a few games fetch again by themselves, named by exact place. At the first start the old automatic ones are thinned and made smaller once, each read back before it takes the old one's place. Those made by hand and those of removed games stay.
+- Settings > Device > Storage and the same for one game (acf106ae): what games, app and backups take; clear saved code and shaders, clear backups, uninstall.
+- An installed game to another storage: copied under another name, compared (names, sizes, the program whole, other files at start, middle and end), then named by the library, and only then the old copy is deleted. An interrupted move is put right at the next start. Links are never followed.
+- Settings and a game's options have five tabs each, seldom used lines are folded (62940bd5).
+- 33b18a39, run 52782313376 green (5 of 5). NOT tried on a device yet: a real move to and from a card, a store game after a move, the thinning with real backups. Games added by hand show their size only.
+
 ## 2026-12-29 7:43 PM EST — "Steam offline" in games with Easy Anti-Cheat: the cause (main)
 - VRChat reaches Steam on Pro Rat's phone as well, so it is not the phone. The Wine for Easy Anti-Cheat says it itself (kernelbase/process.c, d234818b): the starter of Easy Anti-Cheat starts the game past Windows, "so env vars set on the PE side will be lost". Our Steam is a Windows program and sets SteamAppId there; Valve's on Linux sets it for all of Wine. Without it steam_api says "No appID found", the game shows "Steam offline", and Steam takes the starter off its list and never adds the game: his log exactly. VRChat brings its own number.
 - EasyAntiCheat.steam(): SteamAppId, SteamGameId and SteamOverlayGameId for the whole of that Wine.
