@@ -186,3 +186,25 @@ struct ipv4_route_data
 """),
        ('if (!(fp = fopen( "/proc/net/route", "r" ))) return', 'if (!(fp = fopen( "/proc/net/route", "r" )) && !(fp = routes_from_addresses( AF_INET ))) return'),
        ('if (!(fp = fopen( "/proc/net/ipv6_route", "r" )))\n', 'if (!(fp = fopen( "/proc/net/ipv6_route", "r" )) && !(fp = routes_from_addresses( AF_INET6 )))\n'))
+
+# From newer Wine (2026-04-30, "Don't count segments being allocated when reporting vector capacity", with its later
+# corrections of the sizes): a list that several threads add to handed out the mark of a part another thread was still
+# making as if it were memory. Halo Infinite wrote to it while loading its main menu.
+# Its twin for older programs, dlls/msvcp90/details.c, was corrected in Wine 11 already.
+name = "dlls/concrt140/details.c"
+p = wine / name
+s = p.read_text()
+if "|| this->segment[i] == SEGMENT_ALLOC_MARKER)\n            return" not in s:
+    for old, new, n in (
+        ("        if(!this->segment[i])\n            return !i ? 0 : 1 << i;", "        if(!this->segment[i] || this->segment[i] == SEGMENT_ALLOC_MARKER)\n            return !i ? 0 : 1 << i;", 1),
+        ("this->allocator(this, element_size * (1 << this->first_block))", "this->allocator(this, 1 << this->first_block)", 1),
+        ("this->allocator(this, element_size * (1 << seg))", "this->allocator(this, 1 << seg)", 1),
+        ("(BYTE**)this->segment[0]\n                        + element_size", "(BYTE *)this->segment[0]\n                        + element_size", 1),
+        ("(BYTE**)this->segment[", "(BYTE*)this->segment[", 5),
+        ("(BYTE**)v->segment[", "(BYTE*)v->segment[", 1),
+    ):
+        assert s.count(old) == n, (name, old, s.count(old))
+        s = s.replace(old, new)
+    assert "(BYTE**)" not in s.split("SEGMENT_ALLOC_MARKER ((void*)1)")[1].split("_Concurrent_vector_base_v4__Internal_swap")[0]
+    p.write_text(s)
+    print("fixed", name)
