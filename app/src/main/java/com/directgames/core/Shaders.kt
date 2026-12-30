@@ -22,8 +22,14 @@ object Shaders {
     /** A list that has grown beyond this is not continued. */
     private const val LARGEST = 384L shl 20
 
-    fun store(caches: File, driver: Part) = File(caches, "driver-" + driver.dir.name)
-    fun twelve(caches: File, driver: Part?) = File(caches, "dx12-" + (driver?.dir?.name ?: "phone"))
+    /**
+     * Drivers that make the same shaders share them. Banners-Turnip says in its meta.json which those are (from
+     * 12-29 on, .github/scripts/shader_id.py there): many a new driver is the same in this. Any other stands for itself.
+     */
+    internal fun kind(dir: File): String = runCatching { org.json.JSONObject(File(dir, "meta.json").readText()).optString("shaderId") }.getOrNull()?.takeIf { Regex("[0-9a-f]{40}").matches(it) }?.let { "same-" + it.take(16) } ?: dir.name
+
+    fun store(caches: File, driver: Part) = File(caches, "driver-" + kind(driver.dir))
+    fun twelve(caches: File, driver: Part?) = File(caches, "dx12-" + (driver?.dir?.let(::kind) ?: "phone"))
     private fun lists(caches: File) = File(caches, "recorded")
 
     fun on(game: GameEntry) = DirectX.PREPARE.of(game) == "on"
@@ -33,7 +39,7 @@ object Shaders {
         val store = store(caches, driver).apply { mkdirs() }
         // Up to 0.8.3 all drivers shared a folder with a file for each shader. Whoever has played with this driver goes on with it.
         val old = File(caches, "mesa_shader_cache")
-        if (old.isDirectory && twelve(caches, driver).isDirectory && store.list().isNullOrEmpty()) old.renameTo(File(store, old.name))
+        if (old.isDirectory && File(caches, "dx12-" + driver.dir.name).isDirectory && store.list().isNullOrEmpty()) old.renameTo(File(store, old.name))
         return buildMap {
             put("MESA_SHADER_CACHE_DIR", store.path)
             put("MESA_SHADER_CACHE_DISABLE", "false")
@@ -98,7 +104,7 @@ object Shaders {
     // ---- building before a start
 
     /** Another driver under the same name is another one, too. */
-    private fun mark(driver: Part) = driver.dir.name + " " + (Components.driverFile(driver.dir)?.length() ?: 0)
+    private fun mark(driver: Part) = kind(driver.dir).let { if (it != driver.dir.name) it else it + " " + (Components.driverFile(driver.dir)?.length() ?: 0) }
     private fun done(lists: File) = File(lists, "done.txt")
     private fun known(lists: File): Map<String, Int> = runCatching { done(lists).readLines() }.getOrDefault(emptyList()).mapNotNull { l -> l.substringBeforeLast(' ').takeIf { it.isNotEmpty() }?.let { it to (l.substringAfterLast(' ').toIntOrNull() ?: 0) } }.toMap()
     private fun note(lists: File, driver: Part, n: Int) = done(lists).writeText((known(lists) + (mark(driver) to n)).entries.joinToString("\n") { "${it.key} ${it.value}" })
@@ -183,7 +189,8 @@ object Shaders {
         val drivers = all.filter { it.name.startsWith("driver-") || it.name.startsWith("dx12-") && it.name != "dx12-phone" }
         fun name(d: File) = d.name.substringAfter('-')
         val latest = drivers.groupBy(::name).mapValues { (_, l) -> l.maxOf { it.lastModified() } }.entries.sortedByDescending { it.value }.map { it.key }
-        val stay = if (keep == null) latest.take(2) else listOf(keep.dir.name) + latest.filter { it != keep.dir.name }.take(1)
+        val own = keep?.let { kind(it.dir) }
+        val stay = listOfNotNull(own) + latest.filter { it != own }.take(if (own == null) 2 else 1)
         for (d in drivers) if (name(d) !in stay) Wipe.folder(d, inside)
         for (d in all) if (d.name.startsWith("code-") && translators.none { d.name == "code-$it" || d.name.startsWith("code-$it-") }) Wipe.folder(d, inside)
         // The one folder of earlier versions, unless it has found its driver.

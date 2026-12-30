@@ -1376,6 +1376,17 @@ class CoreTest {
         assertEquals("true", Shaders.environment(c, driver("B"))["MESA_DISK_CACHE_DATABASE"])
     }
 
+    @Test fun `drivers that make the same shaders share a store`() {
+        val c = temp.newFolder("shared")
+        fun driver(n: String, id: String?) = Part(PartType.DRIVER, n, temp.newFolder(n).apply { File(this, "meta.json").writeText(org.json.JSONObject().put("name", n).apply { id?.let { put("shaderId", it) } }.toString()) }, true, false)
+        val a = driver("D1", "ab".repeat(20)); val b = driver("D2", "ab".repeat(20)); val other = driver("D3", "cd".repeat(20)); val plain = driver("D4", null); val odd = driver("D5", "../x")
+        assertEquals(Shaders.store(c, a), Shaders.store(c, b)); assertEquals(Shaders.twelve(c, a), Shaders.twelve(c, b)); assertNotEquals(Shaders.store(c, a), Shaders.store(c, other))
+        assertEquals("driver-D4", Shaders.store(c, plain).name); assertEquals("driver-D5", Shaders.store(c, odd).name)
+        // The store of the one is not taken away while the other is in use.
+        for (d in listOf(a, other, plain)) Shaders.store(c, d).apply { mkdirs(); setLastModified(if (d == a) 1000 else 2_000_000_000_000) }
+        Shaders.tidy(c, b, emptySet(), c); assertTrue(Shaders.store(c, a).isDirectory); assertEquals(2, c.list()!!.size)
+    }
+
     // ---- languages
 
     private fun words(name: String) = org.json.JSONObject(File("src/main/text/words/$name.json").readText()).let { o -> o.keys().asSequence().associateWith { o.getString(it) } }
