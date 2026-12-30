@@ -1411,6 +1411,12 @@ class CoreTest {
         Shaders.tidy(c, b, emptySet(), c); assertTrue(Shaders.store(c, a).isDirectory); assertEquals(2, c.list()!!.size)
     }
 
+    @Test fun `games are sorted by size also when some are not known`() {
+        val l = listOf("a" to "Beta", "b" to "Alpha", "c" to "Gamma", "d" to "alpha 2").map { (i, n) -> GameEntry(i, n, "/x/$i.exe") }
+        assertEquals(listOf("c", "a", "b", "d"), Space.largest(l, mapOf("a" to 5L, "c" to 5_000_000_000L)).map { it.id })
+        assertEquals(listOf("b", "d", "a", "c"), Space.largest(l, emptyMap()).map { it.id })
+    }
+
     // ---- languages
 
     private fun words(name: String) = org.json.JSONObject(File("src/main/text/words/$name.json").readText()).let { o -> o.keys().asSequence().associateWith { o.getString(it) } }

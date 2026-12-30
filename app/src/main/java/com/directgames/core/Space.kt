@@ -26,6 +26,9 @@ object Space {
         put("The app itself", app); put("Other", rest.coerceAtLeast(0))
     }.filterValues { it > 0 }
 
+    /** The largest first; those whose size is not known last. (0L: a plain 0 is another kind of number here, and sorting the two together ends the app.) */
+    fun largest(games: List<GameEntry>, sizes: Map<String, Long>) = games.sortedWith(compareByDescending<GameEntry> { sizes[it.id] ?: 0L }.thenBy { it.name.lowercase() })
+
     private fun bytes(d: File, go: () -> Boolean = { true }) = if (d.isDirectory && !java.nio.file.Files.isSymbolicLink(d.toPath())) runCatching { Details.bytes(d, go) }.getOrDefault(0) else 0L
 
     /** Takes away the code and shaders kept for [g]; they are made again while it is played. */

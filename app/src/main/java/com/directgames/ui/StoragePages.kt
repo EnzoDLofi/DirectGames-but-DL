@@ -68,9 +68,9 @@ private class Count(val games: List<GameEntry>, val places: List<Storage>) {
     val room = places.associateWith { p -> runCatching { StatFs(p.dir.path).let { it.totalBytes to it.availableBytes } }.getOrDefault(0L to 0L) }
 
     fun app(context: Context, go: () -> Boolean) {
-        for (g in games) { if (!go()) return; val c = runCatching { Space.code(g, go) }.getOrDefault(0); val w = runCatching { Space.windows(g, go) }.getOrDefault(0); if (go()) { code[g.id] = c; windows[g.id] = w } }
+        for (g in games) { if (!go()) return; val c = runCatching { Space.code(g, go) }.getOrDefault(0L); val w = runCatching { Space.windows(g, go) }.getOrDefault(0L); if (go()) { code[g.id] = c; windows[g.id] = w } }
         // What cannot be counted is left out; it must not take the page away.
-        backups = runCatching { Space.backups() }.getOrDefault(emptyMap()); art = runCatching { Space.art() }.getOrDefault(0); parts = runCatching { Space.parts(context) }.onFailure { android.util.Log.w("DirectGames", "storage: parts", it) }.getOrDefault(emptyMap())
+        backups = runCatching { Space.backups() }.getOrDefault(emptyMap()); art = runCatching { Space.art() }.getOrDefault(0L); parts = runCatching { Space.parts(context) }.onFailure { android.util.Log.w("DirectGames", "storage: parts", it) }.getOrDefault(emptyMap())
         counted = true
     }
     fun games(go: () -> Boolean) {
@@ -105,7 +105,7 @@ internal fun StorageSheet(activity: MainActivity, onClose: () -> Unit) {
         if (tab == 0) {
             if (c.games.isEmpty()) Text("No games yet", Modifier.padding(12.dp), color = Color.White)
             // In order once all are known; until then the lines would jump about.
-            for (g in remember(c, c.done) { c.games.sortedWith(compareByDescending<GameEntry> { c.sizes[it.id] ?: 0 }.thenBy { it.name.lowercase() }) }) key(g.id) {
+            for (g in remember(c, c.done) { Space.largest(c.games, c.sizes) }) key(g.id) {
                 Line(g.name, says(c.on[g.id]?.name, c.sizes[g.id]) + if (c.sizes[g.id] == null && !c.done) " · …" else "", id = g.id, icon = { Thumb(g) }) { game = g }
             }
         } else {
