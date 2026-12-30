@@ -100,6 +100,7 @@ object Logs {
         val c = File(game.folder, "windows/drive_c")
         for (f in listOf(File(c, "wn-launcher.log")) + File(c, "Program Files (x86)/Steam/logs").listFiles().orEmpty()) if (f.isFile && f.length() > 0 && f.lastModified() >= run.began) runCatching { f.copyTo(File(dir, if (f.name.startsWith("wn-")) "steam-lite.log" else "steam-${f.nameWithoutExtension.removeSuffix("_log")}.log"), overwrite = true) }
         android(run.began, File(dir, "android.log"))
+        GameLogs.bring(c, GameLogs.home(game), run.began, dir)
         clean(context, game, dir)
     }
 
@@ -157,9 +158,14 @@ object Logs {
     /** All logs of one game in one .zip. Off the main thread. */
     fun pack(context: Context, game: File): File {
         val now = File(game, NOW)
-        if (File(now, INFO).isFile) crash(context, now)
+        val entry = Library.load().firstOrNull { folder(it) == game }
+        if (File(now, INFO).isFile) {
+            crash(context, now)
+            // A game that is still running, or one that Android has ended.
+            if (entry != null && (!File(now, "result.txt").isFile || now.listFiles().orEmpty().none { it.name.startsWith(GameLogs.NAME) })) GameLogs.bring(File(entry.folder, "windows/drive_c"), GameLogs.home(entry), File(now, INFO).lastModified(), now)
+        }
         // Also what a crash has left as it was.
-        for (d in game.listFiles().orEmpty().filter { it.isDirectory && (it.name == NOW || stamped.matches(it.name)) }) clean(context, Library.load().firstOrNull { folder(it) == game }, d)
+        for (d in game.listFiles().orEmpty().filter { it.isDirectory && (it.name == NOW || stamped.matches(it.name)) }) clean(context, entry, d)
         val out = File(context.cacheDir, "logs").apply { mkdirs(); listFiles().orEmpty().forEach { it.delete() } }
         val zip = File(out, "${game.name} logs ${stamp(System.currentTimeMillis())}.zip")
         ZipOutputStream(zip.outputStream().buffered()).use { z ->

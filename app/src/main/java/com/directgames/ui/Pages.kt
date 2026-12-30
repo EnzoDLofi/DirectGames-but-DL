@@ -294,7 +294,7 @@ private class Translation(val game: GameEntry?, val keep: ((GameEntry) -> GameEn
     val boxed get() = Presets.boxed(game)
     fun setBoxed(v: Boolean) = if (game != null) keep { it.copy(boxed = if (v == Settings.boxed) null else v) } else Settings.boxed = v
 
-    val says get() = if (wine?.kind == Kind.X86) "${Box64.NAME}, ${Presets.of(Engine.BOX64, game).title}" else part(types[0])?.let { "${it.name}, ${Presets.of(it.engine, game).title}" } ?: ""
+    val says get() = if (game != null && com.directgames.core.EasyAntiCheat.on(game)) "FEX" else if (wine?.kind == Kind.X86) "${Box64.NAME}, ${Presets.of(Engine.BOX64, game).title}" else part(types[0])?.let { "${it.name}, ${Presets.of(it.engine, game).title}" } ?: ""
 }
 
 @Composable
