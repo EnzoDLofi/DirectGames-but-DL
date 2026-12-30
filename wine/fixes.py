@@ -187,6 +187,38 @@ struct ipv4_route_data
        ('if (!(fp = fopen( "/proc/net/route", "r" ))) return', 'if (!(fp = fopen( "/proc/net/route", "r" )) && !(fp = routes_from_addresses( AF_INET ))) return'),
        ('if (!(fp = fopen( "/proc/net/ipv6_route", "r" )))\n', 'if (!(fp = fopen( "/proc/net/ipv6_route", "r" )) && !(fp = routes_from_addresses( AF_INET6 )))\n'))
 
+# On devices that are less strict (SELinux "permissive": AYN's Odin 3) the lists can be read, but Android keeps the way to
+# the internet in tables of its own that they leave out. Then it is as if they were hidden. Halo Infinite: "no internet".
+change("dlls/nsiproxy.sys/ip.c", "static FILE *open_routes",
+       ("struct ipv4_route_data\n{\n", """#ifdef __linux__
+static FILE *open_routes( const char *name, int family )
+{
+    FILE *fp = fopen( name, "r" ), *own;
+    unsigned int dest, hop, flags;
+    char line[512], hop6[33];
+    BOOL out = FALSE;
+
+    while (fp && !out && fgets( line, sizeof(line), fp ))
+    {
+        if (family == AF_INET) out = sscanf( line, "%*s %x %x %x", &dest, &hop, &flags ) == 3 && !dest && hop && (flags & RTF_GATEWAY);
+        else out = sscanf( line, "00000000000000000000000000000000 00 %*s %*s %32s", hop6 ) == 1 && strspn( hop6, "0" ) != 32;
+    }
+    if (!out && (own = routes_from_addresses( family )))
+    {
+        if (fp) fclose( fp );
+        return own;
+    }
+    if (fp) rewind( fp );
+    return fp;
+}
+#endif
+
+struct ipv4_route_data
+{
+"""),
+       ('if (!(fp = fopen( "/proc/net/route", "r" )) && !(fp = routes_from_addresses( AF_INET ))) return', 'if (!(fp = open_routes( "/proc/net/route", AF_INET ))) return'),
+       ('if (!(fp = fopen( "/proc/net/ipv6_route", "r" )) && !(fp = routes_from_addresses( AF_INET6 )))\n', 'if (!(fp = open_routes( "/proc/net/ipv6_route", AF_INET6 )))\n'))
+
 # From newer Wine (2026-04-30, "Don't count segments being allocated when reporting vector capacity", with its later
 # corrections of the sizes): a list that several threads add to handed out the mark of a part another thread was still
 # making as if it were memory. Halo Infinite wrote to it while loading its main menu.
