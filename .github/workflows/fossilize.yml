@@ -19,7 +19,7 @@ jobs:
           # Built for Android it asks system properties, which an app cannot set; games here have an environment as on Linux.
           sed -i 's/^#ifdef ANDROID$/#if defined(ANDROID) \&\& !defined(BY_ENVIRONMENT)/; s/^#ifndef ANDROID$/#if !defined(ANDROID) || defined(BY_ENVIRONMENT)/' layer/instance.cpp
           test "$(grep -c BY_ENVIRONMENT layer/instance.cpp)" -ge 3
-          L="-Wl,-z,max-page-size=16384 -Wl,--build-id=sha1"
+          L="-Wl,--as-needed -Wl,-z,max-page-size=16384 -Wl,--build-id=sha1"
           cmake -S . -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_LATEST_HOME/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=28 \
             -DANDROID_STL=c++_static -DANDROID_CPP_FEATURES=exceptions -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS=-DBY_ENVIRONMENT -DCMAKE_CXX_FLAGS=-DBY_ENVIRONMENT \
             -DCMAKE_SHARED_LINKER_FLAGS="$L" -DCMAKE_EXE_LINKER_FLAGS="$L" -DFOSSILIZE_LAYER_APK=OFF -DFOSSILIZE_CLI=ON -DFOSSILIZE_TESTS=OFF
@@ -27,7 +27,7 @@ jobs:
           mkdir -p ../out/tools; S=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin
           cp "$(find build -name libVkLayer_fossilize.so | head -1)" ../out/libdgrecord.so; cp "$(find build -type f -name fossilize-replay | head -1)" ../out/libdgprepare.so
           for t in synth list merge-db; do cp "$(find build -type f -name fossilize-$t | head -1)" ../out/tools/; done
-          $S/llvm-strip ../out/*.so ../out/tools/*; $S/llvm-readelf -lW ../out/libdgrecord.so | grep LOAD; $S/llvm-readelf -d ../out/*.so | grep NEEDED
+          $S/llvm-strip ../out/*.so ../out/tools/*; $S/llvm-readelf -lW ../out/libdgrecord.so | grep LOAD; $S/llvm-readelf -d ../out/*.so | tee needed.txt | grep NEEDED; if grep libandroid needed.txt; then exit 1; fi
           $S/llvm-nm -D ../out/libdgrecord.so | grep ' T vkGet'
           ls -l ../out ../out/tools; sha256sum ../out/*.so
       - uses: actions/upload-artifact@v4
