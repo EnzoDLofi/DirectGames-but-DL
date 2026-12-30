@@ -1185,6 +1185,12 @@ class CoreTest {
         d.deleteRecursively()
     }
 
+    @Test fun `Easy Anti-Cheat's games are told which of Steam's they are`() {
+        val eac = com.directgames.core.EasyAntiCheat
+        assertEquals("381210", eac.steam(com.directgames.stores.Origin(com.directgames.stores.StoreId.STEAM, "381210"))["SteamAppId"])
+        assertTrue(eac.steam(com.directgames.stores.Origin(com.directgames.stores.StoreId.EPIC, "Sugar")).isEmpty() && eac.steam(null).isEmpty())
+    }
+
     @Test fun `a game's own logs come along, cleaned`() {
         val logs = com.directgames.core.GameLogs
         for (n in listOf("DeadByDaylight.log", "output_log_2026-12-29_18-34-42.txt", "Player.log", "log.txt", "LogOutput.log", "game-logs.txt", "outlog.txt")) assertTrue(n, logs.isLog(n))

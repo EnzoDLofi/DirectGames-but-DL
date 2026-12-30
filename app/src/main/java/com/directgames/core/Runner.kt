@@ -347,6 +347,7 @@ class Runner private constructor(private val process: Process, private val env: 
                 env += s.env
                 if (s.overrides.isNotEmpty()) env["WINEDLLOVERRIDES"] = s.overrides.joinToString(";") + ";" + env["WINEDLLOVERRIDES"]
             }
+            if (wine.kind == Kind.LINUX) env += EasyAntiCheat.steam(game.origin)
             // What is known about this game; the user's own word comes later and counts more.
             val fixes = Fixes.of(game)
             val listed = Fixes.variables(fixes)
