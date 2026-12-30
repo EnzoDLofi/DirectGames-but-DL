@@ -44,12 +44,44 @@ object GameLogs {
         return found
     }
 
+    /** "Logs" and "Game/Saved/Logs", but not all of "Game". */
+    private fun near(d: Path, n: Int) = n > 2 || d.fileName.toString().lowercase() in beside || n == 1 && !d.fileName.toString().startsWith(".") || n == 2 && d.parent.fileName.toString().lowercase() in beside
+
+    /**
+     * What else the game has written during the start, and the Steam parts it brings: only names and sizes.
+     * Says where to look when there is no log, or one that is no text.
+     */
+    fun traces(windows: File, home: File?, since: Long): String {
+        val changed = ArrayList<String>(); val steam = ArrayList<String>(); var seen = 0
+        fun look(top: File, name: String, depth: Int, all: Boolean, enter: (Path, Int) -> Boolean) {
+            val base = top.toPath()
+            if (!Files.isDirectory(base, java.nio.file.LinkOption.NOFOLLOW_LINKS)) { if (all) changed.add("$name: not there"); return }
+            runCatching {
+                Files.walkFileTree(base, EnumSet.noneOf(java.nio.file.FileVisitOption::class.java), depth, object : SimpleFileVisitor<Path>() {
+                    override fun preVisitDirectory(d: Path, a: BasicFileAttributes) = if (d == base || enter(d, base.relativize(d).nameCount)) FileVisitResult.CONTINUE else FileVisitResult.SKIP_SUBTREE
+                    override fun visitFile(f: Path, a: BasicFileAttributes): FileVisitResult {
+                        if (++seen > 40_000) return FileVisitResult.TERMINATE
+                        val n = f.fileName.toString().lowercase()
+                        if (all && a.lastModifiedTime().toMillis() >= since && changed.size < 200) changed.add("$name/${base.relativize(f)} (${a.size()})${if (a.isSymbolicLink) " a link" else ""}")
+                        if (!all && steam.size < 20 && (n.startsWith("steam_api") || n.startsWith("steamclient") || n == "steam_appid.txt")) steam.add("$name/${base.relativize(f)} (${a.size()})")
+                        return FileVisitResult.CONTINUE
+                    }
+                    override fun visitFileFailed(f: Path, e: IOException) = FileVisitResult.CONTINUE
+                    override fun postVisitDirectory(d: Path, e: IOException?) = FileVisitResult.CONTINUE
+                })
+            }
+        }
+        for (u in File(windows, "users").listFiles().orEmpty().filter { it.isDirectory }) for (n in listOf("AppData", "Documents", "Saved Games")) look(File(u, n), "users/${u.name}/$n", 9, true) { d, _ -> d.fileName.toString().lowercase() !in others }
+        home?.let { h -> look(h, "game", 6, true) { d, n -> near(d, n) }; look(h, "game", 8, false) { _, _ -> true } }
+        return "== Written during this start\n${changed.joinToString("\n").ifEmpty { "nothing" }}\n\n== Steam's parts beside the game\n${steam.joinToString("\n").ifEmpty { "none" }}\n"
+    }
+
     /** Logs written since [since], the newest first. [windows]: the game's drive_c; [home]: where the game lies. */
     fun find(windows: File, home: File?, since: Long): List<File> {
         val user = File(windows, "users/steamuser")
         val all = listOf("AppData", "Documents", "Saved Games").flatMap { walk(File(user, it), 9, since) { d, _ -> d.fileName.toString().lowercase() !in others } } +
             // Beside the program only where logs are usual; a game can have a hundred thousand files.
-            (home?.let { walk(it, 5, since) { d, n -> n > 1 || d.fileName.toString().lowercase() in beside } } ?: emptyList())
+            (home?.let { walk(it, 6, since) { d, n -> near(d, n) } } ?: emptyList())
         return all.distinctBy { it.path }.sortedByDescending { it.lastModified() }.take(MANY)
     }
 
@@ -62,6 +94,7 @@ object GameLogs {
             val to = generateSequence(1) { it + 1 }.map { File(dir, if (it == 1) base else base.replaceAfterLast('.', "$it." + base.substringAfterLast('.')).replace(".$it.", "-$it.")) }.first { !it.exists() }
             to.writeText("${f.path.removePrefix(windows.path)}\n\n$text"); to.setLastModified(f.lastModified())
         }
+        runCatching { File(dir, FILES).writeText(traces(windows, home, since)) }
     }
 
     /** Null when it is not text. Of a very large one the beginning and the end. */
@@ -81,4 +114,5 @@ object GameLogs {
     }
 
     const val NAME = "game-"
+    private const val FILES = "game-files.txt"
 }

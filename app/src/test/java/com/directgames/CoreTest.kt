@@ -1199,17 +1199,18 @@ class CoreTest {
         put("c/users/steamuser/Documents/B/DeadByDaylight.log", "second".toByteArray())
         put("c/users/steamuser/Documents/B/secret.log", byteArrayOf(1, 0, 2, 0, 3))
         put("game/BepInEx/LogOutput.log", "mods".toByteArray()); put("game/content/deep/other.log", "x".toByteArray())
+        put("game/Dead/Saved/Logs/beside.log", "beside".toByteArray()); put("game/Engine/Binaries/ThirdParty/Steamworks/Steamv153/Win64/steam_api64.dll", ByteArray(5))
         put("phone/private.log", "never".toByteArray())
         java.nio.file.Files.createSymbolicLink(File(d, "c/users/steamuser/Documents/phone").toPath(), File(d, "phone").toPath())
         val to = File(d, "to").apply { mkdirs() }; File(to, "game-gone.log").writeText("of the start before")
         logs.bring(File(d, "c"), File(d, "game"), 9_000_000L, to)
-        assertEquals(setOf("game-DeadByDaylight.log", "game-DeadByDaylight-2.log", "game-Launch.log", "game-LogOutput.log"), to.list()!!.toSet())
+        assertEquals(setOf("game-DeadByDaylight.log", "game-DeadByDaylight-2.log", "game-Launch.log", "game-LogOutput.log", "game-beside.log", "game-files.txt"), to.list()!!.toSet())
         val vr = "QR code login approved for Some Body\nchecks for Some Body (usr_9b7b025b-87ad-4142-a7d2-885d9d91a347)\nThree checks for the world"
         com.directgames.core.Scrub.learnPlayers(vr)
         assertEquals("QR code login approved for <redacted:account>|checks for <redacted:account> (<redacted:account>)|Three checks for the world", vr.lines().joinToString("|") { com.directgames.core.Scrub.line(it, true) })
         to.listFiles()!!.forEach { com.directgames.core.Scrub.file(it) }
         val all = to.listFiles()!!.joinToString("\n") { it.readText() }
-        assertTrue(all, "init failed" in all && "mail <redacted:email>" in all && "Some One" !in all && "never" !in all && "/users/steamuser/AppData/Local/DeadByDaylight" in all)
+        assertTrue(all, "init failed" in all && "mail <redacted:email>" in all && "Some One" !in all && "never" !in all && "game/Engine/Binaries/ThirdParty/Steamworks/Steamv153/Win64/steam_api64.dll (5)" in all && "Documents/B/secret.log (5)" in all && "Steam/x.log" !in all && "/users/steamuser/AppData/Local/DeadByDaylight" in all)
         d.walkBottomUp().filter { !java.nio.file.Files.isSymbolicLink(it.toPath()) || it.delete() }.forEach { it.delete() }
     }
 

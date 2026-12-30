@@ -98,10 +98,15 @@ object Logs {
         put("result.txt") { Report.after(context, run.began, frames, why) }
         put("faults.txt") { Report.faults(run.wine) }
         val c = File(game.folder, "windows/drive_c")
-        for (f in listOf(File(c, "wn-launcher.log")) + File(c, "Program Files (x86)/Steam/logs").listFiles().orEmpty()) if (f.isFile && f.length() > 0 && f.lastModified() >= run.began) runCatching { f.copyTo(File(dir, if (f.name.startsWith("wn-")) "steam-lite.log" else "steam-${f.nameWithoutExtension.removeSuffix("_log")}.log"), overwrite = true) }
+        steam(c, run.began, dir)
         android(run.began, File(dir, "android.log"))
         GameLogs.bring(c, GameLogs.home(game), run.began, dir)
         clean(context, game, dir)
+    }
+
+    /** What Steam has written since [since], ours and its own. */
+    private fun steam(c: File, since: Long, dir: File) {
+        for (f in listOf(File(c, "wn-launcher.log")) + File(c, "Program Files (x86)/Steam/logs").listFiles().orEmpty()) if (f.isFile && f.length() > 0 && f.lastModified() >= since) runCatching { f.copyTo(File(dir, if (f.name.startsWith("wn-")) "steam-lite.log" else "steam-${f.nameWithoutExtension.removeSuffix("_log")}.log"), overwrite = true) }
     }
 
     /** Android's own log of this app since [from]. */
@@ -163,7 +168,11 @@ object Logs {
         if (File(now, INFO).isFile) {
             crash(context, now)
             // A game that is still running, or one that Android has ended.
-            if (entry != null && (!File(now, "result.txt").isFile || now.listFiles().orEmpty().none { it.name.startsWith(GameLogs.NAME) })) GameLogs.bring(File(entry.folder, "windows/drive_c"), GameLogs.home(entry), File(now, INFO).lastModified(), now)
+            if (entry != null && (!File(now, "result.txt").isFile || now.listFiles().orEmpty().none { it.name.startsWith(GameLogs.NAME) })) {
+                val since = File(now, INFO).lastModified()
+                if (!File(now, "result.txt").isFile) steam(File(entry.folder, "windows/drive_c"), since, now)
+                GameLogs.bring(File(entry.folder, "windows/drive_c"), GameLogs.home(entry), since, now)
+            }
         }
         // Also what a crash has left as it was.
         for (d in game.listFiles().orEmpty().filter { it.isDirectory && (it.name == NOW || stamped.matches(it.name)) }) clean(context, entry, d)
