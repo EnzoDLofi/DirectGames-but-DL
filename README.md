@@ -66,12 +66,12 @@ Some phones give full speed only to games and test programs they know by name. T
 
 ## 🆕 What's new in 0.8.7
 
+- Hollow Knight: Silksong no longer stays black
 - Snapdragon 8 Gen 2: flicker with frame generation and effects repaired
 - Small old games fill the display by themselves
 - Old consoles have their own buttons: triangle and square, or Nintendo's colours
 - On-screen buttons stay when a mouse or keyboard comes and goes
 - Share log brings the game's own log along, for every game
-- The newest graphics driver is built in
 
 All of it, with pictures: [release 0.8.7](https://github.com/The412Banner/DirectGames/releases/tag/v0.8.7). Earlier versions are under [Releases](https://github.com/The412Banner/DirectGames/releases).
 
@@ -294,6 +294,7 @@ What is only for Mali is not shown on other phones.
 |---|---|
 | Played on an AYN Odin 3 Portal (Snapdragon) | Cyberpunk 2077, Horizon Zero Dawn, Star Wars: Knights of the Old Republic, Grand Theft Auto IV, Grand Theft Auto V (from Steam: Story Mode with and without Steam, and GTA Online), Rocket League (Epic Games, online), DiRT Showdown, The Crew 2, Titanfall 2, DOOM + DOOM II, Saints Row: The Third Remastered, Noita, Brawlhalla, Balatro, Ninja Gaiden Sigma, Streets of Rage Remake, Trackmania (Ubisoft), STAR WARS Jedi: Survivor (EA, from Steam, with its save from EA's cloud); Sekiro, Mewgenics and Hades (Steam) started and ran, Left 4 Dead 2 started offline; Assassin's Creed Origins streamed from Xbox; the Android port of Streets of Rage Remake played with a controller |
 | Seen running on a REDMAGIC 12 Pro (Snapdragon) | Brawlhalla, Left 4 Dead 2 and Counter-Strike: Source, all three online; Need for Speed Most Wanted (EA), Timespinner (.NET), Crypt of the NecroDancer, Dead Frontier 2 up to its login; a game streamed from Xbox; as Mac games Control and DEFCON |
+| Pocket FIT (Snapdragon), from a tester | Hollow Knight: Silksong from GOG |
 | OnePlus phones (Snapdragon), from testers | Shadow of the Tomb Raider and the Windows version of Control ran |
 | Retroid Pocket Duo (Snapdragon), from a tester | Brutal Legend ran; Castle Crashers started offline |
 | Phone with Adreno 725 (Snapdragon), from a tester | Crysis 3 with gyro and frame generation |
