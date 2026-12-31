@@ -1610,7 +1610,8 @@ class CoreTest {
         // The player's own word stays the only one.
         assertEquals(listOf("-d3d9"), arguments(seen("BatmanOrigins.exe"))); assertEquals(emptyList<String>(), arguments(seen("BatmanOrigins.exe", arguments = listOf("-D3D11"))))
         assertEquals(listOf("/WineDetectionEnabled:False"), arguments(seen("DD2.exe", steam = "2054970"))); assertEquals(emptyList<String>(), arguments(seen("DD2.exe", steam = "2054970", arguments = listOf("/winedetectionenabled:true"))))
-        assertEquals(listOf("--accessibility", "disabled"), arguments(seen("SlayTheSpire2.exe"))); assertEquals(emptyList<String>(), arguments(seen("SlayTheSpire2.exe", arguments = listOf("--accessibility", "always"))))
+        assertEquals(listOf("--accessibility", "disabled", "--rendering-driver", "vulkan"), arguments(seen("SlayTheSpire2.exe"))); assertEquals(emptyList<String>(), arguments(seen("SlayTheSpire2.exe", arguments = listOf("--accessibility", "always", "--rendering-driver", "d3d12"))))
+        assertEquals("0", env(seen("SlayTheSpire2.exe"))["DOTNET_EnableWriteXorExecute"]); assertEquals(null, env(seen("Tower.exe", "Tower.pck", "data_tower/coreclr.dll"))["DOTNET_EnableWriteXorExecute"])
         assertEquals(emptyList<String>(), arguments(seen("Bomb Rush Cyberfunk.exe", arguments = listOf("-job-worker-count=2"))))
 
         /** A program file with these sections and this content in the last one. */
