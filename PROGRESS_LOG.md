@@ -2,6 +2,10 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-31 — Patapon 1+2 Replay without Steam Input (fix/patapon-steam-input, in work)
+- `NO_INPUT` in steam_start.rs: with "Automatic" this game starts without Steam Input, as nepnep did by hand (then it runs). "On" still switches it on. Not off for all games: Left 4 Dead 2 has no controls without it, and Castle Crashers, which brings its own actions too, runs with it.
+- Test extended (seen failing before the change). Not tried on a device: the owner does not have the game.
+
 ## 2026-12-31 — Crash reports of the games in Share log (feat/crash-reports, merged)
 - Why: Patapon 1+2 Replay (nepnep, motorola signature 27, Adreno 850, 0.8.7) ends after exactly 7 pictures at every start, with two driver families; nothing in the log says where. Another Unity game with DirectX 11 runs there, so it is this game.
 - Tried what Unity really writes, with a program of our own that starts UnityPlayer.dll and reads address 0x10 after ten seconds: no error.log, only `AppData/Local/Temp/<maker>/<game>/Crashes/Crash_<time>/crash.dmp` and a copy of Player.log. "Temp" was left out by `GameLogs`.
