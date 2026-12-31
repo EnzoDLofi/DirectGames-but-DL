@@ -439,9 +439,10 @@ class MenuTest {
         press(Key.DirectionDown, 2); press(Key.DirectionCenter); press(Key.DirectionDown)
         // One with a window can be brought to the front.
         title("Switch to"); shot("tasks-switch"); press(Key.DirectionCenter); assertEquals(300, front)
-        press(Key.DirectionCenter); press(Key.DirectionDown, 2)
-        title("End task"); tidy("open"); shot("tasks")
-        press(Key.DirectionCenter)
+        // The menu closes then; here it is opened again.
+        rule.onNodeWithText("End task").assertDoesNotExist()
+        rule.onNodeWithText("Launcher.exe").performClick(); rule.waitForIdle(); shot("tasks")
+        rule.onNodeWithText("End task").performClick(); rule.waitForIdle()
         assertEquals(300, ended)
         rule.onNodeWithText("Launcher.exe").assertDoesNotExist()
         // Windows' own programs as well.
