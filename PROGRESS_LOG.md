@@ -2,6 +2,15 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-31 — Small games fill the display, steady touch buttons, the log says why a game crawls (fix/slow-and-small, merged)
+- Why: Skyrim (32-bit, DirectX 9) on a Mali-G57 (Void, Infinix X6711): one picture a second in play, menus at 200; its 640x480 window stood in the corner of the display; touch buttons "flickered like crazy" with keyboard and mouse. Issue #29 has small games, too.
+- **Small games** (`Desktop::lone`, `fit_part`): a game much smaller than the desktop that is alone on it fills the display after a second, title bar outside; back at once when another window opens. Not on the bare desktop. `seen()` hands Android only what lies on the display, as it moves layers that begin outside back into it.
+- **Touch buttons** (`Steady`): what is plugged in counts for three seconds after it was last seen. A guess at the cause, not confirmed by the tester.
+- **Slow report:** `native/dgvk/src/slow.rs` (DG_WATCH=1, set by itself where Turnip is not used) writes every ten seconds what the calls into the driver took while fewer than eight pictures a second come; `Runner.slow()` looks at the game's threads after eight seconds below 5 pictures, three times at most (slow.txt).
+- **What it told:** in Skyrim "present" took ~900 ms each time, inside the phone's own Mali driver (r32p1). With FristOneRR's PanVK v4.0.1 (DXVK 2.4.1) and DG_WAIT=1 the same scene runs at ~27, for 7 minutes. Which of the two it takes is open.
+- Tried on the Odin 3 Portal: an own 640x480 test game fills the display and its waits are told right; Knights of the Old Republic and DiRT Showdown as before. App run of the branch 53006477054 green. Backup: refs/backup/20261231/main-before-slow-and-small. Not released.
+- **Next:** offer the PanVK driver by one tap when a game crawls in the phone's Mali driver.
+
 ## 2026-12-31 — Old consoles have their own buttons sideways, too (main, 12:31 PM EST)
 - Wish of a Mali tester (Telegram): a PlayStation 2 should show a triangle, not Y. `Kit.across` (retro/Upright.kt) arranges the sets of upright mode where a whole controller has its buttons; PlayStation's signs are drawn (`Control.SIGNS`), Super Nintendo, N64, GameCube and Dreamcast have their colours, the others white letters (upright as well).
 - None lies on another at any size; layouts of the user's own, real controllers and PC games are as before.
