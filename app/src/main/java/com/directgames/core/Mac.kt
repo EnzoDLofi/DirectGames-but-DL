@@ -1,5 +1,7 @@
 package com.directgames.core
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.content.Context
 import com.K1rAQu.Machlator.Icns
 import com.K1rAQu.Machlator.MacBundle
@@ -25,9 +27,9 @@ object Mac {
     val dir get() = File(Paths.files, "mac")
     private val mark get() = File(dir, "ready")
     /** What the app was built for; an engine of another version is replaced. */
-    const val VERSION = "250e0c3a27d32400184bcbc58feed0c487679602"
+    const val VERSION = "250e0c3a27d32400184bcbc58feed0c487679602-1"
     private const val BESIDE = "parts/mac-engine.tar.zst"
-    private const val ADDRESS = "https://github.com/The412Banner/Nightlies/releases/download/directgames-parts/mac-engine-250e0c3.tar.zst"
+    private const val ADDRESS = "https://github.com/The412Banner/Nightlies/releases/download/directgames-parts/mac-engine-250e0c3-1.tar.zst"
 
     val ready get() = runCatching { mark.readText() == VERSION }.getOrDefault(false)
 
@@ -107,5 +109,20 @@ object Mac {
     private val told get() = File(Paths.run, "mac-end.json")
     fun ended(frames: Long, why: String, problem: String?) { Paths.run.mkdirs(); told.writeText(JSONObject().put("frames", frames).put("why", why).put("problem", problem ?: JSONObject.NULL).toString()) }
     fun begin() { told.delete() }
+    /** What Android knows of a game that ended without a word: most Macs' programs simply leave when their menu says so. */
+    fun left(c: Context, since: Long): End? {
+        for (i in 0 until 10) {
+            val e = c.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(null, 0, 8).firstOrNull { it.processName.endsWith(":mac") && it.timestamp >= since }
+            if (e != null) return told(e.reason, e.status)
+            Thread.sleep(100)
+        }
+        return null
+    }
+    internal fun told(reason: Int, status: Int): End? = when (reason) {
+        ApplicationExitInfo.REASON_EXIT_SELF -> End(1, if (status == 0) "by itself" else "by itself, with $status", null)
+        ApplicationExitInfo.REASON_LOW_MEMORY -> End(1, "Android needed its memory", NO_MEMORY)
+        else -> null
+    }
+    const val NO_MEMORY = "The phone ran out of memory"
     fun end(): End? = runCatching { JSONObject(told.readText()) }.getOrNull()?.let { End(it.optLong("frames"), it.optString("why"), if (it.isNull("problem")) null else it.optString("problem")) }
 }

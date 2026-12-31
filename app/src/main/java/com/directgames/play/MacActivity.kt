@@ -154,8 +154,9 @@ class MacActivity : ComponentActivity() {
         playing = false
         Settings.reload()
         step = CLOSING
-        val end = Mac.end()
+        val said = Mac.end()
         thread(name = "mac-end") {
+            val end = said ?: Mac.left(this, began)
             game = Library.load().firstOrNull { it.id == game.id } ?: game
             Shelf.open()
             val dir = log?.let { File(it) }
@@ -166,8 +167,8 @@ class MacActivity : ComponentActivity() {
             if (shown) saves(false)
             if (shown && Settings.autoBackup) { say("Backing up saves"); runCatching { Saves.backUp(game, automatic = true) }.onFailure { android.util.Log.w("DirectGames", "backup", it) } }
             ui.post {
-                val said = end?.problem ?: if (end == null) "The game has crashed" else null
-                if (said == null) finish() else { step = ""; problem = said }
+                val wrong = end?.problem ?: if (end == null) "The game has crashed" else null
+                if (wrong == null) finish() else { step = ""; problem = wrong }
             }
         }
     }

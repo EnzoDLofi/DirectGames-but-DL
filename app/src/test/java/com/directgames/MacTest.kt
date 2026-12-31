@@ -74,6 +74,13 @@ class MacTest {
         assertEquals("mine", File(c, "users/x/Documents/s").readText())
     }
 
+    @Test fun `a game that simply leaves has not crashed`() {
+        assertNull(Mac.told(android.app.ApplicationExitInfo.REASON_EXIT_SELF, 0)!!.problem)
+        assertEquals("by itself, with 3", Mac.told(android.app.ApplicationExitInfo.REASON_EXIT_SELF, 3)!!.why)
+        assertEquals(Mac.NO_MEMORY, Mac.told(android.app.ApplicationExitInfo.REASON_LOW_MEMORY, 0)!!.problem)
+        assertNull(Mac.told(android.app.ApplicationExitInfo.REASON_CRASH_NATIVE, 11))
+    }
+
     @Test fun `keys and buttons are the Mac's`() {
         assertEquals(listOf(13, 0, 1, 2, 53, 49, 36, 56, 126, 124, 122, 111), listOf(0x11, 0x1e, 0x1f, 0x20, 0x01, 0x39, 0x1c, 0x2a, 0x148, 0x14d, 0x3b, 0x58).map(MacInput::code))
         assertNull(MacInput.code(0x7f))

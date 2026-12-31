@@ -277,6 +277,8 @@ class MacScreen : PlayScreen() {
             val t = System.currentTimeMillis()
             fun since() = System.currentTimeMillis() - t
             var done = false
+            // A game may take the whole process with it when it leaves.
+            Mac.ended(frames, "closed by the user", null)
             if (alive) runCatching {
                 MachlatorJni.nativeRequestQuit()
                 while (!over && since() < PATIENCE && MachlatorJni.nativeQuitState() != 2) Thread.sleep(50)
