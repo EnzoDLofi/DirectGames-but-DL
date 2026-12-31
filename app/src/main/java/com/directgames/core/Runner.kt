@@ -312,6 +312,7 @@ class Runner private constructor(private val process: Process, private val env: 
             val prefix = WindowsFolder.prepare(game, wine, fex, box64, dxvk, vkd3d, windowsParts)
             val drives = Drives.of(context, game).also { Drives.link(prefix, it) }
             Identity.give(prefix)
+            val tiny = File(prefix, "user.reg").let { f -> Registry(f).run { dropTiny().also { if (it) save() } } }
             if (program != null || desktop && wine.kind.pc) WindowsFolder.loosen(game)
             // The store of the game has its say as soon as the game's Windows is there.
             val store = ready?.invoke()
@@ -333,7 +334,8 @@ class Runner private constructor(private val process: Process, private val env: 
             val guarded = pc && program == null && !desktop && BattlEye.on(game)
             if (guarded) env += BattlEye.environment(game)
             // What the game's own files tell. A preset the user picked counts more.
-            val seen = if (desktop) emptyList() else if (program != null) FileFix.ofInstaller(program) else FileFix.of(store?.exe ?: exe, game, store?.arguments ?: startOptions(game.arguments).second)
+            val seen = if (desktop) emptyList() else if (program != null) FileFix.ofInstaller(program) else FileFix.of(store?.exe ?: exe, game, store?.arguments ?: startOptions(game.arguments).second) +
+                if (tiny) listOf(FileFix("Unity: a saved picture of a few pixels dropped")) else emptyList()
             val shown = FileFix.environment(seen)
             val told = if (!pc && preset === Presets.usual(Engine.FEX)) shown.filterKeys { it.startsWith("FEX_") } else emptyMap()
             env += told
@@ -360,6 +362,7 @@ class Runner private constructor(private val process: Process, private val env: 
             val screen = context.getSystemService(android.view.WindowManager::class.java).maximumWindowMetrics.bounds
             env += DirectX.environment(game, size.split('x').let { it[0].toInt() to it[1].toInt() }, screen.width() to screen.height())
             env += Mali.environment(game, driver)
+            if (driver != null) env += PackedPictures.environment()
             // What a very slow game waits for (native/dgvk/src/slow.rs); Turnip is known well enough.
             if (!Phone.current.wantsTurnip || driver == null) env["DG_WATCH"] = "1"
             // Games then find no DirectX 12 and take 11, if they can.

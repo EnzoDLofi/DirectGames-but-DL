@@ -731,6 +731,7 @@ class GameActivity : PlayScreen() {
         val shaders = if (g.look.made == Look.LSFG) runCatching { Lossless.ready() }.getOrNull() else null
         val made = if (g.look.made == Look.LSFG && shaders == null) 0 else g.look.made
         val driver = Components.chosen(PartType.DRIVER, g.lookDriver ?: g.parts[PartType.DRIVER])
+        PackedPictures.here(g)
         Screen.look(g.look.values(made), shaders?.path, driver?.let { Components.driverFile(it.dir) }?.path)
     }
 

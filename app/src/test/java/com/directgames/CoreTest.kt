@@ -1270,6 +1270,36 @@ class CoreTest {
         d.walkBottomUp().filter { !java.nio.file.Files.isSymbolicLink(it.toPath()) || it.delete() }.forEach { it.delete() }
     }
 
+    @Test fun `a game's own logs are found under every name of the player`() {
+        val logs = com.directgames.core.GameLogs
+        val d = java.nio.file.Files.createTempDirectory("own").toFile()
+        for (u in listOf("xuser", "steamuser")) File(d, "users/$u/AppData/LocalLow/Team Cherry/Game/$u.log").apply { parentFile!!.mkdirs(); writeText("x") }
+        java.nio.file.Files.createSymbolicLink(File(d, "users/linked").toPath(), File(d, "users/xuser").toPath())
+        assertEquals(setOf("xuser.log", "steamuser.log"), logs.find(d, null, 0).map { it.name }.toSet())
+        assertEquals(2, logs.find(d, null, 0).size)
+        File(d, "users/linked").delete(); d.deleteRecursively()
+    }
+
+    @Test fun `a window of one pixel is not kept`() {
+        val f = File.createTempFile("user", ".reg")
+        fun reg(w: String, h: String) = "WINE REGISTRY Version 2\n\n[Software\\\\Team Cherry\\\\Game] 1\n#time=1\n\"Other\"=dword:00000001\n\"Screenmanager Resolution Height_h2627697771\"=dword:$h\n" +
+            "\"Screenmanager Resolution Use Native_h1405027254\"=dword:00000000\n\"Screenmanager Resolution Width_h182942802\"=dword:$w\n\n[Software\\\\Else] 1\n\"Screenmanager Resolution Width_h182942802\"=dword:00000500\n"
+        f.writeText(reg("00000001", "00000001")); val r = Registry(f); assertTrue(r.dropTiny()); r.save()
+        assertEquals("WINE REGISTRY Version 2\n\n[Software\\\\Team Cherry\\\\Game] 1\n#time=1\n\"Other\"=dword:00000001\n\n[Software\\\\Else] 1\n\"Screenmanager Resolution Width_h182942802\"=dword:00000500\n", f.readText())
+        f.writeText(reg("00000500", "000002d0")); assertFalse(Registry(f).dropTiny())
+        f.writeText("WINE REGISTRY Version 2\n"); assertFalse(Registry(f).dropTiny())
+        f.delete()
+    }
+
+    @Test fun `an Adreno 740 is told how the phone lays out compressed pictures`() {
+        val p = com.directgames.core.PackedPictures
+        fun of(v: String?, gl: String = "", samsung: Boolean = false, model: Int = 740) = p.of(model, v, gl, samsung)
+        for (v in listOf("512.676.76", "512.676.80", "512.700.0", "512.762.10")) assertEquals(v, p.NEW, of(v))
+        for (v in listOf("512.676.53", "512.676", "512.699.10", "garbage", null)) assertNull(v, of(v))
+        assertEquals(p.NEW, of(null, samsung = true)); assertEquals(p.NEW, of("512.676.2", "OpenGL ES 3.2 V@0676.76.1 (GIT@bad34dcf83)"))
+        assertNull(of("512.676.53", "OpenGL ES 3.2 V@0762.10")); assertNull(of("512.762.24", model = 750)); assertNull(of("512.676.53", samsung = true, model = 830))
+    }
+
     @Test fun `a network with dead IPv6 is noticed and only its games lose it`() {
         val here = java.net.ServerSocket(0, 5, java.net.InetAddress.getByName("127.0.0.1"))
         val open = java.net.InetSocketAddress("127.0.0.1", here.localPort)

@@ -47,6 +47,7 @@ import com.directgames.core.Lossless
 import com.directgames.core.Pace
 import com.directgames.core.PartType
 import com.directgames.core.Paths
+import com.directgames.core.PackedPictures
 import com.directgames.core.Phone
 import com.directgames.core.Settings
 import com.directgames.core.Words
@@ -205,6 +206,7 @@ class RetroScreen : PlayScreen() {
             Retro.load()
             run.dir?.let { d -> Retro.log(File(d, "engine.log").path); Screen.log(File(d, "screen.log").path) }
             val set = chosen()
+            PackedPictures.here()
             val driver = RetroGames.driver(g.system, core)?.let { Components.driverFile(it.dir)?.path }.orEmpty()
             alive = true
             ui.post { surface?.let { s -> thread { waitRunning(); route(true) } } ?: thread { waitRunning(); route(true) } }
@@ -306,6 +308,7 @@ class RetroScreen : PlayScreen() {
             Screen.refresh(hz, shown)
             Retro.order(Retro.ONCE, if (l.making) 1f else 0f, "")
             val shaders = if (l.made == Look.LSFG) runCatching { Lossless.ready() }.getOrNull() else null
+            PackedPictures.here()
             Screen.look(l.values(if (l.made == Look.LSFG && shaders == null) 0 else l.made), shaders?.path, Components.chosen(PartType.DRIVER, entry?.lookDriver)?.let { Components.driverFile(it.dir) }?.path)
         } } }
     }

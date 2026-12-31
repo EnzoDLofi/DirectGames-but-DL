@@ -78,8 +78,9 @@ object GameLogs {
 
     /** Logs written since [since], the newest first. [windows]: the game's drive_c; [home]: where the game lies. */
     fun find(windows: File, home: File?, since: Long): List<File> {
-        val user = File(windows, "users/steamuser")
-        val all = listOf("AppData", "Documents", "Saved Games").flatMap { walk(File(user, it), 9, since) { d, _ -> d.fileName.toString().lowercase() !in others } } +
+        // "xuser", or "steamuser" for games that were started through Steam.
+        val users = File(windows, "users").listFiles().orEmpty().filter { it.isDirectory && !java.nio.file.Files.isSymbolicLink(it.toPath()) }
+        val all = users.flatMap { u -> listOf("AppData", "Documents", "Saved Games").flatMap { walk(File(u, it), 9, since) { d, _ -> d.fileName.toString().lowercase() !in others } } } +
             // Beside the program only where logs are usual; a game can have a hundred thousand files.
             (home?.let { walk(it, 6, since) { d, n -> near(d, n) } } ?: emptyList())
         return all.distinctBy { it.path }.sortedByDescending { it.lastModified() }.take(MANY)
