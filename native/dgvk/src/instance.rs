@@ -1,7 +1,7 @@
 //! Instance and device creation: hides the driver's own window extensions and adds what our screen
 //! buffers need.
 
-use crate::{api, driver, fill, log, memory, record, shaders, swapchain, textures, timing};
+use crate::{api, driver, fill, log, memory, record, sdl, shaders, swapchain, textures, timing};
 use ash::vk::{self, Handle};
 use std::collections::HashMap;
 use std::ffi::{c_char, CStr};
@@ -11,6 +11,8 @@ pub struct Instance {
     pub raw: ash::Instance,
     /// What draws through it, as far as it says so itself, see api.rs.
     pub api: i32,
+    /// SDL draws through it, see sdl.rs.
+    pub sdl: bool,
 }
 
 pub struct Device {
@@ -177,7 +179,7 @@ pub unsafe extern "system" fn create_instance(info: *const vk::InstanceCreateInf
     match record::instance(&copy).unwrap_or_else(|| e.create_instance(&copy, None)) {
         Ok(raw) => {
             *out = raw.handle();
-            INSTANCES.lock().unwrap().push(Arc::new(Instance { raw, api: api::of(&app) }));
+            INSTANCES.lock().unwrap().push(Arc::new(Instance { raw, api: api::of(&app), sdl: sdl::is(&app) }));
             #[cfg(not(target_os = "android"))]
             crate::exports::fill(*out);
             vk::Result::SUCCESS
@@ -253,6 +255,8 @@ pub unsafe extern "system" fn create_device(gpu: vk::PhysicalDevice, info: *cons
     let unpack = textures::needed(&instance, gpu);
     let mut features = vk::PhysicalDeviceFeatures::default();
     if unpack { textures::take_feature(&mut copy, &mut features); }
+    let mut others = features;
+    if instance.sdl { sdl::take(&mut copy, &mut others, instance.raw.get_physical_device_features(gpu)); }
     let pointers: Vec<*const c_char> = list.iter().map(|n| n.as_ptr()).collect();
     copy.pp_enabled_extension_names = pointers.as_ptr();
     copy.enabled_extension_count = pointers.len() as u32;

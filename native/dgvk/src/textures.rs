@@ -348,6 +348,7 @@ pub unsafe extern "system" fn features1(gpu: vk::PhysicalDevice, out: *mut vk::P
     let Some(i) = instance::latest() else { return };
     (i.raw.fp_v1_0().get_physical_device_features)(gpu, out);
     if needed(&i, gpu) { (*out).texture_compression_bc = vk::TRUE; }
+    if i.sdl { crate::sdl::tell(&mut *out); }
 }
 
 const USES: vk::FormatFeatureFlags = vk::FormatFeatureFlags::from_raw(vk::FormatFeatureFlags::SAMPLED_IMAGE.as_raw() | vk::FormatFeatureFlags::SAMPLED_IMAGE_FILTER_LINEAR.as_raw()
