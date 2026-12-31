@@ -2,6 +2,13 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-31 — Saves for Mac games can be imported (fix/mac-saves, merged)
+- Why: K2BP could not import a Cyberpunk 2077 save (Mac version) exported from the standalone Machlator app. The import only knew Windows folders: a Mac's file held "no saves", a Windows save went where a Mac game never looks.
+- Built: core/MacSaves.kt. A Mac's own folders; Machlator's export (home/... with manifest.json); saves of the Windows version by Steam's public cloud rules for Cyberpunk and Hades, for other games by the folders the game has already made. Never into another save's folder. "Export for Bannerlator" is not offered for Mac games. One new text in all languages.
+- App run 52960173407 (0f9fc95c) all green. Odin 3 Portal, 45d6c7f5, DEFCON: a Mac's file and one with Windows folders both landed in the right place through the Saves page. Machlator's export: tests only. Cyberpunk itself not tried here; K2BP gets a test app.
+- Also: the tester with Control (translator fix, below) confirmed at 6:55 AM that it works.
+- Backup: refs/backup/20261231/main-before-mac-saves. Not released.
+
 ## 2026-12-31 — Translator: games no longer close while translated code is kept (feat/translator-fix, merged)
 - Why: Control (Windows) closed in its display settings for a tester (OnePlus, Adreno 830, 0.8.5). wine.log: "unwind made no progress at pc 5ffbb971e8" = FEX 2612, DiskCache::Store, right after a memcpy.
 - Cause: a piece of translated code is kept together with the PC code it was made from. FEX copied that from its first to its last byte, so also a page in between that the program had closed. Own test (a jump over such a page): crash with the same words with FEX 2612, none with FEX_DISKCACHE=0, none with the new one.
