@@ -103,7 +103,7 @@ class MacActivity : ComponentActivity() {
             val steam = steam()
             val player = if (steam) 0L else SteamOffline.steamId(Mac.data(game).apply { mkdirs() }, me())
             if (ending) return
-            val run = Logs.begin(this, game, "A Mac game\nBundle: ${app.path}\nIdentifier: ${b.bundleId}, version ${b.version}\nEngine: ${b.engine.ifEmpty { "unknown" }}, processors ${b.arch.describe()}${if (Mac.intel(b)) if (game.loose) ", translated, for speed" else ", translated" else ""}\nMachlator ${Mac.VERSION.take(7)}\nDriver: ${com.directgames.core.Components.chosen(com.directgames.core.PartType.DRIVER, game.parts[com.directgames.core.PartType.DRIVER])?.name ?: com.directgames.core.Components.PHONE_DRIVER}\nSize: ${com.directgames.core.Runner.size(game)}\nSteam: ${if (!MacSteam.on(game)) "not used" else if (steam) "online" else note ?: "offline"}\n")
+            val run = Logs.begin(this, game, "A Mac game\nBundle: ${app.path}\nIdentifier: ${b.bundleId}, version ${b.version}\nEngine: ${b.engine.ifEmpty { "unknown" }}, processors ${b.arch.describe()}${if (Mac.intel(b)) ", translated" else ""}\nMachlator ${Mac.VERSION.take(7)}\nDriver: ${com.directgames.core.Components.chosen(com.directgames.core.PartType.DRIVER, game.parts[com.directgames.core.PartType.DRIVER])?.name ?: com.directgames.core.Components.PHONE_DRIVER}\nSize: ${com.directgames.core.Runner.size(game)}\nSteam: ${if (!MacSteam.on(game)) "not used" else if (steam) "online" else note ?: "offline"}\n")
             val file = run.dir?.let { File(it, "engine.log") } ?: File(Paths.run, "engine.log")
             Mac.begin()
             ui.post {

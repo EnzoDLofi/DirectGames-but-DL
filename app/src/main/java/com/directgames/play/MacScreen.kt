@@ -202,11 +202,7 @@ class MacScreen : PlayScreen() {
                 val intel = Mac.intel(b)
                 MachlatorJni.load(Mac.dir, intel)
                 loaded = true
-                if (intel) {
-                    MachlatorJni.nativeSetIntelLibraries(Mac.old.path)
-                    // Read once, when the translator starts. What the user wrote among the variables comes after it.
-                    if (entry.loose) android.system.Os.setenv("MACHLATOR_X86_ORDER", "1", true)
-                }
+                if (intel) MachlatorJni.nativeSetIntelLibraries(Mac.old.path)
                 ui.post { focus(); hide() }
                 val e = MachlatorJni
                 e.nativeSetFpsLimit(limit)
@@ -232,7 +228,8 @@ class MacScreen : PlayScreen() {
                 e.nativeSetMacAddress(Mac.network)
                 e.nativeSetHostNet(true)
                 e.nativeSetSocName(Phone.current.shortName)
-                Cores.plan(entry)?.let { p -> e.nativeSetCpuAffinity(p.cores.fold(0L) { m, c -> m or (1L shl c) }) }
+                // The small cores need up to four times as long to keep an Intel processor's order of memory, the large ones nothing (measured with core/MacSpeed).
+                (if (intel) Cores.plan(entry, limit = 0) else Cores.plan(entry))?.let { p -> e.nativeSetCpuAffinity(p.cores.fold(0L) { m, c -> m or (1L shl c) }) }
                 Rumble.to = { strong, weak, ms -> ui.post { if (inGame) pads?.vibrate(0, strong * 257, weak * 257, ms) } }
                 e.nativeSetVibrator(true)
                 e.attachUrlOpener(this)
