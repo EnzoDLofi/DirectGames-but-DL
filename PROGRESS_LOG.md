@@ -2,6 +2,12 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-30 10:03 PM EST — 0.8.5 RELEASED (Latest)
+- Owner, 10:00 PM: "let's release 0.8.5 and keep this on the side for now". Tag v0.8.5 -> 9235eea2, release run 52890774727, 7 files, plain one 111,663,835 bytes, sha256 122f4d817bdd45746952e4eab878c8e238b526764f42ade147e9b0f3e38d4fba, code = ab2f14dd (app run 52878906961). Backup main-before-0.8.5-release = b9ceaf96.
+- On the Odin at 10:04 PM: installed over the test version, engine 250e0c3-2 fetched by itself, DEFCON at 120 fps.
+- On the side: feat/mac-a830 (large draws stay whole on an Adreno 830 with our driver, not measured; also the wait in HomeTest that failed twice), feat/mac-better (REDMAGIC: Control's own picture size fitted to the chosen one, 18 to about 50 fps there).
+- Finished branches deleted, kept under refs/backup/20261230/branches/.
+
 ## 2026-12-30 8:40 PM EST — Older Mac games that use OpenGL draw right (main, NOT released)
 - DEFCON's "legacy" (1.64) covered a corner and had no menu: the engine had no glu* functions, and a call to a missing one does nothing. Owner, 8:27 PM: this first.
 - mac/2-opengl-utility.patch: gluOrtho2D, gluPerspective, gluLookAt, gluPickMatrix, gluProject, gluUnProject, gluBuild2DMipmaps, gluErrorString, gluGetString. Not there: quadrics (gluSphere ...), NURBS, tessellation. Engine 250e0c3-2 is online with its source, -1 stays.
