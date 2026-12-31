@@ -80,7 +80,7 @@ class MacTest {
         val g = com.directgames.stores.Owned(com.directgames.stores.StoreId.STEAM, org.json.JSONObject().put("app", "1520").put("data", org.json.JSONObject().put("own", 1)))
         assertNull(g.release); assertSame(g, g.on(null))
         val old = g.forMac().on("legacy")
-        assertEquals(listOf("legacy", "true", "1"), listOf(old.release, "${old.mac}", old.json.getJSONObject("data").getString("own")))
+        assertEquals(listOf("legacy", "true", "1"), listOf(old.release, "${old.mac}", old.json.getJSONObject("data").get("own").toString()))
         assertNull(old.on(null).release); assertTrue(old.on(null).mac)
         assertNull(g.on("public").release)
         // The other stores have no such thing.
