@@ -335,6 +335,26 @@ class MenuTest {
         rule.onAllNodesWithText("Buttons as keys").assertCountEquals(0); rule.onAllNodesWithText("Swap A/B and X/Y").assertCountEquals(1)
     }
 
+    @Test fun `the question about controllers has an end for all games`() {
+        com.directgames.core.Paths.init(ApplicationProvider.getApplicationContext<android.app.Application>().apply { applicationInfo.nativeLibraryDir = "/tmp" })
+        val settings = com.directgames.core.Settings; val said = ArrayList<String>()
+        var asks by mutableStateOf(true)
+        open {
+            if (asks) KeylessSheet(com.directgames.core.GameEntry(id = "keyless", name = "Old game", exe = "/g/other.exe"), { said += "closed" }, { said += "never" }) { said += "$it" }
+            else ControlLines(com.directgames.core.Handling.app, null, false, 0, {}, {}, {}) {}
+        }
+        rule.onNodeWithText("The store lists no controller support").assertExists()
+        for (l in listOf("Use the buttons as keys and mouse", "Start without", "Don't ask for any game")) rule.onNode(hasText(l) and hasClickAction()).performClick()
+        rule.waitForIdle(); assertEquals(listOf("true", "false", "never"), said); sheet("keyless")
+        // The way back is in the app's settings.
+        asks = false; rule.waitForIdle(); settings.askKeys = false
+        try {
+            val line = "Ask when a game has no controller support"
+            rule.waitForIdle(); rule.onNode(hasText(line) and hasText("Off")).performScrollTo().performClick(); rule.waitForIdle()
+            assertEquals(true, settings.askKeys); rule.onNode(hasText(line) and hasText("On")).assertExists()
+        } finally { settings.askKeys = true }
+    }
+
     @Test fun `a picture size of one's own`() {
         var size by mutableStateOf<String?>(null)
         var typing by mutableStateOf(false)

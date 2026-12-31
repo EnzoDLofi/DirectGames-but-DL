@@ -701,6 +701,8 @@
 "The store lists no controller support": "Az áruház nem jelez kontrollertámogatást",
 "Use the buttons as keys and mouse": "Gombok használata billentyűként és egérként",
 "Start without": "Indítás enélkül",
+"Don't ask for any game": "Ne kérdezze egyik játéknál sem",
+"Ask when a game has no controller support": "Kérdezzen, ha egy játék nem támogatja a kontrollert",
 "For this game": "Ehhez a játékhoz",
 "End task": "Feladat befejezése",
 "In the background": "Háttérben",

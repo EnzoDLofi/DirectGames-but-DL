@@ -701,6 +701,8 @@
 "The store lists no controller support": "La boutique n’indique aucune prise en charge des manettes",
 "Use the buttons as keys and mouse": "Utiliser les boutons comme touches et souris",
 "Start without": "Lancer sans",
+"Don't ask for any game": "Ne demander pour aucun jeu",
+"Ask when a game has no controller support": "Demander quand un jeu ne prend pas en charge les manettes",
 "For this game": "Pour ce jeu",
 "End task": "Fin de tâche",
 "In the background": "Arrière-plan",

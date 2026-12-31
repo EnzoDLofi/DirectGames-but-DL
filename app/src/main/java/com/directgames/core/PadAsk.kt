@@ -12,7 +12,7 @@ object PadAsk {
 
     /** What would be set for [g]; null: nothing to ask. */
     fun offer(g: GameEntry, info: Details.Info? = runCatching { Details.known(g, null)?.info }.getOrNull()): PadMap? =
-        if (g.exe.isEmpty() || g.mac || g.app != null || "padKeys" in g.controls || g.controls[ASKED] == true || Settings.padKeys.isNotEmpty()) null
+        if (g.exe.isEmpty() || g.mac || g.app != null || "padKeys" in g.controls || g.controls[ASKED] == true || Settings.padKeys.isNotEmpty() || !Settings.askKeys || keyboard()) null
         // A store that says nothing about controllers, although it knows the game.
         else PadMap.made(g.exe) ?: PadMap.KEYS.takeIf { certain(g) && info != null && info.controller == null && info.genre != null }
 
@@ -34,6 +34,9 @@ object PadAsk {
         if (g.exe.isEmpty() || g.mac || g.app != null || PadMap.made(g.exe) != null || !certain(g) || "padKeys" in g.controls || g.controls[ASKED] == true || Details.known(g, null) != null) return
         runCatching { Details.load(g, null) }
     }
+
+    /** Who has a real keyboard there plays with that. */
+    private fun keyboard() = InputDevice.getDeviceIds().any { InputDevice.getDevice(it)?.let { d -> !d.isVirtual && d.isExternal && d.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC && !Pads.isPad(d) } == true }
 
     private fun here() = InputDevice.getDeviceIds().any { Pads.isPad(InputDevice.getDevice(it)) }
 }

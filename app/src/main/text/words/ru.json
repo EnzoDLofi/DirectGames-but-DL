@@ -701,6 +701,8 @@
 "The store lists no controller support": "В магазине не указана поддержка контроллеров",
 "Use the buttons as keys and mouse": "Использовать кнопки как клавиши и мышь",
 "Start without": "Запустить без этого",
+"Don't ask for any game": "Не спрашивать ни для одной игры",
+"Ask when a game has no controller support": "Спрашивать, если игра не поддерживает контроллеры",
 "For this game": "Для этой игры",
 "End task": "Снять задачу",
 "In the background": "Фоновые",

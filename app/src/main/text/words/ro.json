@@ -701,6 +701,8 @@
 "The store lists no controller support": "Magazinul nu menționează compatibilitatea cu controllere",
 "Use the buttons as keys and mouse": "Folosește butoanele ca taste și mouse",
 "Start without": "Pornește fără",
+"Don't ask for any game": "Nu întreba pentru niciun joc",
+"Ask when a game has no controller support": "Întreabă când un joc nu acceptă controllere",
 "For this game": "Pentru acest joc",
 "End task": "Încheiere activitate",
 "In the background": "În fundal",

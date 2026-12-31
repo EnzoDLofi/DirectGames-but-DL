@@ -273,7 +273,7 @@ fun Home(activity: MainActivity) {
     if (searching && page == RETRO) TextSheet("Search", retros, { searching = false }) { retros = it; searching = false }
     else if (searching && page == RECOMPS) TextSheet("Search", if (portView.only == null) ports else "", { searching = false }) { ports = it; portView.only = null; searching = false }
     else if (searching) TextSheet("Search", search, { searching = false }) { search = it; shown = null; searching = false }
-    keyless?.let { g -> KeylessSheet(g, { keyless = null }) { yes -> keyless = null; val next = PadAsk.answer(g, if (yes) PadAsk.offer(g) else null); reload(); play(next) } }
+    keyless?.let { g -> KeylessSheet(g, { keyless = null }, { keyless = null; com.directgames.core.Settings.askKeys = false; play(g) }) { yes -> keyless = null; val next = PadAsk.answer(g, if (yes) PadAsk.offer(g) else null); reload(); play(next) } }
     guarded?.let { g -> GuardSheet(g, { guarded = null }) { guarded = null; play(g, agreed = true) } }
     starting?.let { g -> StartSheet(activity, g, { starting = null }) { how, offline, battleye -> starting = null; reload(); GameActivity.open(activity, g, how = how, offline = offline, battleye = battleye) } }
 }

@@ -51,6 +51,7 @@ import kotlin.math.roundToInt
 @Composable
 fun ControlLines(how: Handling, layout: String?, game: Boolean, version: Int, changed: () -> Unit, redraw: () -> Unit, onEdit: () -> Unit, onMeasure: (() -> Unit)? = null, keys: Boolean = true, onPick: (String?) -> Unit) = version.let {
     if (keys) PadKeysLine(how, changed)
+    if (keys && !game) Line("Ask when a game has no controller support", onOff(Settings.askKeys)) { Settings.askKeys = !Settings.askKeys }
     ShownPick(how, changed)
     LayoutLines(layout, game, onEdit) { onPick(it); changed() }
     LooksPicks(how, changed, redraw)

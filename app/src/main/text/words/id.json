@@ -701,6 +701,8 @@
 "The store lists no controller support": "Toko tidak mencantumkan dukungan kontroler",
 "Use the buttons as keys and mouse": "Gunakan tombol sebagai keyboard dan mouse",
 "Start without": "Mulai tanpa ini",
+"Don't ask for any game": "Jangan tanya untuk game apa pun",
+"Ask when a game has no controller support": "Tanya saat game tidak mendukung kontroler",
 "For this game": "Untuk game ini",
 "End task": "Akhiri tugas",
 "In the background": "Latar belakang",

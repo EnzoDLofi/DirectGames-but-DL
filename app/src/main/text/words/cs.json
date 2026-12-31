@@ -701,6 +701,8 @@
 "The store lists no controller support": "Obchod neuvádí podporu ovladače",
 "Use the buttons as keys and mouse": "Použít tlačítka jako klávesy a myš",
 "Start without": "Spustit bez toho",
+"Don't ask for any game": "U žádné hry se neptat",
+"Ask when a game has no controller support": "Zeptat se, když hra nepodporuje ovladač",
 "For this game": "Pro tuto hru",
 "End task": "Ukončit úlohu",
 "In the background": "Na pozadí",

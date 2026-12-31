@@ -701,6 +701,8 @@
 "The store lists no controller support": "У магазині не вказано підтримку контролерів",
 "Use the buttons as keys and mouse": "Використовувати кнопки як клавіші та мишу",
 "Start without": "Запустити без цього",
+"Don't ask for any game": "Не питати для жодної гри",
+"Ask when a game has no controller support": "Питати, якщо гра не підтримує контролери",
 "For this game": "Для цієї гри",
 "End task": "Завершити завдання",
 "In the background": "Фонові",

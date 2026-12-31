@@ -701,6 +701,8 @@
 "The store lists no controller support": "Butikken oppgir ingen støtte for kontroller",
 "Use the buttons as keys and mouse": "Bruk knappene som taster og mus",
 "Start without": "Start uten",
+"Don't ask for any game": "Ikke spør for noen spill",
+"Ask when a game has no controller support": "Spør når et spill ikke støtter kontroller",
 "For this game": "For dette spillet",
 "End task": "Avslutt oppgave",
 "In the background": "Bakgrunn",

@@ -701,6 +701,8 @@
 "The store lists no controller support": "Sklep nie podaje obsługi kontrolerów",
 "Use the buttons as keys and mouse": "Użyj przycisków jako klawiszy i myszy",
 "Start without": "Uruchom bez tego",
+"Don't ask for any game": "Nie pytaj przy żadnej grze",
+"Ask when a game has no controller support": "Pytaj, gdy gra nie obsługuje kontrolerów",
 "For this game": "Dla tej gry",
 "End task": "Zakończ zadanie",
 "In the background": "W tle",

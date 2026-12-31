@@ -701,6 +701,8 @@
 "The store lists no controller support": "المتجر لا يذكر دعمًا لوحدات التحكم",
 "Use the buttons as keys and mouse": "استخدام الأزرار كمفاتيح وفأرة",
 "Start without": "البدء بدونها",
+"Don't ask for any game": "لا تسأل لأي لعبة",
+"Ask when a game has no controller support": "السؤال عندما لا تدعم اللعبة وحدات التحكم",
 "For this game": "لهذه اللعبة",
 "End task": "إنهاء المهمة",
 "In the background": "في الخلفية",

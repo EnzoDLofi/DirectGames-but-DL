@@ -701,6 +701,8 @@
 "The store lists no controller support": "La tienda no indica compatibilidad con mandos",
 "Use the buttons as keys and mouse": "Usar los botones como teclas y ratón",
 "Start without": "Iniciar sin esto",
+"Don't ask for any game": "No preguntar en ningún juego",
+"Ask when a game has no controller support": "Preguntar cuando un juego no es compatible con mandos",
 "For this game": "Para este juego",
 "End task": "Finalizar tarea",
 "In the background": "Segundo plano",

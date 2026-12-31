@@ -701,6 +701,8 @@
 "The store lists no controller support": "ร้านค้าไม่ได้ระบุว่ารองรับคอนโทรลเลอร์",
 "Use the buttons as keys and mouse": "ใช้ปุ่มแทนคีย์บอร์ดและเมาส์",
 "Start without": "เริ่มโดยไม่ใช้",
+"Don't ask for any game": "ไม่ต้องถามสำหรับทุกเกม",
+"Ask when a game has no controller support": "ถามเมื่อเกมไม่รองรับคอนโทรลเลอร์",
 "For this game": "สำหรับเกมนี้",
 "End task": "สิ้นสุดงาน",
 "In the background": "เบื้องหลัง",

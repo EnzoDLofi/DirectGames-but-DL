@@ -701,6 +701,8 @@
 "The store lists no controller support": "商店未注明支持手柄",
 "Use the buttons as keys and mouse": "将按键用作键盘和鼠标",
 "Start without": "不使用并启动",
+"Don't ask for any game": "所有游戏都不再询问",
+"Ask when a game has no controller support": "游戏不支持手柄时询问",
 "For this game": "用于此游戏",
 "End task": "结束任务",
 "In the background": "后台",

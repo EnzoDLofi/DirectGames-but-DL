@@ -701,6 +701,8 @@
 "The store lists no controller support": "Магазинът не посочва поддръжка на контролер",
 "Use the buttons as keys and mouse": "Използвай бутоните като клавиши и мишка",
 "Start without": "Старт без това",
+"Don't ask for any game": "Не питай за никоя игра",
+"Ask when a game has no controller support": "Питане, когато играта не поддържа контролер",
 "For this game": "За тази игра",
 "End task": "Край на задачата",
 "In the background": "Във фонов режим",

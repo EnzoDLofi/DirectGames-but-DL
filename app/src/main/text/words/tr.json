@@ -701,6 +701,8 @@
 "The store lists no controller support": "Mağaza kontrolcü desteği belirtmiyor",
 "Use the buttons as keys and mouse": "Düğmeleri klavye ve fare olarak kullan",
 "Start without": "Bunsuz başlat",
+"Don't ask for any game": "Hiçbir oyun için sorma",
+"Ask when a game has no controller support": "Oyun kontrolcü desteklemiyorsa sor",
 "For this game": "Bu oyun için",
 "End task": "Görevi sonlandır",
 "In the background": "Arka plan",

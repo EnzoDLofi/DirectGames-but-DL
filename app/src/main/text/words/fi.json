@@ -701,6 +701,8 @@
 "The store lists no controller support": "Kauppa ei mainitse ohjaintukea",
 "Use the buttons as keys and mouse": "Käytä painikkeita näppäiminä ja hiirenä",
 "Start without": "Käynnistä ilman",
+"Don't ask for any game": "Älä kysy missään pelissä",
+"Ask when a game has no controller support": "Kysy, kun peli ei tue ohjaimia",
 "For this game": "Tälle pelille",
 "End task": "Lopeta tehtävä",
 "In the background": "Tausta",

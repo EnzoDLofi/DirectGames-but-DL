@@ -701,6 +701,8 @@
 "The store lists no controller support": "Το κατάστημα δεν αναφέρει υποστήριξη χειριστηρίου",
 "Use the buttons as keys and mouse": "Χρήση των κουμπιών ως πλήκτρα και ποντίκι",
 "Start without": "Εκκίνηση χωρίς",
+"Don't ask for any game": "Να μη γίνεται ερώτηση για κανένα παιχνίδι",
+"Ask when a game has no controller support": "Ερώτηση όταν ένα παιχνίδι δεν υποστηρίζει χειριστήριο",
 "For this game": "Για αυτό το παιχνίδι",
 "End task": "Τέλος εργασίας",
 "In the background": "Στο παρασκήνιο",

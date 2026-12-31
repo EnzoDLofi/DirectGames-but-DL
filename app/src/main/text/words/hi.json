@@ -701,6 +701,8 @@
 "The store lists no controller support": "स्टोर कंट्रोलर समर्थन नहीं बताता",
 "Use the buttons as keys and mouse": "बटनों को कुंजियों और माउस की तरह उपयोग करें",
 "Start without": "इसके बिना शुरू करें",
+"Don't ask for any game": "किसी भी गेम के लिए न पूछें",
+"Ask when a game has no controller support": "जब गेम कंट्रोलर का समर्थन न करे तो पूछें",
 "For this game": "इस गेम के लिए",
 "End task": "टास्क बंद करें",
 "In the background": "बैकग्राउंड",

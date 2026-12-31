@@ -701,6 +701,8 @@
 "The store lists no controller support": "De winkel vermeldt geen ondersteuning voor controllers",
 "Use the buttons as keys and mouse": "Knoppen als toetsen en muis gebruiken",
 "Start without": "Zonder starten",
+"Don't ask for any game": "Bij geen enkel spel vragen",
+"Ask when a game has no controller support": "Vragen als een spel geen controllers ondersteunt",
 "For this game": "Voor dit spel",
 "End task": "Taak beëindigen",
 "In the background": "Achtergrond",
