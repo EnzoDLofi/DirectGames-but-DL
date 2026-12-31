@@ -1280,6 +1280,27 @@ class CoreTest {
         File(d, "users/linked").delete(); d.deleteRecursively()
     }
 
+    @Test fun `saves of another store's version go into the folder this one looks into`() {
+        val saves = com.directgames.core.Saves; val top = "windows/users/xuser/AppData/LocalLow/Team Cherry/Hollow Knight Silksong"
+        fun placed(n: String) = saves.place(n, "xuser")!!
+        val zip = listOf("/drive_c/users/steamuser/AppData/LocalLow/Team Cherry/Hollow Knight Silksong/123456789/user1.dat", "/drive_c/users/steamuser/AppData/LocalLow/Team Cherry/Hollow Knight Silksong/123456789/Restore_Points1/a.dat", "/drive_c/users/steamuser/AppData/LocalLow/Team Cherry/Hollow Knight Silksong/Player.log").map(::placed)
+        val d = java.nio.file.Files.createTempDirectory("rooms").toFile()
+        fun all(steam: Boolean) = saves.rooms(zip.map { it to 5_000_000L }, d, steam).let { r -> zip.map { saves.moved(it, r).removePrefix("$top/") } }
+        // Never started here: the usual name outside of Steam.
+        assertEquals(listOf("default/user1.dat", "default/Restore_Points1/a.dat", "Player.log"), all(false))
+        assertEquals("123456789/user1.dat", all(true)[0])
+        // Brought in under the wrong name before; the game itself wrote into its own folder later.
+        fun put(n: String, t: Long) = File(d, top.removePrefix("windows/") + "/" + n).apply { parentFile!!.mkdirs(); writeText("x"); setLastModified(t) }
+        put("123456789/user1.dat", 5_000_000L); put("default/shared.dat", 9_000_000L); put("Unity/x/values", 10_000_000L)
+        assertEquals("default/user1.dat", all(false)[0])
+        put("48012345678901234/shared.dat", 12_000_000L)
+        assertEquals("48012345678901234/user1.dat", all(false)[0])
+        // The same name, or another game: nothing changes.
+        put("123456789/shared.dat", 20_000_000L); assertEquals("123456789/user1.dat", all(false)[0])
+        assertTrue(saves.rooms(listOf("windows/users/xuser/AppData/LocalLow/Other/Game/123456789/a.sav" to 1L), d, false).isEmpty())
+        d.deleteRecursively()
+    }
+
     @Test fun `a window of one pixel is not kept`() {
         val f = File.createTempFile("user", ".reg")
         fun reg(w: String, h: String) = "WINE REGISTRY Version 2\n\n[Software\\\\Team Cherry\\\\Game] 1\n#time=1\n\"Other\"=dword:00000001\n\"Screenmanager Resolution Height_h2627697771\"=dword:$h\n" +
