@@ -10,6 +10,7 @@ mod exports;
 mod instance;
 mod memory;
 mod record;
+mod sdl;
 mod shaders;
 mod surface;
 mod swapchain;
