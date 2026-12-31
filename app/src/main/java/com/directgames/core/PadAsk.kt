@@ -4,6 +4,7 @@ import android.view.InputDevice
 import com.directgames.play.Layout
 import com.directgames.play.PadMap
 import com.directgames.play.Pads
+import com.directgames.stores.StoreId
 
 /** Games that know no controllers: once, before such a game starts, the app offers the buttons as keys. */
 object PadAsk {
@@ -13,7 +14,11 @@ object PadAsk {
     fun offer(g: GameEntry, info: Details.Info? = runCatching { Details.known(g, null)?.info }.getOrNull()): PadMap? =
         if (g.exe.isEmpty() || g.mac || g.app != null || "padKeys" in g.controls || g.controls[ASKED] == true || Settings.padKeys.isNotEmpty()) null
         // A store that says nothing about controllers, although it knows the game.
-        else PadMap.made(g.exe) ?: PadMap.KEYS.takeIf { info != null && info.controller == null && info.genre != null }
+        else PadMap.made(g.exe) ?: PadMap.KEYS.takeIf { certain(g) && info != null && info.controller == null && info.genre != null }
+
+    /** Its page is really its own, and Steam's or GOG's: only they tell about controllers. A number found by the name counts only where the names are the same. */
+    private fun certain(g: GameEntry) = g.origin?.store == StoreId.STEAM || g.origin?.store == StoreId.GOG ||
+        g.origin?.store != StoreId.XBOX && g.steam != null && GameNames.key(g.title ?: "") == GameNames.key(g.name)
 
     /** [map] null: the game starts as it is. Either way it is not asked again. */
     fun answer(g: GameEntry, map: PadMap?): GameEntry {
@@ -26,7 +31,7 @@ object PadAsk {
 
     /** For the next start: what the store says about the game, if nobody has looked yet. */
     fun look(g: GameEntry) {
-        if (g.exe.isEmpty() || g.mac || g.app != null || PadMap.made(g.exe) != null || "padKeys" in g.controls || g.controls[ASKED] == true || Details.known(g, null) != null) return
+        if (g.exe.isEmpty() || g.mac || g.app != null || PadMap.made(g.exe) != null || !certain(g) || "padKeys" in g.controls || g.controls[ASKED] == true || Details.known(g, null) != null) return
         runCatching { Details.load(g, null) }
     }
 

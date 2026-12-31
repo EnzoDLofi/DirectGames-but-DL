@@ -40,7 +40,7 @@ private fun PadKeysSheet(map: PadMap, made: PadMap?, speed: Int, onSpeed: (Int) 
 /** Asked once before a game starts that knows no controllers; the menu has it all the time. */
 @Composable
 internal fun KeylessSheet(game: GameEntry, onClose: () -> Unit, onAnswer: (Boolean) -> Unit) = Sheet(game.name, onClose) {
-    Text("This game has no controller support", Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = Color.White)
+    Text(if (PadMap.made(game.exe) != null) "This game has no controller support" else "The store lists no controller support", Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = Color.White)
     Line("Use the buttons as keys and mouse") { onAnswer(true) }
     Line("Start without") { onAnswer(false) }
 }
