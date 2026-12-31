@@ -2014,4 +2014,20 @@ class CoreTest {
         assertEquals("the game's", File(here, "arial.ttf").readText())
         WindowsFolder.fonts(File(d, "q"), wine); assertEquals(2, File(d, "q/drive_c/windows/Fonts").list()!!.size)
     }
+
+    @Test fun `every game finds Windows' usual fonts`() {
+        val d = temp.newFolder()
+        val wine = com.directgames.core.Part(PartType.WINE, "W", File(d, "wine"), true, false)
+        File(d, "wine/share/wine/fonts").mkdirs()
+        val here = File(d, "p/drive_c/windows/Fonts").apply { mkdirs() }
+        File(here, "ARIALBD.TTF").writeText("the game's")
+        val assets = File("src/main/text/fonts")
+        try {
+            WindowsFolder.usual = { n -> if (n == null) assets.list()!!.toList() else File(assets, n).inputStream() }
+            repeat(2) { WindowsFolder.fonts(File(d, "p"), wine, File(d, "own")) }
+            assertEquals((listOf("arial", "times", "cour").flatMap { f -> listOf("", "bd", "i", "bi").map { "$f$it.ttf" } } - "arialbd.ttf" + "ARIALBD.TTF").sorted(), here.list()!!.sorted())
+            assertTrue(File(here, "arial.ttf").readBytes().contentEquals(File(assets, "arial.ttf").readBytes()))
+            assertEquals("the game's", File(here, "ARIALBD.TTF").readText())
+        } finally { WindowsFolder.usual = { emptyList<String>() } }
+    }
 }
