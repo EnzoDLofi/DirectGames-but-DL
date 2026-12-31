@@ -49,7 +49,7 @@ Some phones give full speed only to games and test programs they know by name. T
 ## 📖 Contents
 
 - [📌 About](#-about)
-- [🆕 What's new in 0.8.4](#-whats-new-in-084)
+- [🆕 What's new in 0.8.5](#-whats-new-in-085)
 - [📸 Screenshots](#-screenshots)
 - [✨ Highlights](#-highlights)
 - [📋 What it can do](#-what-it-can-do)
@@ -64,16 +64,16 @@ Some phones give full speed only to games and test programs they know by name. T
 
 ---
 
-## 🆕 What's new in 0.8.4
+## 🆕 What's new in 0.8.5
 
-- Halo Infinite (Steam): online matches with Easy Anti-Cheat and the Xbox sign-in, set up by itself
-- Storage page: what every game and the app take, with clearing in one place
-- Move an installed game to the SD card or back
-- Shaders are kept with each driver and prepared before the game when they must be made again
-- Save backups take much less room
-- Settings and game options in five tidy tabs
+- Games for Intel Macs run too (experimental), and older Mac games that use OpenGL
+- A game's page says whether there is a Mac version, next to the one for Windows
+- Steam: choose an older release or a beta of a game, and stay on it
+- Second screen: arrange the controller yourself, one large stick, a choice for each game
+- New recommended graphics drivers come by themselves, without a new version of the app
+- Mac games pause when you leave the app, and closing one is no longer called a crash
 
-All of it, with pictures: [release 0.8.4](https://github.com/The412Banner/DirectGames/releases/tag/v0.8.4). Earlier versions are under [Releases](https://github.com/The412Banner/DirectGames/releases).
+All of it, with pictures: [release 0.8.5](https://github.com/The412Banner/DirectGames/releases/tag/v0.8.5). Earlier versions are under [Releases](https://github.com/The412Banner/DirectGames/releases).
 
 ---
 
@@ -88,10 +88,11 @@ All of it, with pictures: [release 0.8.4](https://github.com/The412Banner/Direct
 | ![GTA Online](docs/screenshots/gta-online.jpg)<br>GTA Online with the HUD on top | [![Rocket League, video](docs/screenshots/rocket-league-video.jpg)](https://youtu.be/oOa3WpRc6QQ)<br>Rocket League, online with Easy Anti-Cheat ([video](https://youtu.be/oOa3WpRc6QQ)) |
 
 <details>
-<summary><b>📸 29 more pictures</b> (tap to expand)</summary>
+<summary><b>📸 31 more pictures</b> (tap to expand)</summary>
 
 | | |
 |---|---|
+| ![An Intel Mac game](docs/screenshots/mac-intel.jpg)<br>The Intel Mac version of Hades | ![Versions and releases](docs/screenshots/versions.jpg)<br>Windows or Mac on a game's page, and the releases of a Steam game |
 | ![Playing from the second screen](docs/screenshots/play-pages.jpg)<br>The second screen: own big buttons, touchpad with keyboard, a controller | ![Nintendo DS](docs/screenshots/ds-two.jpg)<br>A Nintendo DS game with one screen on each display |
 | ![Steam on the second screen](docs/screenshots/steam-beside.jpg)<br>Steam on the second screen, with a guide that keeps its place | ![Settings](docs/screenshots/settings.jpg)<br>Settings in five tabs |
 | ![The menu in a Retro game](docs/screenshots/retro-menu.jpg)<br>The menu inside a game, with saved places | ![Saves of old consoles](docs/screenshots/retro-saves.jpg)<br>Saves of old consoles, with backups |
@@ -123,7 +124,8 @@ All of it, with pictures: [release 0.8.4](https://github.com/The412Banner/Direct
 - **Grand Theft Auto V without the Rockstar Games Launcher, also online.** Rockstar's 64-bit games from Steam get the sign-in of your own Rockstar account from DirectGames, and need internet at the start. Grand Theft Auto V asks for Story Mode or GTA Online.
 - **Easy Anti-Cheat without root.** Games whose makers allow it outside Windows, such as Rocket League and Halo Infinite, run with Valve's *Proton EasyAntiCheat Runtime*, loaded with your Steam account and not changed. The app loads what these games need when you start the first one. The game's maker decides who may play online, and you play at your own risk.
 - **BattlEye the official way.** Games that ask for BattlEye run with Valve's *Proton BattlEye Runtime*, loaded with your Steam account and not changed. BattlEye and the game's maker decide who may play online.
-- **Mac games.** Games for Apple's own chips run without Windows, on [Machlator](https://github.com/K1rAQu/Machlator): from Steam, GOG and Epic Games, or a .app or .dmg of your own. This part is young.
+- **Mac games.** They run without Windows, on [Machlator](https://github.com/K1rAQu/Machlator): from Steam, GOG and Epic Games, or a .app or .dmg of your own. Games for Apple's own chips run as they are; those for Intel Macs have their code translated, which is experimental.
+- **The release you want.** Where a developer offers older releases or betas on Steam, you can install one of them, stay on it, and change it later.
 - **Aiming by moving the phone.** Gyro works as the right stick or the mouse, and the app fits it to each game by watching how the picture turns.
 - **Recomps, an experiment.** Fans have rebuilt some PC games to run directly on Android. A page lists these ports, your own games first, and sets them up with the files of your own copy. So far it was tried with several of the developer's own games, not thoroughly beyond that.
 - **Retro: old consoles, from the Atari 2600 to the PlayStation 2 and Wii.** Point the app at your folder with games and each of 34 consoles gets its place, with covers and its own settings. The engines are those of RetroArch, made by the emulators' own authors, and are loaded when you first need one. DirectGames brings no games and no BIOS files; you use those of your own consoles.
@@ -134,7 +136,7 @@ All of it, with pictures: [release 0.8.4](https://github.com/The412Banner/Direct
 - **Updates inside the app**, with a few lines about what is new, read from this page's releases.
 - **Your storage in view.** One page shows what every game and the app take, clears what can be made again, and moves an installed game to the SD card or back.
 - **Shaders are kept.** They are written down while you play. When a new driver needs them again, they are prepared before the game starts and not in the middle of it.
-- **Set up by itself.** The app picks driver, DirectX parts and cores to suit the phone, looks at a game's own files and applies what it is known to need. Everything can be changed, nothing has to be, and what you set yourself counts more.
+- **Set up by itself.** The app picks driver, DirectX parts and cores to suit the phone, fetches a newly recommended driver without a new version of the app, looks at a game's own files and applies what it is known to need. Everything can be changed, nothing has to be, and what you set yourself counts more.
 - **Logs without private data.** Before a log leaves the phone, sign-ins, account names and addresses are taken out; see [Logs](#-logs).
 - **Mostly Rust.** The screen engine, the Vulkan layer and the store connections are written in Rust. The interface is Kotlin.
 
@@ -150,6 +152,7 @@ Tap a line to open it.
 - One library with cover art and previews, for store games and your own
 - Five layouts for it: Shelf, Rows, Wall, List and Showcase. Upright and sideways each keep their own, and L2 and R2 jump from letter to letter
 - A page for every game with description, screenshots, size and free space; Install, Stream or Play from there
+- Older releases and betas of Steam games, where their developer offers them: chosen when installing or later in a game's options (Store), with a backup of the saves first. Updates stay on the release you chose
 - Before anything is installed or copied: how much is downloaded, how much it takes on the disk and what is left; for a recomp also about how big a ZIP becomes
 - The whole Xbox library, with what is only streamed and what you bought on a console, sorted by Owned, Game Pass, Installed and Cloud
 - Games you have streamed, or pinned on their page, stand with the installed ones
@@ -166,7 +169,7 @@ Tap a line to open it.
 - Cloud saves, also EA's own for its games from Steam, the last two automatic backups of each game and any you make yourself, and save backups brought over from Bannerlator
 - Achievements that EA's games report are shown and unlocked at Steam
 - Recomps (experimental): Android ports of PC games from the catalogs of Recompa and Decomp Buddy, with what is known to work in each; the files come from a game you have installed or from your store
-- Mac games stand in the same library, with the same menu, HUD, controls, upscaling and backups (Android 12 and newer, Adreno 7xx and 8xx). Where a store has both versions, you choose Windows or Mac when installing; a .dmg is unpacked with percentage and pause, and a game that is unpacked already is added from its folder
+- Mac games stand in the same library, with the same menu, HUD, controls, upscaling and backups (Android 12 and newer, Adreno 7xx and 8xx). A game's page says whether there is a Mac version, and you choose Windows or Mac when installing; games for 32-bit Macs cannot run. A .dmg is unpacked with percentage and pause, and a game that is unpacked already is added from its folder
 - Installers, mod loaders beside a game, which see the same folder path as on a PC, and a Windows desktop for when you need one
 - What a game expects to find in Windows is fetched by itself at its first start, once for all games: Microsoft's DirectX and Visual C++ files, .NET and XNA, ICU for launchers such as the one of Albion Online, and NVIDIA PhysX for older games. A game's options > Windows components shows them and switches them on or off
 
@@ -208,7 +211,7 @@ Tap a line to open it.
 
 - Controllers with vibration, mouse and keyboard, and touch layouts you can edit and share, with their opacity in steps of 10 %. The buttons also come for a game started from the Windows desktop. L2 and R2 also count on controllers that only send presses for them, a setting Retroid handhelds have. For games that only know a keyboard, a controller's buttons and sticks can press keys and work the mouse, set for all games or for one. The Home button opens the menu
 - A second screen, built in, plugged in or a television (there with Game > Second screen > On, in the menu of a running game), for Windows and Mac games, old consoles and Xbox streams: numbers with quick switches, the whole menu, Steam and GOG, and swapping it with the game while you play
-- To play from there: up to 20 big buttons of your own for each game, a touchpad with keyboard, and a whole controller when none is connected, so that a phone alone is enough on a television
+- To play from there: up to 20 big buttons of your own for each game, a touchpad with keyboard in many languages, and a whole controller, also beside a real one, with layouts you can arrange and share, so that a phone alone is enough on a television. Whether a game uses the second screen can be set for each one
 - Windows games upright: a controller or a touchpad with keys below the picture, with its own button layout
 - Gyro aiming with the phone, or with a controller that has its own (Android 12 and newer): always or while a button is held, with speed, smoothing and an automatic fit for each game
 - The app itself works with touch and with a controller, upright and sideways
@@ -249,7 +252,7 @@ Tap a line to open it.
 
 ## ⚡ Speed
 
-AIO Graphics Test's cube at 1280x720 on an AYN Odin 3 Portal, frames a second, the same driver and DirectX parts in both versions. The way to the display is the same from 0.7 to 0.8.4:
+AIO Graphics Test's cube at 1280x720 on an AYN Odin 3 Portal, frames a second, the same driver and DirectX parts in both versions. The way to the display is the same from 0.7 to 0.8.5:
 
 | | 0.6 | 0.7 and later |
 |---|---|---|
@@ -294,7 +297,7 @@ What is only for Mali is not shown on other phones.
 | Stores | signing in and the game lists work for all five. Installing and playing is confirmed for Steam and GOG, playing also for Epic Games, streaming for Xbox; installing from Epic Games, Amazon and Xbox is still to be confirmed |
 | Easy Anti-Cheat | Rocket League without root on the Odin 3 Portal: online matches against real players, at about 60 pictures a second. Halo Infinite's multiplayer (Steam) with the Xbox sign-in: a whole Firefight match with other players at about 30 pictures a second in 1080p; its first start takes three to five minutes longer, and it can still freeze or close at random, mostly while joining a match (being looked into). Dead by Daylight (Steam) comes up to its title screen on a tester's Galaxy S25 |
 | BattlEye | GTA Online for about 18 minutes in a full public session, at about 29 pictures a second. Unturned on a server with BattlEye and VAC |
-| Mac games | new; DEFCON from Steam, signed in online, and Control from a .dmg, both on the REDMAGIC 12 Pro. From a tester's pictures on a Galaxy S25 Ultra: Sonic Dream Team at 120 pictures a second, Gear.Club Stradale, Lies of P and Sniper Elite 4. Oceanhorn 3 crashes at the start |
+| Mac games | DEFCON from Steam, signed in online, on the Odin 3 Portal and the REDMAGIC 12 Pro, and Control from a .dmg on the latter. For Intel Macs, experimental: Hades at 120 pictures a second in the House of Hades, and Blasphemous up to its menu, both on the Odin 3 Portal. From a tester's pictures on a Galaxy S25 Ultra: Sonic Dream Team at 120 pictures a second, Gear.Club Stradale, Lies of P and Sniper Elite 4. Oceanhorn 3 crashes at the start |
 | Retro | 111 games of 31 consoles started on the Odin 3 Portal, each at its console's own speed; Burnout 3, Grand Theft Auto: San Andreas and Need for Speed Underground 2 (PlayStation 2) at 60 pictures a second. On the REDMAGIC 12 Pro PlayStation 2, GameCube, PSP and Dreamcast. Burnout 3 now and then stands still at its first loading bar with frame generation on |
 | Second screen | the Odin 3 Portal on a television: DiRT Showdown and an Xbox stream, swapped while they ran, and Rocket League played there. Nintendo DS games on two displays at full speed |
 | Steam online | Brawlhalla signed in; Left 4 Dead 2 on a server with VAC on; Counter-Strike: Source for half an hour on a server |
@@ -337,7 +340,7 @@ File paths, times, game numbers and error codes stay, because they are what a lo
 | x86-64 Wine, if you want it or a game needs BattlEye | about 360 MB | once |
 | What games with Easy Anti-Cheat need: another Wine and a small Linux | 136 MB to download, about 665 MB unpacked | once, with the first such game |
 | BattlEye's runtime from Steam | about 10 MB | once, with the first such game |
-| The part that runs Mac games | 10 MB to download, 38 MB unpacked | once, with the first such game |
+| The part that runs Mac games | 11 MB to download, 45 MB unpacked | once, with the first such game |
 | .NET, for games that need it | 38 MB to download, about 234 MB unpacked | once, with the first such game |
 | Microsoft's DirectX files, for games that need them | 30 MB to download, about 220 MB unpacked | once, with the first such game |
 | PhysX, for older games that need it | 27 MB to download, 54 MB unpacked | once, with the first such game |
@@ -369,7 +372,7 @@ Like Winlator, Bannerlator, GameNative and other apps of its kind, DirectGames b
 
 [Wine](https://www.winehq.org) and [Proton](https://github.com/ValveSoftware/Proton) · [FEX](https://github.com/FEX-Emu/FEX) · [Box64](https://github.com/ptitSeb/box64) · [cross86](https://github.com/asLody/cross86) · [DXVK](https://github.com/doitsujin/dxvk) · [VKD3D-Proton](https://github.com/HansKristian-Work/vkd3d-proton) · [Mesa](https://gitlab.freedesktop.org/mesa/mesa) · [Bannerlator](https://github.com/The412Banner/Bannerlator) · [WinNative](https://github.com/The412Banner/WinNative) · [GameNative](https://github.com/utkarshdalal/GameNative) · [Winlator](https://github.com/brunodev85/winlator) · [Winlator Ludashi](https://github.com/StevenMXZ/Winlator-Ludashi) · [MaliBridge](https://github.com/ASEbrahim/MaliBridge) · [comet](https://github.com/imLinguin/comet) · [DroidDeck](https://gitlab.com/droiddeck/DroidDeck) · [Recompa](https://recompa.app) and [Decomp Buddy](https://decompbuddy.com) · [Wine Mono](https://github.com/wine-mono/wine-mono) · [Machlator](https://github.com/K1rAQu/Machlator)
 
-Thanks to everyone who sends logs and tries test versions, for 0.7 to 0.8.4 above all IIIap, Andy Tran, Babizi Games, Breezyboy, Delta, chryss, Dan300087, Dante, FYZ, GosuC4tch3r, iamtooshaar, KRN, lgc2935, nash333, Pro Rat, REF4IK, Rithy-T and Tolya. Code from outside: [poyrazmuhasebe](https://github.com/poyrazmuhasebe) (buttons as keys, sound of videos, sizes before an installation, the on-screen controller from the start, fixes for copies from other stores, a list of games that survives a restart).
+Thanks to everyone who sends logs and tries test versions, for 0.7 to 0.8.5 above all IIIap, Andy Tran, Babizi Games, Breezyboy, Delta, chryss, Dan300087, Dante, FYZ, GosuC4tch3r, iamtooshaar, KRN, lgc2935, nash333, Pro Rat, REF4IK, Rithy-T and Tolya. Code from outside: [poyrazmuhasebe](https://github.com/poyrazmuhasebe) (buttons as keys, sound of videos, sizes before an installation, the on-screen controller from the start, fixes for copies from other stores, a list of games that survives a restart).
 
 The idea of giving frames straight to Android's display was first shown by Pipetto's [DisplayX](https://github.com/Pipetto-crypto/DisplayX); none of its code is used. The idea of telling a game which processor cores it has comes from StevenMXZ's Winlator Ludashi, first seen [here](https://github.com/StevenMXZ/Winlator-Ludashi/commit/cd656172adf893e77ce2d2c83eff9dcf7667e187). The full list with licences is in [docs/CREDITS.md](docs/CREDITS.md).
 
