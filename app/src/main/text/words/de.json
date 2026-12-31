@@ -375,6 +375,7 @@
 "Not a DirectGames backup": "Kein DirectGames-Backup",
 "The backup is empty": "Das Backup ist leer",
 "No saves were found in this file": "In dieser Datei wurden keine Spielstände gefunden",
+"Start the game once, then import this file again": "Starte das Spiel einmal und importiere diese Datei dann erneut",
 "Record logs": "Logs aufzeichnen",
 "Save logs in": "Logs speichern in",
 "Documents": "Dokumente",

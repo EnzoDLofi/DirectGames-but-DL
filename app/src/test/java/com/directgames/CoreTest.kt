@@ -1193,6 +1193,34 @@ class CoreTest {
         assertNull(p("readme.txt")); assertNull(p("drive_c/users/../../x")); assertNull(p("drive_c/windows/system.ini"))
     }
 
+    @Test fun `saves for Mac games find their place`() {
+        val d = java.nio.file.Files.createTempDirectory("macsaves").toFile(); val sup = "mac/Library/Application Support"
+        fun has(n: String) = File(d, n).apply { parentFile!!.mkdirs(); writeText("x") }
+        fun p(n: String, game: String = "") = com.directgames.core.MacSaves(d, game).place(n)
+        // From a Mac, however much of it was packed; games of the App Store have a home of their own.
+        assertEquals("$sup/A/1.sav", p("Users/me/Library/Application Support/A/1.sav")); assertEquals("$sup/A/1.sav", p("Application Support/A/1.sav"))
+        assertEquals("$sup/A/1.sav", p("Library/Containers/com.a/Data/Library/Application Support/A/1.sav")); assertEquals("mac/Library/Preferences/a.plist", p("Library/Preferences/a.plist"))
+        for (n in listOf("__MACOSX/Library/Application Support/A/._1.sav", "Library/Application Support/A/.DS_Store", "Library/Application Support/../../../x", "Library/Application Support/A/Caches/x", "readme.txt")) assertNull(n, p(n))
+        // From Windows, where Steam says what goes where.
+        val cp = "$sup/CD Projekt Red/Cyberpunk 2077/saves"
+        for (n in listOf("drive_c/users/steamuser/Saved Games/CD Projekt Red/Cyberpunk 2077", "windows/users/x/Saved Games/CD Projekt Red/Cyberpunk 2077", "Cyberpunk 2077", "CD Projekt Red/Cyberpunk 2077/saves")) assertEquals("$cp/AutoSave-0/sav.dat", p("$n/AutoSave-0/sav.dat"))
+        assertEquals("$cp/ManualSave-12/sav.dat", p("my saves/ManualSave-12/sav.dat", "Cyberpunk 2077")); assertNull(p("ManualSave-12/sav.dat"))
+        assertEquals("$sup/Supergiant Games/Hades/Profile1.sav", p("drive_c/users/x/Documents/Saved Games/Hades/Profile1.sav"))
+        assertTrue(com.directgames.core.MacSaves(d).fresh)
+        // Otherwise by what the game has made.
+        has("Library/Application Support/Maker/Game/saves/slot-1/data.bin"); has("Library/Application Support/Maker/Game/settings.ini"); has("Library/Application Support/com.b/profile_0.dat")
+        val g = "$sup/Maker/Game"
+        assertEquals("$g/saves/slot-2/data.bin", p("drive_c/users/x/AppData/LocalLow/Maker/Game/slot-2/data.bin")); assertEquals("$g/settings.ini", p("drive_c/users/x/AppData/LocalLow/Maker/Game/settings.ini"))
+        assertEquals("$g/saves/slot-2/data.bin", p("saves/slot-2/data.bin")); assertEquals("$g/saves/slot-7/data.bin", p("backup/slot-7/data.bin")); assertEquals("$sup/com.b/profile_3.dat", p("profile_3.dat"))
+        // Never over another save.
+        assertNull(p("Slot7/data.bin")); assertNull(p("drive_c/users/x/AppData/Local/Other/data.bin")); assertFalse(com.directgames.core.MacSaves(d).fresh)
+        // A backup of the Windows version goes in and comes out as one for the Mac.
+        val zip = File(d, "in/w.zip").apply { parentFile!!.mkdirs() }
+        java.util.zip.ZipOutputStream(zip.outputStream()).use { z -> z.putNextEntry(java.util.zip.ZipEntry("mac/Library/Application Support/A/s")); z.write(byteArrayOf(7)); z.closeEntry() }
+        val home = File(d, "home"); com.directgames.core.Saves.restore(zip, File(d, "win"), null, clear = false, home = home)
+        assertEquals(7, File(home, "Library/Application Support/A/s").readBytes().single().toInt()); assertFalse(File(d, "win").exists())
+    }
+
     @Test fun `logs keep five starts and no secrets`() {
         val d = java.nio.file.Files.createTempDirectory("logs").toFile()
         for (i in 1..7) java.io.File(d, "2026-12-2${i}_10-00-00").apply { mkdirs() }.resolve("wine.log").writeText("x")

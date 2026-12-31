@@ -375,6 +375,7 @@
 "Not a DirectGames backup": "DirectGames のバックアップではありません",
 "The backup is empty": "バックアップが空です",
 "No saves were found in this file": "このファイルにセーブデータはありませんでした",
+"Start the game once, then import this file again": "ゲームを一度起動してから、このファイルをもう一度インポートしてください",
 "Record logs": "ログを記録",
 "Save logs in": "ログの保存先",
 "Documents": "ドキュメント",

@@ -375,6 +375,7 @@
 "Not a DirectGames backup": "No es un respaldo de DirectGames",
 "The backup is empty": "El respaldo está vacío",
 "No saves were found in this file": "No hay partidas guardadas en este archivo",
+"Start the game once, then import this file again": "Inicia el juego una vez y luego vuelve a importar este archivo",
 "Record logs": "Guardar registros",
 "Save logs in": "Carpeta de registros",
 "Documents": "Documentos",

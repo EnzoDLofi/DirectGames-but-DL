@@ -375,6 +375,7 @@
 "Not a DirectGames backup": "Toto není záloha DirectGames",
 "The backup is empty": "Záloha je prázdná",
 "No saves were found in this file": "V tomto souboru nejsou žádné uložené hry",
+"Start the game once, then import this file again": "Spusťte hru jednou a pak tento soubor importujte znovu",
 "Record logs": "Zaznamenávat protokoly",
 "Save logs in": "Ukládat protokoly do",
 "Documents": "Dokumenty",

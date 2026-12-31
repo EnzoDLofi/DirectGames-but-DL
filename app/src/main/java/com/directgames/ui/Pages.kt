@@ -760,7 +760,7 @@ fun SavesSheet(activity: MainActivity, game: GameEntry, onClose: () -> Unit, onC
         busy -> Sheet(game.name, {}) { LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp)) }
         chosen != null -> Sheet(day(chosen.date), { ask = null }) {
             Line("Restore") { run("Restored") { Saves.restore(game, chosen.file); Unit } }
-            Line("Export for Bannerlator") { run("Saved in Download/Winlator/Backups/GameSaves") { Saves.export(game, chosen.file) } }
+            if (!game.mac) Line("Export for Bannerlator") { run("Saved in Download/Winlator/Backups/GameSaves") { Saves.export(game, chosen.file) } }
             Line("Delete", warn = true) { chosen.file.delete(); list = Saves.list(game); ask = null }
         }
         mode == "import" -> FilePicker("Import backup", { mode = "" }, folder = false, accept = { it.extension.equals("zip", true) }) { f -> bring(f) }

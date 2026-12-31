@@ -375,6 +375,7 @@
 "Not a DirectGames backup": "DirectGames 백업이 아닙니다",
 "The backup is empty": "백업이 비어 있습니다",
 "No saves were found in this file": "이 파일에 세이브가 없습니다",
+"Start the game once, then import this file again": "게임을 한 번 실행한 다음 이 파일을 다시 가져오세요",
 "Record logs": "로그 기록",
 "Save logs in": "로그 저장 위치",
 "Documents": "문서",

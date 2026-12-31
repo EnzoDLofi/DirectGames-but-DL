@@ -375,6 +375,7 @@
 "Not a DirectGames backup": "Ikke en sikkerhedskopi fra DirectGames",
 "The backup is empty": "Sikkerhedskopien er tom",
 "No saves were found in this file": "Ingen gemte spil fundet i filen",
+"Start the game once, then import this file again": "Start spillet én gang, og importér så filen igen",
 "Record logs": "Optag logfiler",
 "Save logs in": "Gem logfiler i",
 "Documents": "Dokumenter",

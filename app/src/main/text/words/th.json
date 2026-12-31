@@ -375,6 +375,7 @@
 "Not a DirectGames backup": "ไม่ใช่ข้อมูลสำรองของ DirectGames",
 "The backup is empty": "ข้อมูลสำรองว่างเปล่า",
 "No saves were found in this file": "ไม่พบเซฟเกมในไฟล์นี้",
+"Start the game once, then import this file again": "เริ่มเกมหนึ่งครั้ง แล้วนำเข้าไฟล์นี้อีกครั้ง",
 "Record logs": "บันทึกล็อก",
 "Save logs in": "เก็บล็อกไว้ที่",
 "Documents": "เอกสาร",

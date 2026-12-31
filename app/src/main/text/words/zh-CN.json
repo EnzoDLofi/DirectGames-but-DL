@@ -375,6 +375,7 @@
 "Not a DirectGames backup": "不是 DirectGames 备份",
 "The backup is empty": "备份为空",
 "No saves were found in this file": "此文件中未找到存档",
+"Start the game once, then import this file again": "请先启动一次游戏，然后重新导入此文件",
 "Record logs": "记录日志",
 "Save logs in": "日志保存位置",
 "Documents": "文档",

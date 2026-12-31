@@ -375,6 +375,7 @@
 "Not a DirectGames backup": "DirectGames yedeği değil",
 "The backup is empty": "Yedek boş",
 "No saves were found in this file": "Bu dosyada kayıt bulunamadı",
+"Start the game once, then import this file again": "Oyunu bir kez başlatın, ardından bu dosyayı yeniden içe aktarın",
 "Record logs": "Günlük tut",
 "Save logs in": "Günlükleri kaydetme yeri",
 "Documents": "Belgeler",

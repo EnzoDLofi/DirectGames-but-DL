@@ -298,10 +298,11 @@ object Saves {
         val to = File(folder(game).apply { mkdirs() }, from.nameWithoutExtension.removeSuffix(AUTO) + ".zip")
         ZipFile(from).use { z ->
             val all = z.entries().asSequence().filter { !it.isDirectory }.toList()
-            if (all.none { it.name.startsWith("windows/") || it.name.startsWith("mac/") || it.name.startsWith("game/") }) {
-                val user = user(windows(game))
-                val plan = all.mapNotNull { e -> place(e.name, user)?.let { it to e } }.distinctBy { it.first }
-                if (plan.isEmpty()) throw Archive.Bad("No saves were found in this file")
+            // A backup of ours is taken as it is, unless it is one of the other version of the game.
+            if (all.none { it.name.startsWith(if (game.mac) "mac/" else "windows/") || it.name.startsWith("game/") }) {
+                val user = user(windows(game)); val mac = if (game.mac) MacSaves(Mac.home(game), game.name) else null
+                val plan = all.mapNotNull { e -> (if (mac != null) mac.place(e.name) else place(e.name, user))?.let { it to e } }.distinctBy { it.first }
+                if (plan.isEmpty()) throw Archive.Bad(if (mac?.fresh == true) "Start the game once, then import this file again" else "No saves were found in this file")
                 val made = File(to.parentFile, "${to.nameWithoutExtension} (imported).zip")
                 val next = File(made.path + ".tmp")
                 try {

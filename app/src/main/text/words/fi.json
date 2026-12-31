@@ -375,6 +375,7 @@
 "Not a DirectGames backup": "Tämä ei ole DirectGames-varmuuskopio",
 "The backup is empty": "Varmuuskopio on tyhjä",
 "No saves were found in this file": "Tästä tiedostosta ei löytynyt tallennuksia",
+"Start the game once, then import this file again": "Käynnistä peli kerran ja tuo sitten tämä tiedosto uudelleen",
 "Record logs": "Kerää lokeja",
 "Save logs in": "Lokien tallennuspaikka",
 "Documents": "Asiakirjat",

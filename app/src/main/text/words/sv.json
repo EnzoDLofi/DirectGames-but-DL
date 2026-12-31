@@ -375,6 +375,7 @@
 "Not a DirectGames backup": "Inte en säkerhetskopia från DirectGames",
 "The backup is empty": "Säkerhetskopian är tom",
 "No saves were found in this file": "Inga sparfiler hittades i filen",
+"Start the game once, then import this file again": "Starta spelet en gång och importera sedan filen igen",
 "Record logs": "Registrera loggar",
 "Save logs in": "Spara loggar i",
 "Documents": "Dokument",
