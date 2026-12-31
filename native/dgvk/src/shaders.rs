@@ -5,6 +5,7 @@
 //! hears how much is being built, so that its loading screen can stay until the bulk is done:
 //! DXVK rebuilds everything a game has used before as soon as the game starts.
 
+use crate::slow;
 use crate::instance::{self, Device};
 use crate::log;
 use ash::vk::{self, Handle};
@@ -92,8 +93,10 @@ fn report() {
     // The builder has no line to the app; it reads this.
     let tell = std::env::var_os("DG_TELL").is_some();
     let (mut told, mut saved, mut news) = ((0, 0), 0, Instant::now());
+    let mut told_slow = Instant::now();
     loop {
         std::thread::sleep(Duration::from_millis(200));
+        crate::slow::tell(&mut told_slow);
         let now = (ACTIVE.load(Relaxed), DONE.load(Relaxed));
         if now != told {
             if now.1 != told.1 { news = Instant::now(); }
@@ -122,11 +125,13 @@ fn or_ours(d: vk::Device, cache: vk::PipelineCache) -> vk::PipelineCache {
 }
 
 pub unsafe extern "system" fn graphics(device: vk::Device, cache: vk::PipelineCache, n: u32, infos: *const vk::GraphicsPipelineCreateInfo, _: *const vk::AllocationCallbacks, out: *mut vk::Pipeline) -> vk::Result {
+    let _w = slow::watch(slow::What::Shaders);
     let Some(d) = instance::device(device) else { return vk::Result::ERROR_DEVICE_LOST };
     count(n, || (d.raw.fp_v1_0().create_graphics_pipelines)(device, or_ours(device, cache), n, infos, std::ptr::null(), out))
 }
 
 pub unsafe extern "system" fn compute(device: vk::Device, cache: vk::PipelineCache, n: u32, infos: *const vk::ComputePipelineCreateInfo, _: *const vk::AllocationCallbacks, out: *mut vk::Pipeline) -> vk::Result {
+    let _w = slow::watch(slow::What::Shaders);
     let Some(d) = instance::device(device) else { return vk::Result::ERROR_DEVICE_LOST };
     count(n, || (d.raw.fp_v1_0().create_compute_pipelines)(device, or_ours(device, cache), n, infos, std::ptr::null(), out))
 }

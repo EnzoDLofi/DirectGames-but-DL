@@ -503,6 +503,7 @@ class GameActivity : PlayScreen() {
         override fun run() {
             val s = Screen.stats()
             hud?.read(s)
+            crawls(s)
             if (s.fps > 0 && !paused) reach.add(System.currentTimeMillis(), s.fps, allowed)
             openGl = s.openGl
             drawing = s.games > 0
@@ -537,6 +538,23 @@ class GameActivity : PlayScreen() {
             if (hold != view.hasPointerCapture()) { if (hold) view.requestPointerCapture() else view.releasePointerCapture() }
             if (!away || !paused) ui.postDelayed(this, 100)
         }
+    }
+
+    /** Since when the game has been very slow, and how often the log has got a look at it. */
+    private var slowSince = 0L
+    private var slowLooks = 0
+    private val opened = System.currentTimeMillis()
+
+    /** A game that crawls for eight seconds gets its threads looked at for the log, three times at most. */
+    private fun crawls(s: Screen.Stats) {
+        val now = System.currentTimeMillis()
+        if (s.games == 0 || s.fps >= 5 || s.frames < 30 || !inGame || paused || loading) { slowSince = now; return }
+        if (now - slowSince < 8000 || slowLooks >= 3) return
+        slowSince = now + 20_000
+        slowLooks++
+        val r = runner ?: return
+        val dir = r.record?.dir ?: return
+        thread(name = "slow") { runCatching { java.io.File(dir, "slow.txt").appendText("== ${(now - opened) / 1000} s after the start, ${"%.1f".format(java.util.Locale.US, s.fps)} pictures a second\n" + r.slow() + "\n") } }
     }
 
     /** Stops the game where it is. One that is only starting goes on until it has started. */
