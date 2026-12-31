@@ -2,6 +2,12 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-31 — Final Fantasy VII Rebirth on an Adreno 7xx: mesh shaders (fix/ff7-adreno7xx, merged)
+- Why: the game built its shaders, then stood still or closed (FYZ, POCO with an Adreno 725, 0.8.3); the log has "vkCreateGraphicsPipelines Exception 0xc0000005" with every translator. In DroidDeck it runs.
+- Cause: the game makes mesh pipelines without asking. Our Android driver shows mesh shaders only on an Adreno 8xx; without them vkd3d-proton gives such a pipeline no layout (state.c), and the driver crashes on it. Reproduced on a Pocket FIT (Adreno 750) and an Odin 3 with a small test program.
+- Built: Banners-Turnip A8xx 877f7d08 turns mesh shaders and wave32 on for an Adreno 7xx with TU_A7XX_DX12U=1 (AIO, from the release after v27.0.0-20261231-r3 on). The game's rule sets that (f384c2a3); older drivers do not know it and stay as they were.
+- Test program on the Pocket FIT with the new driver: mesh shaders draw right with the switch, as before without it. The game itself NOT tried; the tester has Banners-AIO-FF7-test-6bec1088.zip.
+- App run 52985244890 green. Backup: refs/backup/20261231/main-before-ff7-adreno7xx. Not released. **Next:** the tester's answer; online/recommended.json has to name a driver that has the switch (now 20261230-r4, without).
 ## 2026-12-31 — KOTOR's black world, controller layouts, "Switch to" (main, 10:05 AM EST)
 - Knights of the Old Republic 1 + 2: with the game's own "Frame Buffer Effects" only menus and texts were seen. `core/OwnOptions.kt` sets `Frame Buffer=0` once; what the player changes later stays. KOTOR 1 device-proven on the Odin, KOTOR 2 not tried.
 - `PadMap.made`: a layout "For this game" for both (walk, camera with the right mouse button, talks and menus). Proven with a simulated controller from the main menu to the first room.
