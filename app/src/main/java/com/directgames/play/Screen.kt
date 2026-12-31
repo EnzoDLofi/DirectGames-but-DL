@@ -15,6 +15,9 @@ object Screen {
     @JvmStatic external fun key(scan: Int, flags: Int)
     @JvmStatic external fun text(unit: Int)
     @JvmStatic external fun close()
+    /** Brings the program [pid] to the front, also when its window was made small; and whether it has one. */
+    @JvmStatic external fun front(pid: Int)
+    @JvmStatic external fun windowed(pid: Int): Boolean
     @JvmStatic external fun limit(fps: Float)
     /** 0 = whole picture, 1 = stretched, 2 = filling the display. */
     @JvmStatic external fun shape(shape: Int)

@@ -58,10 +58,10 @@ impl Drop for Pixels {
 }
 
 #[derive(Clone)]
-pub struct WindowInfo { pub area: Area, pub visible: bool, /** Its edges can be pulled. */ pub pulls: bool, /** It has been looked at once whether it opened on the desktop. */ pub settled: bool, pub pixels: Option<Arc<Pixels>>, pub alpha: u32, pub blend: bool }
+pub struct WindowInfo { pub area: Area, pub visible: bool, /** Its edges can be pulled. */ pub pulls: bool, /** It has been looked at once whether it opened on the desktop. */ pub settled: bool, /** It has been on the screen; one made small stays so. */ pub seen: bool, pub pixels: Option<Arc<Pixels>>, pub alpha: u32, pub blend: bool }
 
 impl Default for WindowInfo {
-    fn default() -> Self { WindowInfo { area: Area::default(), visible: false, pulls: false, settled: false, pixels: None, alpha: 255, blend: false } }
+    fn default() -> Self { WindowInfo { area: Area::default(), visible: false, pulls: false, settled: false, seen: false, pixels: None, alpha: 255, blend: false } }
 }
 
 /// A game's place inside a window.
