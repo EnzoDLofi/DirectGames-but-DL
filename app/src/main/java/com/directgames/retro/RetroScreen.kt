@@ -166,7 +166,7 @@ class RetroScreen : PlayScreen() {
         }
         pad = RetroPad(g).apply { chord = { b -> if (b and (1 shl 5) != 0) { ui.post { fast() }; true } else false } }
         buttons = OnScreen(this, { s -> if (inGame && buttons.layout.pad) pads?.screen(s) }, finger, { !buttons.layout.pad }, {}) { open() }
-        buttons.layout = Layout.of(e.layout); buttons.visibility = View.GONE
+        buttons.layout = buttonsNow(); buttons.visibility = View.GONE
         buttons.direct = { x, y, down -> point(x - view.left, y - view.top, down) }
         val counter = Hud(this, Phone.current.shortName, g.system.title, e.hudPlace ?: Settings.hudPlace) { x, y -> if (upright) RetroGames.value("app", "hudUp", "$x $y") else { Settings.hudPlace = x to y; keep { it.copy(hudPlace = x to y) } } }
         counter.holder.visibility = View.GONE; hud = counter
@@ -411,7 +411,7 @@ class RetroScreen : PlayScreen() {
     /** Where the picture ends, in dp. */
     private var end = 0f
 
-    private fun buttonsNow(): Layout = if (!upright) Layout.of(entry?.layout) else ownUp?.let { Layout.of(it) }?.takeIf { it.id != Layout.PAD } ?: Upright.layout(game.console, core.id) { end }
+    private fun buttonsNow(): Layout = if (!upright) Layout.of(entry?.layout).let { if (it.id == Layout.PAD) Upright.across(game.console, core.id) else it } else ownUp?.let { Layout.of(it) }?.takeIf { it.id != Layout.PAD } ?: Upright.layout(game.console, core.id) { end }
     private val ownUp get() = RetroGames.value(game.id, "buttonsUp") ?: RetroGames.value(game.console, "buttonsUp")
 
     private val hudUp get() = RetroGames.value("app", "hudUp")?.split(' ')?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.size == 2 }?.let { it[0] to it[1] }

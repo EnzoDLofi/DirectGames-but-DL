@@ -2,6 +2,12 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-31 — Old consoles have their own buttons sideways, too (main, 12:31 PM EST)
+- Wish of a Mali tester (Telegram): a PlayStation 2 should show a triangle, not Y. `Kit.across` (retro/Upright.kt) arranges the sets of upright mode where a whole controller has its buttons; PlayStation's signs are drawn (`Control.SIGNS`), Super Nintendo, N64, GameCube and Dreamcast have their colours, the others white letters (upright as well).
+- None lies on another at any size; layouts of the user's own, real controllers and PC games are as before.
+- Device-proven on the Odin: PS2 (pressed: Start, D-pad, cross), PSP, SNES, Game Boy, GBA, Mega Drive, N64, Dreamcast. App run 53002175818, all green. Main before: refs/backup/20261231/main-before-retro-buttons.
+- Lesson: the first build passed every test and still showed the old buttons, because the screen set its layout at the start by itself (RetroScreen.onCreate).
+
 ## 2026-12-31 — 0.8.6 (version code 46)
 - App build e96d3177, run 52995239385, all green; parts-d330d29c. Text: docs/releases/0.8.6.md; README brought up to date with three new pictures.
 - Tried as a test version on the Odin 3 Portal: update over 0.8.5, library, the recommended driver 20261231-r4 fetched by itself, Knights of the Old Republic and DiRT Showdown to their menus.
