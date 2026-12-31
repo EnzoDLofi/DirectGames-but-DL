@@ -84,6 +84,7 @@ object Mac {
 
     /** Whether its code has to be translated. */
     fun intel(b: MacBundle) = b.arch.runs == MachO.CPU_X86_64
+    fun intel(exe: File) = MachO.probe(exe).runs == MachO.CPU_X86_64
     /** What such programs were given by macOS itself. */
     val old get() = File(dir, "x86")
 

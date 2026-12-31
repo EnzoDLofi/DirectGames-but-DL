@@ -354,7 +354,7 @@ fun InstallSheet(wanted: Owned, onClose: () -> Unit) {
     var mac by remember { mutableStateOf(false) }
     val game = remember(mac) { if (mac) wanted.forMac() else wanted }
     // Only offered when that version is known to run here.
-    val both by produceState<String?>(null) { if (com.directgames.core.Mac.supported && wanted.store in setOf(StoreId.STEAM, StoreId.GOG, StoreId.EPIC)) value = withContext(Dispatchers.IO) { runCatching { Shelf.store(wanted.store).ask("mac", JSONObject().put("app", wanted.app).put("game", wanted.json)) as? String }.map { k -> k?.ifEmpty { null } }.onFailure { android.util.Log.w("DirectGames", "mac version", it) }.getOrNull() } }
+    val both by produceState<String?>(null) { value = withContext(Dispatchers.IO) { runCatching { com.directgames.core.Details.mac(wanted) }.onFailure { android.util.Log.w("DirectGames", "mac version", it) }.getOrNull() } }
     val context = LocalContext.current
     val places = remember { storages(context) }
     var place by remember { mutableStateOf(places.maxByOrNull { Downloads.free(it.dir) } ?: places.first()) }
@@ -386,7 +386,7 @@ fun InstallSheet(wanted: Owned, onClose: () -> Unit) {
             problem != null -> Text(problem!!, Modifier.padding(12.dp), color = Color.White)
             o == null -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp))
             else -> {
-                both?.let { k -> Pick("Version", listOf(Option("Windows", false), Option(if (k == "intel") "Mac (Intel)" else "Mac", true)), mac) { mac = it; extras = null } }
+                both?.let { k -> Pick("Version", listOf(Option("Windows", false), Option(com.directgames.core.Details.macName(k), true)), mac) { mac = it; extras = null } }
                 Pick("Where", places.map { Option(it.name, it, Words.of("{} free", Words.of(size(Downloads.free(it.dir))))) }, place) { place = it }
                 if (now) Room(o.net(chosen), bytes, free)
                 if (o.languages.size > 1) Pick("Language", o.languages.map { Option(it.name, it.id) }, language ?: o.languages.firstOrNull { it.on }?.id ?: o.languages[0].id) { language = it }

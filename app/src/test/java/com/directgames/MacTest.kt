@@ -76,6 +76,25 @@ class MacTest {
         assertEquals("mine", File(c, "users/x/Documents/s").readText())
     }
 
+    @Test fun `the store is asked once a month for a Mac version`() {
+        val usual = com.directgames.core.Details.askMac
+        try {
+            val kept = File(temp.root, "details/mac.json")
+            fun game(s: com.directgames.stores.StoreId, app: String) = com.directgames.stores.Owned(s, org.json.JSONObject().put("app", app))
+            val asked = ArrayList<String>()
+            com.directgames.core.Details.askMac = { o -> asked += o.app; if (o.app == "3") throw java.io.IOException("no net"); if (o.app == "1") "intel" else "" }
+            fun mac(app: String, now: Long, s: com.directgames.stores.StoreId = com.directgames.stores.StoreId.STEAM) = runCatching { com.directgames.core.Details.mac(game(s, app), kept, now, can = true) }.getOrDefault("lost")
+            val month = 31L * 24 * 3600 * 1000
+            assertEquals(listOf("intel", "intel", null, null), listOf(mac("1", 5), mac("1", 6), mac("2", 5), mac("2", 6)))
+            assertEquals(listOf("1", "2"), asked)
+            // An answer that did not come is no answer, and an old one is asked for again.
+            assertEquals(listOf("lost", "lost", "intel"), listOf(mac("3", 5), mac("3", 6), mac("1", 5 + month)))
+            assertEquals(listOf("1", "2", "3", "3", "1"), asked)
+            // Stores without games for a Mac are not asked.
+            assertNull(mac("1", 5, com.directgames.stores.StoreId.XBOX)); assertEquals(5, asked.size)
+        } finally { com.directgames.core.Details.askMac = usual }
+    }
+
     @Test fun `a tap lets the game see the pointer before the click`() {
         var clock = 1000L
         val plans = ArrayList<Pair<Long, () -> Unit>>()
