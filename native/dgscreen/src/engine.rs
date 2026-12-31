@@ -1,7 +1,7 @@
 //! One thread that owns the whole screen: it takes frames and windows from the Wine processes,
 //! hands them to the display and passes the input on.
 
-use crate::desktop::{fit_part, inside, Area, Desktop, Game, Pixels, Shape, Turn};
+use crate::desktop::{fit_part, inside, seen, Area, Desktop, Game, Pixels, Shape, Turn};
 use crate::post::{self, Job, Look, Made, Picture, Post, Work};
 use crate::ndk::{self, log, Buffer, Change, Layer, Rect, Report, Window};
 use dglink::{kind, Message, RecvError};
@@ -896,9 +896,10 @@ impl Engine {
         let place = self.place_of(c);
         let Some(c) = self.chains.get_mut(&id) else { return };
         let Some(layer) = c.layer.as_ref().filter(|_| c.last.is_some()) else { return };
+        let on = self.surface.as_ref().map_or((0, 0), |s| (s.1, s.2));
         let mut t = Change::new();
         t.visible(layer, place.is_some());
-        if let Some((a, z)) = place { put(&mut t, layer, c.source, Turn::No, a, z); }
+        if let Some((a, z)) = place { put(&mut t, layer, on, c.source, Turn::No, a, z); }
         let source = c.source;
         c.placed = place.map(|(a, z)| (a, z, source));
         t.apply();
@@ -946,6 +947,7 @@ impl Engine {
     }
 
     fn pump(&mut self, id: u64) {
+        let on = self.surface.as_ref().map_or((0, 0), |s| (s.1, s.2));
         let Some(c) = self.chains.get(&id) else { return };
         let place = self.place_of(c);
         // Only the newest game picture is worked on; a launcher behind it stays as it is.
@@ -1014,7 +1016,7 @@ impl Engine {
             t.visible(layer, true);
             t.colours(layer, c.hdr, c.about.as_ref());
             t.rate(layer, if shown > 0.0 { shown } else { hz });
-            put(&mut t, layer, source, Turn::No, place.0, place.1);
+            put(&mut t, layer, on, source, Turn::No, place.0, place.1);
             c.placed = Some((place.0, place.1, source));
         }
         let (me, before) = (self.me.clone(), c.last);
@@ -1122,7 +1124,7 @@ impl Engine {
         t.buffer(l, &o.buffers[n], None);
         t.opaque(l, false);
         t.visible(l, true);
-        put(&mut t, l, o.turn.size((d.w, d.h)), o.turn, place, Z_WINDOWS);
+        put(&mut t, l, (*w, *h), o.turn.size((d.w, d.h)), o.turn, place, Z_WINDOWS);
         let (me, epoch, round, before) = (self.me.clone(), self.epoch, o.round, o.last);
         t.report(l, move |r| me.post(match r {
             Report::Taken => Event::WindowsTaken { epoch },
@@ -1162,7 +1164,7 @@ impl Engine {
         let at = Area { x: d.x + (c.x as f32 * kx - c.hot.0 as f32 * k) as i32, y: d.y + (c.y as f32 * ky - c.hot.1 as f32 * k) as i32,
             w: ((iw as f32 * k) as i32).max(1), h: ((ih as f32 * k) as i32).max(1) };
         t.visible(l, true);
-        put(&mut t, l, turn.size((iw, ih)), turn, at, Z_CURSOR);
+        put(&mut t, l, (*w, *h), turn.size((iw, ih)), turn, at, Z_CURSOR);
         t.apply();
         c.shown = true;
     }
@@ -1259,8 +1261,11 @@ fn read_text(f: &OwnedFd, bytes: i32) -> Option<String> {
 }
 
 /// `size`: that of the buffer, in which the picture may lie turned.
-fn put(t: &mut Change, l: &Layer, size: (i32, i32), turn: Turn, a: Area, z: i32) {
-    t.place(l, Rect { left: 0, top: 0, right: size.0, bottom: size.1 }, Rect { left: a.x, top: a.y, right: a.x + a.w, bottom: a.y + a.h }, turn.undo());
+/// `on`: that of the display.
+fn put(t: &mut Change, l: &Layer, on: (i32, i32), size: (i32, i32), turn: Turn, a: Area, z: i32) {
+    let Some((part, to)) = seen(size, turn, a, on) else { return t.visible(l, false) };
+    let rect = |a: Area| Rect { left: a.x, top: a.y, right: a.x + a.w, bottom: a.y + a.h };
+    t.place(l, rect(part), rect(to), turn.undo());
     t.order(l, z);
 }
 

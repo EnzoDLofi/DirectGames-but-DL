@@ -208,6 +208,23 @@ impl Turn {
     }
 }
 
+/// What of a picture is to be seen when it lies at `at` on a display of this size: the part of its buffer (`size`, in
+/// which it may lie turned) and where that goes. Android moves what begins outside the display back into it. None: nothing.
+pub fn seen(size: (i32, i32), turn: Turn, at: Area, display: (i32, i32)) -> Option<(Area, Area)> {
+    let to = at.cut(display.0, display.1)?;
+    let (w, h) = turn.size(size);
+    let x = |v: i32| ((v - at.x) as i64 * w as i64 / at.w as i64) as i32;
+    let y = |v: i32| ((v - at.y) as i64 * h as i64 / at.h as i64) as i32;
+    let (l, t, r, b) = (x(to.x), y(to.y), x(to.x + to.w), y(to.y + to.h));
+    if r <= l || b <= t { return None; }
+    let part = match turn {
+        Turn::No => Area { x: l, y: t, w: r - l, h: b - t },
+        Turn::Right => Area { x: h - b, y: l, w: b - t, h: r - l },
+        Turn::Left => Area { x: t, y: w - r, w: b - t, h: r - l },
+    };
+    Some((part, to))
+}
+
 /// How the picture sits on the display: whole with its proportions kept, stretched over all of it,
 /// or filling it with the edges cut off.
 #[derive(Clone, Copy, Default, PartialEq, Debug)]
@@ -251,6 +268,19 @@ mod tests {
         d.windows.insert(2, WindowInfo { area: Area { x: 6, y: 2, w: 4, h: 4 }, visible: true, pixels: Some(pixels(4, 4, 0xffff_ffff).into()), ..Default::default() });
         d.order = vec![2, 1];
         d
+    }
+
+    #[test]
+    fn only_what_is_on_the_display_is_handed_over() {
+        let area = |x, y, w, h| Area { x, y, w, h };
+        assert_eq!(seen((640, 480), Turn::No, area(10, 20, 640, 480), (1280, 720)), Some((area(0, 0, 640, 480), area(10, 20, 640, 480))), "whole");
+        // The desktop around a 640x480 game that begins at 4, 30, twice as large.
+        let at = area(-8, -60, 2560, 1440);
+        assert_eq!(seen((1280, 720), Turn::No, at, (1280, 960)), Some((area(4, 30, 640, 480), area(0, 0, 1280, 960))));
+        // Turned: the buffer stands upright, the same part of the picture lies elsewhere in it.
+        assert_eq!(seen((720, 1280), Turn::Right, at, (1280, 960)), Some((area(720 - 510, 4, 480, 640), area(0, 0, 1280, 960))));
+        assert_eq!(seen((720, 1280), Turn::Left, at, (1280, 960)), Some((area(30, 1280 - 644, 480, 640), area(0, 0, 1280, 960))));
+        assert_eq!(seen((100, 100), Turn::No, area(-300, 0, 200, 200), (1280, 720)), None);
     }
 
     #[test]

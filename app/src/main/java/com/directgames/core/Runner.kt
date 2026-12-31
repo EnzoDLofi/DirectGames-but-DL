@@ -148,21 +148,23 @@ class Runner private constructor(private val process: Process, private val env: 
         val f = File("/proc/$pid/task/$thread/syscall").readText().trim().split(' ')
         val call = f[0].toIntOrNull() ?: return f[0]
         val a = f.drop(1).map { it.removePrefix("0x").toULong(16).toLong() }
+        // A length of time in the program's memory.
+        fun span(at: Long) = runCatching {
+            val b = java.nio.ByteBuffer.wrap(ByteArray(16)).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            java.io.RandomAccessFile("/proc/$pid/mem", "r").use { it.seek(at); it.readFully(b.array()) }
+            " for ${b.getLong(0) * 1000 + b.getLong(8) / 1_000_000} ms at most"
+        }.getOrDefault(" for a time")
         fun file(fd: Int) = runCatching { android.system.Os.readlink("/proc/$pid/fd/$fd").substringAfterLast('/') }.getOrDefault("?")
         when (call) {
             73 -> "ppoll " + runCatching {
                 val n = a[1].toInt().coerceIn(0, 6)
                 val b = java.nio.ByteBuffer.wrap(ByteArray(n * 8)).order(java.nio.ByteOrder.LITTLE_ENDIAN)
                 java.io.RandomAccessFile("/proc/$pid/mem", "r").use { it.seek(a[0]); it.readFully(b.array()) }
-                (0 until n).joinToString(" ") { file(b.getInt(it * 8)) } + (if (a[1] > n) " and ${a[1] - n} more" else "") + if (a[2] == 0L) " for ever" else ""
+                (0 until n).joinToString(" ") { file(b.getInt(it * 8)) } + (if (a[1] > n) " and ${a[1] - n} more" else "") + if (a[2] == 0L) " for ever" else span(a[2])
             }.getOrDefault("")
             63, 212, 207 -> "read " + file(a[0].toInt())
             29 -> "ioctl " + file(a[0].toInt())
-            98 -> "futex " + java.lang.Long.toHexString(a[0]) + if (a[3] == 0L) " for ever" else if (a[1].toInt() and 0x7f != 0) " until a time" else " for " + runCatching {
-                val b = java.nio.ByteBuffer.wrap(ByteArray(16)).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-                java.io.RandomAccessFile("/proc/$pid/mem", "r").use { it.seek(a[3]); it.readFully(b.array()) }
-                "${b.getLong(0) * 1000 + b.getLong(8) / 1_000_000} ms at most"
-            }.getOrDefault("a time")
+            98 -> "futex " + java.lang.Long.toHexString(a[0]) + if (a[3] == 0L) " for ever" else if (a[1].toInt() and 0x7f != 0) " until a time" else span(a[3])
             else -> calls[call] ?: "call $call"
         }
     }.getOrDefault("")
