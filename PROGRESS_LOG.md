@@ -2,6 +2,12 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-31 — Silksong saves of another store's version (fix/saves-other-store, tried, not merged)
+- Why: Xav's save zip from BannerHub was imported, but the game did not load it. Hollow Knight: Silksong keeps its saves in a folder named after the account: the short number at Steam, "default" elsewhere (Team Cherry's help page). Which version he had is not known yet.
+- `Saves.rooms`: when a backup of another app is taken in, such a folder gets the name of the one this copy of the game wrote into last; never started here: "default", or the same number for a Steam copy. Only for Silksong so far.
+- Tried on the Odin 3 Portal with a made-up GameHub zip through the pages: its files lie in "default" after Restore. App run 53044423853, all green.
+- **Next:** main = owner's word. Idea: after an import the page shows only a date and "Restore"; easy to miss.
+
 ## 2026-12-31 — 0.8.7 (version code 47)
 - App build 8644288d, run 53042696993; parts-a479345c. Text: docs/releases/0.8.7.md; README brought up to date with one new picture (a PlayStation 2 game with its own buttons).
 - In it since 0.8.6: flicker on the Adreno 740 with frame generation and effects, small games fill the display, steady touch buttons, old consoles' own buttons sideways, the game's own log for every game, what a crawling game on Mali waits for, driver 20261231-r4 built in.
