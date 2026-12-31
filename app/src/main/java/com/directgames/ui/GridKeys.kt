@@ -32,7 +32,8 @@ internal class GridKeys(private val grid: LazyGridState, private val scope: Coro
     /** For the grid itself. */
     val keys = Modifier.onPreviewKeyEvent { e ->
         val step = when (e.key) { Key.DirectionDown -> 1; Key.DirectionUp -> -1; else -> 0 }
-        if (step == 0 || e.type != KeyEventType.KeyDown) false else if (way?.isActive == true) true else go(step)
+        // Another key goes its own way: what is still waiting must not take the choice back.
+        if (e.type != KeyEventType.KeyDown) false else if (step == 0) { way?.cancel(); false } else if (way?.isActive == true) true else go(step)
     }
 
     /** False: the usual search finds the next one. */
@@ -55,8 +56,10 @@ internal class GridKeys(private val grid: LazyGridState, private val scope: Coro
     @Composable
     fun tile(i: Int): Modifier {
         val focus = remember { FocusRequester() }
-        DisposableEffect(i) { tiles[i] = focus; onDispose { if (tiles[i] === focus) tiles.remove(i) } }
-        return Modifier.focusRequester(focus).onFocusChanged { if (it.hasFocus) at = i else if (at == i) at = -1 }
+        val has = remember { booleanArrayOf(false) }
+        // The list was sorted anew: the chosen tile has another place now.
+        DisposableEffect(i) { tiles[i] = focus; if (has[0]) at = i; onDispose { if (tiles[i] === focus) tiles.remove(i) } }
+        return Modifier.focusRequester(focus).onFocusChanged { if (it.hasFocus) at = i else if (has[0] && at == i) at = -1; has[0] = it.hasFocus }
     }
 
     companion object {

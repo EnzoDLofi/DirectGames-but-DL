@@ -637,6 +637,10 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
             assertTrue("$wide in a row", wide > 2)
             for (row in 2..8) assertEquals("down, row $row", 2 + row * wide, go(android.view.KeyEvent.KEYCODE_DPAD_DOWN))
             for (row in 7 downTo 1) assertEquals("up, row $row", 2 + row * wide, go(android.view.KeyEvent.KEYCODE_DPAD_UP))
+            // Another game comes in before the chosen one, which moves on by one place.
+            Shelf.owned[StoreId.EPIC] = listOf(Owned(StoreId.EPIC, JSONObject().put("app", "new").put("title", "A new one"))) + Shelf.owned[StoreId.EPIC]!!
+            rule.waitForIdle(); settle(); assertEquals(2 + wide, now())
+            for (row in 2..8) assertEquals("down after a new one, row $row", 2 + row * wide, go(android.view.KeyEvent.KEYCODE_DPAD_DOWN))
         } finally { androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(true); for (w in listOf(true, false)) Settings.setGameLayout(w, GameLayout.SHELF) }
     }
 

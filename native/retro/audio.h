@@ -31,7 +31,9 @@ class Audio {
         if (filling && have >= want) filling = false;
         // Far too much waits, after running fast or a stop of the phone's sound: half a percent would take minutes
         // to catch up, and all that time the sound would come late. So the oldest goes.
-        if (const int most = want + std::max(want, static_cast<int>(rate * 0.1)); have > most) { r += static_cast<uint32_t>(have - want); have = want; skipped++; }
+        // What this call takes stays in any case.
+        const int keep = std::max(want, static_cast<int>(n * rate / device * 1.005) + 8);
+        if (const int most = keep + std::max(want, static_cast<int>(rate * 0.1)); have > most) { r += static_cast<uint32_t>(have - keep); have = keep; skipped++; }
         const double lean = std::clamp((have - want) / double(std::max(want, 1)), -1.0, 1.0) * 0.005;
         const double step = rate / device * (1 + lean);
         const float v = volume.load();
