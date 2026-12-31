@@ -185,6 +185,7 @@ class MacScreen : PlayScreen() {
         val own = GameEntry.ratio(game?.shape)
         val to = if (own != null) { if (w > h * own) (h * own).roundToInt() to h else w to (w / own).roundToInt() } else if (k == null) w to h else (pw * k).roundToInt() to (ph * k).roundToInt()
         for (v in listOf(view, glass)) v.layoutParams = v.layoutParams.apply { width = to.first; height = to.second }
+        view.post { if (view.width > 0) input.place() }
     }
     /** See [GameActivity.size]. */
     fun size(v: String?) { keep { it.copy(size = v) }; com.directgames.ui.Toast.makeText(this, "Counts from the next start of the game", com.directgames.ui.Toast.LENGTH_LONG).show() }
