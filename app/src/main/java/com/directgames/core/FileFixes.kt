@@ -61,6 +61,9 @@ class FileFix(val what: String, val environment: Map<String, String> = emptyMap(
             FileFix("Batman Arkham Origins: DirectX 9", arguments = listOf("-d3d9")).takeIf { (g.number == "209000" || g.stem == "batmanorigins") && g.arguments.none { it.matches(Regex("[-/]?d3d(?:9|10|11)", RegexOption.IGNORE_CASE)) } },
             FileFix("Detroit Become Human: graphics card check", mapOf("force_vk_vendor" to "0x1002")).takeIf { g.number == "1222140" || g.stem == "detroitbecomehuman" },
             FileFix("Slay the Spire 2: screen reader part off", arguments = listOf("--accessibility", "disabled")).takeIf { g.stem == "slaythespire2" && !g.has("--accessibility") },
+            // Seen on an Adreno 850: .NET stood still while it started, before the first picture. Without its guard for new code, and with Vulkan, it runs.
+            FileFix("Slay the Spire 2: .NET without its guard for new code", mapOf("DOTNET_EnableWriteXorExecute" to "0")).takeIf { g.stem == "slaythespire2" },
+            FileFix("Slay the Spire 2: Vulkan", arguments = listOf("--rendering-driver", "vulkan")).takeIf { g.stem == "slaythespire2" && !g.has("--rendering-driver", "--rendering-method") },
             // Without it the disc check reads a wrong value and ends the game.
             FileFix("SecuROM: x87 addresses kept", mapOf("FEX_JITFEATURES" to "enablex87fip")).takeIf { Programs.sections(g.exe).any { it.name in setOf(".cms_d", ".cms_t", ".securom") } },
         )
