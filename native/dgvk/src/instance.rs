@@ -306,6 +306,8 @@ pub unsafe extern "system" fn create_device(gpu: vk::PhysicalDevice, info: *cons
 pub unsafe extern "system" fn destroy_device(d: vk::Device, _: *const vk::AllocationCallbacks) {
     let found = DEVICES.lock().unwrap().as_mut().and_then(|m| m.remove(&d.as_raw()));
     if let Some(d) = found {
+        // Games try a device and drop it at once, while the shaders for textures are still being built with our cache.
+        if let Some(c) = &d.convert { c.stop(); }
         shaders::stop(&d);
         if d.textures { textures::forget(&d); }
         d.raw.destroy_device(None);
@@ -325,6 +327,30 @@ mod tests {
         for n in [c"VK_KHR_external_memory_fd", c"VK_EXT_external_memory_host", c"VK_KHR_maintenance5",
                   c"VK_ANDROID_external_memory_android_hardware_buffer", c"VK_EXT_map_memory_placed"] {
             assert!(!window_extension(n), "{n:?}");
+        }
+    }
+
+    /// DG_CHIP=1, with DG_TEXTURES=small or plain and DG_SHADERS a folder: games try a device and drop it at once.
+    #[test]
+    fn a_device_can_go_at_once() {
+        if std::env::var_os("DG_CHIP").is_none() { return; }
+        unsafe {
+            let e = ash::Entry::from_static_fn(ash::StaticFn { get_instance_proc_addr: crate::vkGetInstanceProcAddr });
+            let app = vk::ApplicationInfo::default().api_version(vk::API_VERSION_1_1).engine_name(c"DXVK");
+            let i = e.create_instance(&vk::InstanceCreateInfo::default().application_info(&app), None).unwrap();
+            let gpu = i.enumerate_physical_devices().unwrap()[0];
+            let one = [1.0];
+            let queues = [vk::DeviceQueueCreateInfo::default().queue_family_index(0).queue_priorities(&one)];
+            let make = || i.create_device(gpu, &vk::DeviceCreateInfo::default().queue_create_infos(&queues), None).unwrap();
+            for n in 0..40 {
+                let d = make();
+                std::thread::sleep(std::time::Duration::from_millis(n % 8));
+                d.destroy_device(None);
+            }
+            // The next one made before the last one goes.
+            let mut last = make();
+            for _ in 0..10 { let next = make(); last.destroy_device(None); last = next; }
+            last.destroy_device(None);
         }
     }
 }

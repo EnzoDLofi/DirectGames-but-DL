@@ -2,6 +2,13 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-31 — Hades and other games that try a graphics device no longer close on Mali (fix/mali-first-device, merged)
+- Why: Hades closed after 6 s without a picture on a Mali-G57 (Void, Infinix X6711, 0.8.3). All logs end inside vkDestroyDevice, most with "FORTIFY: pthread_mutex_lock called on a destroyed mutex".
+- Cause: the shaders that convert PC textures are built ahead on a thread of their own, with our pipeline cache. When a device went away the cache was destroyed first and the thread was waited for afterwards. A game that makes a device to try and drops it at once hits that every time. Only where textures are converted (Mali and the like).
+- Built (bd87ff4e): the thread stops before the cache goes; the cache belongs to the newest device only, an older one that still lives neither uses nor destroys it; saving and destroying it shut each other out.
+- Proven with a new test (a_device_can_go_at_once, DG_CHIP=1) on an Odin 3's own driver, conversion switched on: old code died with the tester's exact words 6 of 6 times, new code 0 of 6, 51 devices each. NOT tried on a Mali phone or with Hades itself; the tester's app is DirectGames-Ludashi-Hades-test-bd87ff4e.apk.
+- App run 52982591778 green. Backup: refs/backup/20261231/main-before-mali-first-device. Not released. **Next:** the tester's answer.
+
 ## 2026-12-31 — Two testers' games: SDL 3 on Mali, Windows' usual fonts (feat/sdl-clip, feat/windows-fonts; merged)
 
 - **Why:** Fields of Mistria ended without a picture on a Mali-G610 (BigBlackClark0318); Dead Frontier 2 answered every e-mail address with "must be between 3 and 255 characters long" (Odonic).
