@@ -2,6 +2,14 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-31 — KOTOR 1 and 2 have a picture; games that hide themselves are helped once (feat/old-directdraw, merged)
+- Why: issue #13, KOTOR runs (120 to 600 pictures a second) and nothing is to be seen. The owner has KOTOR 1 on an Odin 3: the same, in Bannerlator too.
+- Cause (WINEDEBUG=+win,+message): the films are shown with DirectDraw on a thread of their own and never reach the screen. The game's new main window takes the foreground while a film starts; the film player keeps "not active" and posts WM_ACTIVATEAPP(0) to the main window when it ends; the game calls ShowWindow(SW_MINIMIZE), and there is no taskbar to bring it back.
+- cnc-ddraw as DirectDraw wrapper cures it (3 of 3), D7VK and dd7to9 do not. The first film (LucasArts, 8 s) then has sound but no picture, as the screen already has its size and the game does not set it: `fake_mode=640x480x16` for swkotor and swkotor2 in ddraw.ini.
+- Built: DirectX.needed (both games get it by themselves, the user's own choice counts more), DirectX.told (the ini lines), a count of pictures of hidden windows in dgscreen. A 32-bit game that draws into a hidden window for 4 s before its first picture is started once more with cnc-ddraw, and keeps it (cache/ddraw.txt). Loading screen: no 0.8 s wait when the last start built fewer than 40 shaders, the full bar stands 0.1 s instead of 0.25.
+- App run 52973150890 (a0a9ebad) all green. Odin 3 Portal: KOTOR without any setting shows all three films and the menu; a renamed copy the app does not know is started again by itself and gets to the menu; DiRT Showdown, Noita and AIO start as before. KOTOR 2 not tried (no copy); playing beyond the menu not tried.
+- Backup: refs/backup/20261231/main-before-old-directdraw. Not released.
+
 ## 2026-12-31 — Pull requests #35, #36, #37 merged (all by poyrazmuhasebe)
 - #35 Slay the Spire 2: .NET without its guard for new code, and Vulkan (issue #33). #36 tiles keep their column, late Retro sound is dropped at once (#22). #37 "Add to home screen" (#30); other apps may start a game of the library by its id, wanted for frontends (#25).
 - Joined build 890988ad, app run 52962642395 green, same tree as main 47e5a880. Odin 3 Portal: recomps grid four rows down and three up in one column; PLAY with the app closed starts the game, with another one running that one comes back; Retro (Master System) with 2x and back: "0 times too much". Not tried: Android's own question where to put the icon.
