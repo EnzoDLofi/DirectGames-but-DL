@@ -597,7 +597,8 @@ class MacScreen : PlayScreen() {
     private fun hasKeys() = InputDevice.getDeviceIds().any { InputDevice.getDevice(it)?.let { d -> !d.isVirtual && d.isExternal && d.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC } == true }
     private fun hasMouse() = InputDevice.getDeviceIds().any { InputDevice.getDevice(it)?.let { d -> !d.isVirtual && d.sources and InputDevice.SOURCE_MOUSE == InputDevice.SOURCE_MOUSE } == true }
 
-    private val finger = Touch({ f, x, y, w -> if (alive) input.pointer(f, x, y, w) }, { ms, then -> ui.postDelayed(then, ms) }) { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) }
+    private val touched = Unhurried({ f, x, y, w -> if (alive) input.pointer(f, x, y, w) }, { ms, then -> ui.postDelayed(then, ms) })
+    private val finger = Touch(touched::take, { ms, then -> ui.postDelayed(then, ms) }) { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) }
 
     private fun touch(e: MotionEvent) {
         if (!inGame) return

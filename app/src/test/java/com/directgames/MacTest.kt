@@ -6,6 +6,8 @@ import com.directgames.core.Mac
 import com.directgames.core.Saves
 import com.directgames.play.MacInput
 import com.directgames.play.MacPad
+import com.directgames.play.Screen
+import com.directgames.play.Unhurried
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -72,6 +74,23 @@ class MacTest {
         val c = temp.newFolder("c"); File(c, "users/x/Documents").mkdirs(); File(c, "users/x/Documents/s").writeText("mine")
         Saves.restore(zip, c, null)
         assertEquals("mine", File(c, "users/x/Documents/s").readText())
+    }
+
+    @Test fun `a tap lets the game see the pointer before the click`() {
+        var clock = 1000L
+        val plans = ArrayList<Pair<Long, () -> Unit>>()
+        val said = ArrayList<Pair<Long, Int>>()
+        val t = Unhurried({ f, _, _, _ -> said += clock to f }, { ms, then -> plans += clock + ms to then }, { clock })
+        fun until(end: Long) { while (true) { val p = plans.filter { it.first <= end }.minByOrNull { it.first } ?: break; plans -= p; clock = p.first; p.second() }; clock = end }
+        val place = Screen.MOVE or Screen.ABSOLUTE
+        // A quick tap: all at once from the finger, one after the other for the game.
+        t.take(place, 10f, 20f, 0); t.take(Screen.LEFT_DOWN, 0f, 0f, 0); t.take(place, 11f, 20f, 0); t.take(Screen.LEFT_UP, 0f, 0f, 0)
+        until(2000)
+        assertEquals(listOf(1000L to place, 1060L to Screen.LEFT_DOWN, 1060L to place, 1100L to Screen.LEFT_UP), said)
+        // Where the pointer is already nothing has to be waited for, and a drag follows the finger.
+        said.clear(); t.take(place, 11f, 20f, 0); t.take(Screen.LEFT_DOWN, 0f, 0f, 0); clock = 2100; t.take(place, 50f, 20f, 0); t.take(Screen.LEFT_UP, 0f, 0f, 0)
+        assertEquals(listOf(2000L to place, 2000L to Screen.LEFT_DOWN, 2100L to place, 2100L to Screen.LEFT_UP), said)
+        assertTrue(plans.isEmpty())
     }
 
     @Test fun `a game that simply leaves has not crashed`() {
