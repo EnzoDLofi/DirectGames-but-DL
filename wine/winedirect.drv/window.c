@@ -326,6 +326,8 @@ LRESULT direct_WindowMessage( HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam 
     if (msg == WM_DIRECT_FRONT)
     {
         if (NtUserGetWindowLongW( hwnd, GWL_STYLE ) & WS_MINIMIZE) NtUserShowWindow( hwnd, SW_RESTORE );
+        /* A window that is its program's active one already would not come above the others with the call below. */
+        NtUserSetWindowPos( hwnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE );
         NtUserSetForegroundWindow( hwnd );
         return 0;
     }
