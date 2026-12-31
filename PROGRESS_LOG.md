@@ -2,6 +2,12 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-31 — Flicker on an Adreno 740, the game's own logs, a one-pixel window, new driver in the app (fix/flicker-and-logs)
+- **Flicker with frame generation and effects** (Alejandro, POCO with a Snapdragon 8 Gen 2, own ROM, GTA V): newer phone drivers for the Adreno 740 lay out compressed pictures in another way than Turnip does by itself. The tester had set `FD_DEV_FEATURES` for the game, but the app's own process, which does upscaling, effects and frame generation, never got it. `core/PackedPictures.kt` finds out which way the phone has (rule from DroidDeck's TpUbwcHint) and tells both; what the user writes himself counts more and now reaches the app, too. Not tried on such a phone yet.
+- **Share log** had the game's own log (Player.log and so on) only for games started through Steam: it looked for the player "steamuser", the others are "xuser". Now all are looked at.
+- **Silksong black** (Xav, Pocket FIT, GOG): the game makes a window of 1x1 at every start. Unity keeps its last size in the registry; `Registry.dropTiny()` drops one below 64 before the start. That this is his cause is a guess, his next log will tell.
+- **Driver 20261231-r4** is the one in the app; 0.8.6 still brought 20261228-r2, so an update went back to it until the app was online.
+
 ## 2026-12-31 — Small games fill the display, steady touch buttons, the log says why a game crawls (fix/slow-and-small, merged)
 - Why: Skyrim (32-bit, DirectX 9) on a Mali-G57 (Void, Infinix X6711): one picture a second in play, menus at 200; its 640x480 window stood in the corner of the display; touch buttons "flickered like crazy" with keyboard and mouse. Issue #29 has small games, too.
 - **Small games** (`Desktop::lone`, `fit_part`): a game much smaller than the desktop that is alone on it fills the display after a second, title bar outside; back at once when another window opens. Not on the bare desktop. `seen()` hands Android only what lies on the display, as it moves layers that begin outside back into it.
