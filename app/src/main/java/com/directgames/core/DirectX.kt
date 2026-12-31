@@ -38,13 +38,9 @@ enum class DirectX(val title: String, val usual: String, vararg val choices: Pai
 
         /** [game] draws, but has hidden its window before it showed anything: true if it is worth another start with another DirectDraw. */
         fun hides(game: GameEntry): Boolean {
-            if (DDRAW.of(game) != "none" || !File(Paths.files, "extras/ddraw/cnc-ddraw/ddraw.dll").isFile || !inUse("ddraw.dll")) return false
+            // Whether it uses DirectDraw cannot be seen from here; one that does not is not touched by it.
+            if (DDRAW.of(game) != "none" || !File(Paths.files, "extras/ddraw/cnc-ddraw/ddraw.dll").isFile || ExeInfo.is64Bit(File(game.exe)) != false) return false
             return runCatching { mark(game).apply { parentFile?.mkdirs() }.writeText("cnc-ddraw") }.isSuccess
-        }
-
-        /** Whether one of our programs has this library open. */
-        private fun inUse(library: String) = File("/proc").listFiles().orEmpty().any { p ->
-            p.name[0].isDigit() && runCatching { File(p, "maps").useLines { l -> l.any { it.endsWith("/$library") } } }.getOrDefault(false)
         }
 
         /** The folder of the chosen DirectDraw wrapper, null = Wine's own DirectDraw. */
