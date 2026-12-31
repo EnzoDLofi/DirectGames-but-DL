@@ -308,14 +308,15 @@ class GameActivity : PlayScreen() {
                 if (still) continue
                 val s = Screen.stats()
                 // It draws, but has made its window small before anything was to be seen. There is no taskbar to bring it back.
-                hides = if (frames == 0L && s.games == 0 && s.hidden > unseen) hides + 1 else 0
+                // Black windows it paints meanwhile do not count.
+                hides = if (s.firstMs == 0L && !s.windows && s.hidden > unseen) hides + 1 else 0
                 unseen = s.hidden
                 if (hides == 4 && !ending && !desktop && program == null && com.directgames.core.DirectX.hides(entry)) { again = true; break }
                 frames = maxOf(frames, s.frames)
                 val early = System.currentTimeMillis() - began < 8_000
                 quiet = if (early || s.windows || r.gameRuns()) 0 else quiet + 1
             }
-            val shown = frames > 0
+            val shown = frames > 0 && !again
             if (shown || ending) ui.post { closing() }
             val why = if (again) "it has hidden its window; once more with another DirectDraw" else refused ?: lacks?.takeIf { missing(r) } ?: r.reason(java.io.File(entry.exe).parentFile)
             if (entry.origin?.store == StoreId.XBOX && entry.origin.options["saves"] == "on" && !desktop && program == null) {
