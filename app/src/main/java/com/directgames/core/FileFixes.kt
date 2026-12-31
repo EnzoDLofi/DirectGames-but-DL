@@ -37,7 +37,7 @@ class FileFix(val what: String, val environment: Map<String, String> = emptyMap(
 
         /** [arguments]: what the game is started with so far. */
         fun of(exe: File, game: GameEntry, arguments: List<String>): List<FileFix> =
-            of(Seen(exe, game.origin?.takeIf { it.store == com.directgames.stores.StoreId.STEAM }?.app, game.title ?: game.name, arguments)) + openssl(exe, File(game.folder, "cache"))
+            of(Seen(exe, game.origin?.takeIf { it.store == com.directgames.stores.StoreId.STEAM }?.app, game.title ?: game.name, arguments)) + openssl(exe, File(game.folder, "cache")) + OwnOptions.set(exe, game.folder)
 
         /** An installer the user picked. */
         fun ofInstaller(exe: File): List<FileFix> = if (Programs.isInno(exe)) listOf(FileFix("Inno Setup: exact translation", exact + ("FEX_MULTIBLOCK" to "0"))) else emptyList()

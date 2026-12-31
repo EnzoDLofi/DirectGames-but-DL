@@ -47,10 +47,10 @@ class PadMap(val acts: Map<Int, List<Int>>) {
          */
         private val KOTOR = PadMap((listOf(0x11 to 0x148, 0x2e to 0x14d, 0x1f to 0x150, 0x2c to 0x14b).mapIndexed { i, (k, a) -> Act.STICK_L + i to listOf(k, a) } +
             Act.four(Act.MOVE).mapIndexed { i, a -> Act.STICK_R + i to listOf(0x1d, a) } +
-            // The four actions of the target, and the answers in a talk: 1 left, 2 up, 3 right, 4 down.
-            four(Act.CROSS, listOf(0x03, 0x04, 0x05, 0x02)) +
-            // Click, Esc, R uses or attacks, Space pauses; Q, E the target before and after; Tab the next of the party, M the map; V alone, Caps Lock looks around; 5 heals.
-            of(0 to Act.LEFT, 1 to 0x01, 2 to 0x13, 3 to 0x39, 4 to 0x10, 5 to 0x12, 6 to 0x0f, 7 to 0x32, 8 to 0x2f, 9 to 0x3a, 0x10 to 0x06, 0x11 to 0x13)).toMap())
+            // Up and down move the choice in talks and menus. Left, X and right: the first, second and third action of the target.
+            listOf(Act.CROSS to listOf(0x148), Act.CROSS + 1 to listOf(0x04, 0x14d), Act.CROSS + 2 to listOf(0x150), Act.CROSS + 3 to listOf(0x02, 0x14b)) +
+            // A uses or attacks (R) and says yes (Enter); Esc, 2, Space pauses; Q, E the target before and after; Tab the next of the party, M the map; Caps Lock looks around, 5 heals; L2, R2 the mouse.
+            (Act.PAD to listOf(0x13, 0x1c)) + of(1 to 0x01, 2 to 0x03, 3 to 0x39, 4 to 0x10, 5 to 0x12, 6 to 0x0f, 7 to 0x32, 8 to 0x3a, 9 to 0x06, 0x10 to Act.RIGHT, 0x11 to Act.LEFT)).toMap())
         private val games = mapOf("swkotor" to KOTOR, "swkotor2" to KOTOR)
 
         /** Made for the one game whose program this is; null = there is none. */
