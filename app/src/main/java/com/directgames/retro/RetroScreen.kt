@@ -166,7 +166,7 @@ class RetroScreen : PlayScreen() {
         }
         pad = RetroPad(g).apply { chord = { b -> if (b and (1 shl 5) != 0) { ui.post { fast() }; true } else false } }
         buttons = OnScreen(this, { s -> if (inGame && buttons.layout.pad) pads?.screen(s) }, finger, { !buttons.layout.pad }, {}) { open() }
-        buttons.layout = Layout.of(e.layout); buttons.visibility = View.GONE
+        buttons.layout = buttonsNow(); buttons.visibility = View.GONE
         buttons.direct = { x, y, down -> point(x - view.left, y - view.top, down) }
         val counter = Hud(this, Phone.current.shortName, g.system.title, e.hudPlace ?: Settings.hudPlace) { x, y -> if (upright) RetroGames.value("app", "hudUp", "$x $y") else { Settings.hudPlace = x to y; keep { it.copy(hudPlace = x to y) } } }
         counter.holder.visibility = View.GONE; hud = counter
