@@ -2,6 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-30 10:15 PM EST — Hidden folders when a game is added (pull request #32, main, NOT released)
+- Issue #24: the file picker left out everything whose name starts with a dot. Written by the helper in Discord on the owner's word, tried and merged on his word (10:12 PM).
+- The pickers of Add game (games folder, .exe, Mac folder and .dmg) list such names after the others; every other picker leaves them out as before. The search in a games folder still goes past hidden folders inside it, so trash and caches do not turn up as games.
+- On a REDMAGIC 12 Pro: a hidden folder and a hidden .exe are listed, a game was added from inside and started, a hidden folder as the games folder finds its game, the cover picker does not show .trash-storage. App run 52890496104 green (with feat/mac-better, which is not on main).
+
 ## 2026-12-30 10:03 PM EST — 0.8.5 RELEASED (Latest)
 - Owner, 10:00 PM: "let's release 0.8.5 and keep this on the side for now". Tag v0.8.5 -> 9235eea2, release run 52890774727, 7 files, plain one 111,663,835 bytes, sha256 122f4d817bdd45746952e4eab878c8e238b526764f42ade147e9b0f3e38d4fba, code = ab2f14dd (app run 52878906961). Backup main-before-0.8.5-release = b9ceaf96.
 - On the Odin at 10:04 PM: installed over the test version, engine 250e0c3-2 fetched by itself, DEFCON at 120 fps.
