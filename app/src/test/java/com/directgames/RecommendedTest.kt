@@ -114,4 +114,17 @@ class RecommendedTest {
         val seen = game("other.exe"); File(seen.folder, "cache/ddraw.txt").apply { parentFile!!.mkdirs() }.writeText("cnc-ddraw")
         try { assertEquals("cnc-ddraw", d.of(seen)); assertEquals("none", d.of(seen.copy(directX = mapOf(d to "none")))) } finally { File(seen.folder, "cache/ddraw.txt").delete() }
     }
+
+    @Test fun `a game that knows no controllers is asked about once`() {
+        fun game(exe: String, controls: Map<String, Any> = emptyMap()) = GameEntry(id = "keys-" + exe.hashCode(), name = "x", exe = "/g/$exe", controls = controls)
+        val kotor = com.directgames.play.PadMap.made("/g/SWKOTOR.exe")!!
+        assertEquals(kotor, com.directgames.play.PadMap.of(kotor.toString())); assertEquals(24, kotor.acts.size); assertNull(com.directgames.play.PadMap.made("/g/other.exe"))
+        // Ours is offered without asking a store; for others the store has to know the game and say nothing about controllers.
+        assertEquals(kotor, PadAsk.offer(game("swkotor.exe"), null)); assertNull(PadAsk.offer(game("other.exe"), null))
+        assertEquals(com.directgames.play.PadMap.KEYS, PadAsk.offer(game("other.exe"), Details.Info(genre = "RPG")))
+        for (c in listOf("yes", "partly")) assertNull(PadAsk.offer(game("other.exe"), Details.Info(genre = "RPG", controller = c)))
+        // Answered, or set by hand: never again.
+        val g = game("swkotor.exe"); val yes = PadAsk.answer(g, kotor); assertEquals(kotor.toString(), yes.controls["padKeys"]); assertNull(PadAsk.offer(yes, null))
+        val no = PadAsk.answer(g, null); assertFalse("padKeys" in no.controls); assertNull(PadAsk.offer(no, null)); assertNull(PadAsk.offer(game("swkotor.exe", mapOf("padKeys" to "")), null))
+    }
 }

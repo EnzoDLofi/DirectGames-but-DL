@@ -149,6 +149,8 @@ fun Home(activity: MainActivity) {
     LaunchedEffect(visits) { activity.repeatOnLifecycle(Lifecycle.State.STARTED) { var wait = 15_000L; while (true) { delay(wait); wait = if (withContext(Dispatchers.IO) { Shelf.again() }) minOf(wait * 2, 300_000L) else 15_000L } } }
     var starting by remember { mutableStateOf<GameEntry?>(null) }
     var guarded by remember { mutableStateOf<GameEntry?>(null) }
+    /** A game that knows no controllers, before its first start. */
+    var keyless by remember { mutableStateOf<GameEntry?>(null) }
     var connection by remember { mutableStateOf(false) }
     /** A game that waits for the sign-in to EA or Ubisoft. */
     var waiting by remember { mutableStateOf<GameEntry?>(null) }
@@ -179,7 +181,9 @@ fun Home(activity: MainActivity) {
     fun signed(g: GameEntry, s: StoreId) { if (s == StoreId.ROCKSTAR && (BattlEye.asks(g) || g.battleye != true && Rockstar.way(g.origin!!).isEmpty())) starting = g else GameActivity.open(activity, g) }
     /** [agreed]: the user has just said yes to what Easy Anti-Cheat needs; it is fetched with the start. */
     fun play(g: GameEntry, agreed: Boolean = false) {
+        if (com.directgames.stores.Launch.online(activity)) kotlin.concurrent.thread(name = "controllers") { PadAsk.look(g) }
         when {
+            g.main != "Stream" && PadAsk.offer(g) != null -> keyless = g
             !agreed && g.main != "Stream" && EasyAntiCheat.asks(g) -> guarded = g
             g.main == "Stream" -> stream(g)
             g.app != null && PortSaves.of(g.app) != null -> PortPlay.start(g.name, g.app)
@@ -206,7 +210,7 @@ fun Home(activity: MainActivity) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val wide = maxWidth > maxHeight
             val layout = remember(looks, wide, page) { Settings.gameLayout(wide) }
-            val plays = !adding && options == null && details == null && installing == null && !loading && starting == null && guarded == null && !layouts
+            val plays = !adding && options == null && details == null && installing == null && !loading && starting == null && guarded == null && keyless == null && !layouts
             if (page == 0) Scene(front, wide, plays, layout) else if (page == RETRO) RetroScene(retro, retros, wide) else Backdrop(null)
             // Sideways there is room for the tabs and the stores in one line.
             val beside = wide && maxWidth >= 880.dp
@@ -269,6 +273,7 @@ fun Home(activity: MainActivity) {
     if (searching && page == RETRO) TextSheet("Search", retros, { searching = false }) { retros = it; searching = false }
     else if (searching && page == RECOMPS) TextSheet("Search", if (portView.only == null) ports else "", { searching = false }) { ports = it; portView.only = null; searching = false }
     else if (searching) TextSheet("Search", search, { searching = false }) { search = it; shown = null; searching = false }
+    keyless?.let { g -> KeylessSheet(g, { keyless = null }) { yes -> keyless = null; val next = PadAsk.answer(g, if (yes) PadAsk.offer(g) else null); reload(); play(next) } }
     guarded?.let { g -> GuardSheet(g, { guarded = null }) { guarded = null; play(g, agreed = true) } }
     starting?.let { g -> StartSheet(activity, g, { starting = null }) { how, offline, battleye -> starting = null; reload(); GameActivity.open(activity, g, how = how, offline = offline, battleye = battleye) } }
 }
