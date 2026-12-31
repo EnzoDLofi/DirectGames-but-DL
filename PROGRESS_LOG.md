@@ -2,6 +2,12 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-31 — Screen recordings with the game's sound (feat/record-sound, not tried yet)
+- Why: the owner's recordings of games are silent. 15 of 20 since December 23 have a sound track of pure silence, on the Odin 3 Portal.
+- Cause: Android 10 and newer lets a recorder take an app's sound only when the app allows it, and "no" is what counts for an app with target 28. `dumpsys media.audio_policy` says allowPlaybackCapture=false for com.directgames, true for Bannerlator, which has the line.
+- `android:allowAudioPlaybackCapture="true"` in the manifest.
+- To try: a recording of a game with "device audio" on, started before and during play. The sound driver asks for the fast path (MMAP), which a recorder cannot listen to; whether Android moves it to the normal path by itself is open.
+
 ## 2026-12-31 — Silksong saves of another store's version (fix/saves-other-store, tried, not merged)
 - Why: Xav's save zip from BannerHub was imported, but the game did not load it. Hollow Knight: Silksong keeps its saves in a folder named after the account: the short number at Steam, "default" elsewhere (Team Cherry's help page). Which version he had is not known yet.
 - `Saves.rooms`: when a backup of another app is taken in, such a folder gets the name of the one this copy of the game wrote into last; never started here: "default", or the same number for a Steam copy. Only for Silksong so far.
