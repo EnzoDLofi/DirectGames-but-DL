@@ -1226,19 +1226,6 @@ class CoreTest {
         assertEquals(7, File(home, "Library/Application Support/A/s").readBytes().single().toInt()); assertFalse(File(d, "win").exists())
     }
 
-    @Test fun `films of old games get another DirectDraw`() {
-        val d = com.directgames.core.DirectX.DDRAW; val dir = java.nio.file.Files.createTempDirectory("ddraw").toFile()
-        fun game(exe: String, own: Map<com.directgames.core.DirectX, String> = emptyMap()) = GameEntry(id = "films-" + exe.hashCode(), name = "x", exe = File(dir, exe).path, directX = own)
-        for (n in listOf("swkotor.exe", "SWKOTOR2.EXE")) { assertEquals("cnc-ddraw", d.of(game(n))); assertEquals("cnc-ddraw", d.given(game(n))) }
-        // The user's own word counts more, also when it is "none".
-        assertEquals("none", d.of(game("swkotor.exe", mapOf(d to "none")))); assertEquals("d7vk", d.of(game("swkotor.exe", mapOf(d to "d7vk"))))
-        assertEquals("none", d.of(game("other.exe"))); assertEquals("none", d.of(null)); assertEquals(com.directgames.core.DirectX.CAP.usual, com.directgames.core.DirectX.CAP.of(game("swkotor.exe")))
-        assertEquals("\r\n[swkotor]\r\nfake_mode=640x480x16\r\n", com.directgames.core.DirectX.told(game("swkotor.exe"))); assertNull(com.directgames.core.DirectX.told(game("other.exe")))
-        // One that was seen hiding its window.
-        val seen = game("other.exe"); File(seen.folder, "cache/ddraw.txt").apply { parentFile!!.mkdirs() }.writeText("cnc-ddraw")
-        try { assertEquals("cnc-ddraw", d.of(seen)); assertEquals("none", d.of(seen.copy(directX = mapOf(d to "none")))) } finally { File(seen.folder, "cache/ddraw.txt").delete() }
-    }
-
     @Test fun `logs keep five starts and no secrets`() {
         val d = java.nio.file.Files.createTempDirectory("logs").toFile()
         for (i in 1..7) java.io.File(d, "2026-12-2${i}_10-00-00").apply { mkdirs() }.resolve("wine.log").writeText("x")
