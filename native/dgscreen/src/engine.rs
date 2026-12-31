@@ -80,6 +80,8 @@ pub struct Stats {
     pub copied: (i32, String),
     /// Pictures are made in between.
     pub made: bool,
+    /// Pictures of games whose window is hidden, so nobody could see them.
+    pub hidden: i64,
 }
 
 #[derive(Clone)]
@@ -282,6 +284,8 @@ impl Unfinished {
 }
 
 struct Engine {
+    /// Pictures of games whose window is hidden.
+    hidden: i64,
     listener: OwnedFd,
     events: mpsc::Receiver<Event>,
     me: Handle,
@@ -362,7 +366,7 @@ pub fn start(name: &str, width: i32, height: i32, hz: f32, nits: [i32; 3]) -> st
             windows: Overlay { layer: None, buffers: Vec::new(), free: Vec::new(), last: None, waiting: false, shown: false, dirty: false, painted: false, made: VecDeque::new(), count: 0, next: Vec::new(), now: Vec::new(), place: None, turn: Turn::No, round: 0, painter: None, drawing: false },
             turn: Turn::No,
             cursor: Cursor { layer: None, image: None, hot: (0, 0), x: width / 2, y: height / 2, shown: false, resting: false, moved: now },
-            cursors: HashMap::new(), pointing: 0, clip: false, fence: Area { x: 0, y: 0, w: width, h: height }, longest: Duration::ZERO, asked: 0.0, limit: None, shape: Shape::Whole, options: [0; 2], look: Look::default(), shaders: None, looking: false, post: None, failures: 0, stats_due: now, told: now, late: 0, trace: std::env::var_os("DG_TRACE").is_some(),
+            cursors: HashMap::new(), pointing: 0, clip: false, fence: Area { x: 0, y: 0, w: width, h: height }, longest: Duration::ZERO, asked: 0.0, limit: None, shape: Shape::Whole, options: [0; 2], look: Look::default(), shaders: None, looking: false, post: None, failures: 0, hidden: 0, stats_due: now, told: now, late: 0, trace: std::env::var_os("DG_TRACE").is_some(),
             shots: std::env::var("DG_SHOTS").ok().map(|f| (f, now, now)),
         }.run()
     })?;
@@ -931,6 +935,7 @@ impl Engine {
         let Some(place) = place else {
             // Nothing to show it on: keep the game running at an easy pace.
             let unseen = c.pending.iter().map(|f| f.number).max().unwrap_or(0);
+            if self.surface.is_some() { self.hidden += c.pending.len() as i64; }
             for f in std::mem::take(&mut c.pending) { c.back.push_back((Instant::now() + Duration::from_millis(16), f.buffer, f.ready)); }
             if let Some(p) = &self.post { for x in std::mem::take(&mut c.out) { p.work(Work::Back { buffer: x.number, fence: x.ready }); } }
             if unseen != 0 { self.tell_shown(id, unseen, None); }
@@ -1173,6 +1178,7 @@ impl Engine {
         s.processes = self.connections.iter().filter(|c| c.role == dglink::ROLE_WINDOWS).count() as i32;
         s.games = self.chains.values().filter(|c| c.live).count() as i32;
         s.windows = self.windows.shown;
+        s.hidden = self.hidden;
         s.relative = self.clip || (self.cursor.image.is_none() && s.games > 0);
         // A game inside a launcher or a test program draws beside it: the newest picture that moves counts.
         let moves = |c: &Chain| c.live && c.made.back().is_some_and(|&t| now.duration_since(c.began).as_nanos() as u64 <= t + 1_000_000_000);

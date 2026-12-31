@@ -82,6 +82,8 @@ object Screen {
         /** How often Windows wanted the phone's text, and how often a text was copied in Windows. */
         val wanted get() = v[19].toInt()
         val copies get() = v[20].toInt()
+        /** Pictures nobody could see, because the game has hidden its window. */
+        val hidden get() = v[21].toLong()
 
         companion object {
             /** The name of what a game draws with. */
@@ -91,5 +93,5 @@ object Screen {
         val made get() = v[16] != 0f
     }
 
-    fun stats() = Stats(FloatArray(21).also { stats(it) })
+    fun stats() = Stats(FloatArray(22).also { stats(it) })
 }

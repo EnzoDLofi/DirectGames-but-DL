@@ -187,6 +187,6 @@ pub extern "system" fn Java_com_directgames_play_Screen_turning(env: JNIEnv, _: 
 #[no_mangle]
 pub extern "system" fn Java_com_directgames_play_Screen_stats(env: JNIEnv, _: JClass, out: JFloatArray) {
     let Some(s) = ENGINE.lock().unwrap().as_ref().map(|h| h.stats.lock().unwrap().clone()) else { return };
-    let v = [s.processes as f32, s.games as f32, s.fps, s.slow_ms[0], s.frames as f32, s.width as f32, s.height as f32, s.relative as i32 as f32, s.first_ms as f32, s.windows as i32 as f32, s.slow_ms[1], s.slow_ms[2], s.shown, s.building as f32, s.built as f32, s.api as f32, s.made as i32 as f32, s.hdr as i32 as f32, s.typing as f32, s.wanted as f32, s.copied.0 as f32];
+    let v = [s.processes as f32, s.games as f32, s.fps, s.slow_ms[0], s.frames as f32, s.width as f32, s.height as f32, s.relative as i32 as f32, s.first_ms as f32, s.windows as i32 as f32, s.slow_ms[1], s.slow_ms[2], s.shown, s.building as f32, s.built as f32, s.api as f32, s.made as i32 as f32, s.hdr as i32 as f32, s.typing as f32, s.wanted as f32, s.copied.0 as f32, s.hidden as f32];
     let _ = env.set_float_array_region(&out, 0, &v);
 }
