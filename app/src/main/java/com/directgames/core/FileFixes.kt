@@ -52,7 +52,8 @@ class FileFix(val what: String, val environment: Map<String, String> = emptyMap(
             FileFix("D3DGear recorder off", libraries(listOf("d3dgear64"))).takeIf { "d3dgear64.dll" in g.files },
             FileFix("Deep Rock Galactic (Xbox): ray tracing off", arguments = listOf("-noraytracing", "-ini:Engine:[/Script/Engine.RendererSettings]:r.RayTracing=False")).takeIf { g.stem == "fsd-wingdk-shipping" && !g.has("-raytracing", "-noraytracing") },
             FileFix("Dragon's Dogma 2: its path for Wine off", arguments = listOf("/WineDetectionEnabled:False")).takeIf { (g.number == "2054970" || g.name == "dragonsdogma2") && !g.has("/WineDetectionEnabled") },
-            FileFix("Final Fantasy VII Rebirth: DirectX 12 level 12_2", level).takeIf { g.stem == "ff7rebirth" || g.stem == "ff7rebirth_" },
+            // It makes mesh pipelines without asking. Our driver shows mesh shaders on an Adreno 7xx only when told to; without them that crashed.
+            FileFix("Final Fantasy VII Rebirth: DirectX 12 level 12_2", level + ("TU_A7XX_DX12U" to "1")).takeIf { g.stem == "ff7rebirth" || g.stem == "ff7rebirth_" },
             FileFix("Hades II: DirectX 12 level 12_2", level).takeIf { g.stem == "hades2" },
             FileFix("Kingdom Come Deliverance II: DirectX 12 level 12_2", level + ("VKD3D_SHADER_MODEL" to "6_9")).takeIf { g.number == "1771300" || g.name == "kingdomcomedeliveranceii" },
             FileFix("Batman Arkham City: exact x87 maths", x87).takeIf { "batmanac.exe" in g.files },

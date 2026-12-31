@@ -1634,6 +1634,7 @@ class CoreTest {
         assertEquals("libsentry.windows.release.x86_64=d", env(seen("A.exe", "A.pck", "libsentry.windows.release.x86_64.dll", "data_a/GodotSharp.dll"))["WINEDLLOVERRIDES"])
         assertEquals(emptyMap<String, String>(), env(seen("A.exe", "A.pck", "libsentry.windows.release.x86_64.dll", "data_a/GodotSharp.dll", "data_a/Sentry.Godot.dll")))
         assertEquals(mapOf("VKD3D_FEATURE_LEVEL" to "12_2"), env(seen("Hades2.exe")))
+        for (n in listOf("ff7rebirth.exe", "ff7rebirth_.exe")) assertEquals(mapOf("VKD3D_FEATURE_LEVEL" to "12_2", "TU_A7XX_DX12U" to "1"), env(seen(n)))
         // Both parts of this series have the same program name.
         assertEquals(emptyMap<String, String>(), env(seen("KingdomCome.exe", title = "Kingdom Come: Deliverance")))
         assertEquals("6_9", env(seen("KingdomCome.exe", title = "Kingdom Come: Deliverance II"))["VKD3D_SHADER_MODEL"])
