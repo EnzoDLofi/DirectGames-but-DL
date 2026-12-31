@@ -2,6 +2,12 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-31 — Pull requests #35, #36, #37 merged (all by poyrazmuhasebe)
+- #35 Slay the Spire 2: .NET without its guard for new code, and Vulkan (issue #33). #36 tiles keep their column, late Retro sound is dropped at once (#22). #37 "Add to home screen" (#30); other apps may start a game of the library by its id, wanted for frontends (#25).
+- Joined build 890988ad, app run 52962642395 green, same tree as main 47e5a880. Odin 3 Portal: recomps grid four rows down and three up in one column; PLAY with the app closed starts the game, with another one running that one comes back; Retro (Master System) with 2x and back: "0 times too much". Not tried: Android's own question where to put the icon.
+- Issues #20, #24, #30, #33 closed. Open and looked at: #13 KOTOR 2, our screen part takes its window for hidden (runs at 122 a second, nothing shown); likely the same root as #34 (a minimized window never comes back).
+- Backup: refs/backup/20261231/main-before-pr35-37. Not released.
+
 ## 2026-12-31 — Saves for Mac games can be imported (fix/mac-saves, merged)
 - Why: K2BP could not import a Cyberpunk 2077 save (Mac version) exported from the standalone Machlator app. The import only knew Windows folders: a Mac's file held "no saves", a Windows save went where a Mac game never looks.
 - Built: core/MacSaves.kt. A Mac's own folders; Machlator's export (home/... with manifest.json); saves of the Windows version by Steam's public cloud rules for Cyberpunk and Hades, for other games by the folders the game has already made. Never into another save's folder. "Export for Bannerlator" is not offered for Mac games. One new text in all languages.
