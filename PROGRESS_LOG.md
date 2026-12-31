@@ -2,6 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-31 — Crash reports of the games in Share log (feat/crash-reports, in work)
+- Why: Patapon 1+2 Replay (nepnep, motorola signature 27, Adreno 850, 0.8.7) ends after exactly 7 pictures at every start, with two driver families; nothing in the log says where. Another Unity game with DirectX 11 runs there, so it is this game.
+- Tried what Unity really writes, with a program of our own that starts UnityPlayer.dll and reads address 0x10 after ten seconds: no error.log, only `AppData/Local/Temp/<maker>/<game>/Crashes/Crash_<time>/crash.dmp` and a copy of Player.log. "Temp" was left out by `GameLogs`.
+- `CrashDump.kt` reads such a file (Unity, Unreal) and `game-crash.txt` tells the kind of crash, the part and place, what is on the stack, and the parts with their versions. The dump itself is not sent: it holds pieces of the game's memory.
+
 ## 2026-12-31 — Screen recordings with the game's sound (feat/record-sound, merged)
 - Why: the owner's recordings of games are silent. 15 of 20 since December 23 have a sound track of pure silence, on the Odin 3 Portal.
 - Cause: Android 10 and newer lets a recorder take an app's sound only when the app allows it, and "no" is what counts for an app with target 28. `dumpsys media.audio_policy` says allowPlaybackCapture=false for com.directgames, true for Bannerlator, which has the line.
