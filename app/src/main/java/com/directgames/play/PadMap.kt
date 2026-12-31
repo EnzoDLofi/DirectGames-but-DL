@@ -43,10 +43,11 @@ class PadMap(val acts: Map<Int, List<Int>>) {
 
         /**
          * Star Wars: Knights of the Old Republic 1 and 2, after the list of keys in the game (keymap.2da). Left stick: W, S, and Z, C to the
-         * sides; the arrows beside them steer in its races. Right stick: the pointer, held with Ctrl, with which it turns the camera.
+         * sides; the arrows beside them steer in its races. Right stick: the pointer with the right mouse button,
+         * which turns the camera; at the edge of the screen the pointer alone would turn it without end.
          */
         private val KOTOR = PadMap((listOf(0x11 to 0x148, 0x2e to 0x14d, 0x1f to 0x150, 0x2c to 0x14b).mapIndexed { i, (k, a) -> Act.STICK_L + i to listOf(k, a) } +
-            Act.four(Act.MOVE).mapIndexed { i, a -> Act.STICK_R + i to listOf(0x1d, a) } +
+            Act.four(Act.MOVE).mapIndexed { i, a -> Act.STICK_R + i to listOf(Act.RIGHT, a) } +
             // Up and down move the choice in talks and menus. Left, X and right: the first, second and third action of the target.
             listOf(Act.CROSS to listOf(0x148), Act.CROSS + 1 to listOf(0x04, 0x14d), Act.CROSS + 2 to listOf(0x150), Act.CROSS + 3 to listOf(0x02, 0x14b)) +
             // A uses or attacks (R) and says yes (Enter); Esc, 2, Space pauses; Q, E the target before and after; Tab the next of the party, M the map; Caps Lock looks around, 5 heals; L2, R2 the mouse.
