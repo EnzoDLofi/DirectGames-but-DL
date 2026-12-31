@@ -1201,6 +1201,11 @@ class CoreTest {
         assertEquals("$sup/A/1.sav", p("Users/me/Library/Application Support/A/1.sav")); assertEquals("$sup/A/1.sav", p("Application Support/A/1.sav"))
         assertEquals("$sup/A/1.sav", p("Library/Containers/com.a/Data/Library/Application Support/A/1.sav")); assertEquals("mac/Library/Preferences/a.plist", p("Library/Preferences/a.plist"))
         for (n in listOf("__MACOSX/Library/Application Support/A/._1.sav", "Library/Application Support/A/.DS_Store", "Library/Application Support/../../../x", "Library/Application Support/A/Caches/x", "readme.txt")) assertNull(n, p(n))
+        // Machlator's own export.
+        assertEquals("$sup/CD Projekt Red/Cyberpunk 2077/saves/AutoSave-0/sav.dat", p("home/Library/Application Support/CD Projekt Red/Cyberpunk 2077/saves/AutoSave-0/sav.dat"))
+        assertEquals("$sup/CD Projekt Red/Cyberpunk 2077/UserSettings.json", p("home/Library/Application Support/CD Projekt Red/Cyberpunk 2077/UserSettings.json"))
+        assertEquals("mac/Documents/A/1.sav", p("home/Documents/A/1.sav")); assertEquals("mac/Library/Saved Games/1", p("home/Library/Saved Games/1")); assertNull(p("manifest.json"))
+        assertEquals("mac/Documents/A/1.sav", p("Documents/A/1.sav"))
         // From Windows, where Steam says what goes where.
         val cp = "$sup/CD Projekt Red/Cyberpunk 2077/saves"
         for (n in listOf("drive_c/users/steamuser/Saved Games/CD Projekt Red/Cyberpunk 2077", "windows/users/x/Saved Games/CD Projekt Red/Cyberpunk 2077", "Cyberpunk 2077", "CD Projekt Red/Cyberpunk 2077/saves")) assertEquals("$cp/AutoSave-0/sav.dat", p("$n/AutoSave-0/sav.dat"))
