@@ -429,16 +429,20 @@ class MenuTest {
     }
 
     @Test fun `programs can be ended and started`() {
-        var ended = 0; var asked = ""; var started = emptyList<String>()
-        var tasks by mutableStateOf(listOf(Task(100, "explorer.exe", 76, 0f, true), Task(200, "TheMessenger.exe", 580, 0.123f, false), Task(300, "Launcher.exe", 1536, 0.004f, false)))
-        open { TaskList(tasks, { t -> ended = t.pid; tasks = tasks - t }, { asked = it }, { started = it }) }
+        var ended = 0; var front = 0; var asked = ""; var started = emptyList<String>()
+        var tasks by mutableStateOf(listOf(Task(100, "explorer.exe", 76, 0f, true), Task(200, "TheMessenger.exe", 580, 0.123f, false), Task(300, "Launcher.exe", 1536, 0.004f, false).apply { window = true }))
+        open { TaskList(tasks, { t -> ended = t.pid; tasks = tasks - t }, { front = it.pid }, { asked = it }, { started = it }) }
         title("New task")
         rule.onNodeWithText("12 % · 580 MB").assertExists()
         rule.onNodeWithText("0.4 % · 1.5 GB").assertExists()
         rule.onNodeWithText("explorer.exe").assertDoesNotExist()
         press(Key.DirectionDown, 2); press(Key.DirectionCenter); press(Key.DirectionDown)
-        title("End task"); tidy("open"); shot("tasks")
-        press(Key.DirectionCenter)
+        // One with a window can be brought to the front.
+        title("Switch to"); shot("tasks-switch"); press(Key.DirectionCenter); assertEquals(300, front)
+        // The menu closes then; here it is opened again.
+        rule.onNodeWithText("End task").assertDoesNotExist()
+        rule.onNodeWithText("Launcher.exe").performClick(); rule.waitForIdle(); shot("tasks")
+        rule.onNodeWithText("End task").performClick(); rule.waitForIdle()
         assertEquals(300, ended)
         rule.onNodeWithText("Launcher.exe").assertDoesNotExist()
         // Windows' own programs as well.

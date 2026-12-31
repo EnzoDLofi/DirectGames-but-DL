@@ -590,7 +590,10 @@ class Runner private constructor(private val process: Process, private val env: 
 }
 
 /** A Windows program that runs. [memory] in MB; [busy]: its share of the whole processor, null at the first look; [own]: a part of Windows itself. */
-class Task(val pid: Int, val name: String, val memory: Long, val busy: Float?, val own: Boolean)
+class Task(val pid: Int, val name: String, val memory: Long, val busy: Float?, val own: Boolean) {
+    /** It has a window to switch to. */
+    var window = false
+}
 
 /** How busy the phone is; shares from 0 to 1, memory in MB, null where the phone does not tell. */
 class Load(

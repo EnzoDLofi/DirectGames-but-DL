@@ -368,7 +368,7 @@ class GameActivity : PlayScreen() {
         }
     }
 
-    fun tasks() = runner?.tasks().orEmpty()
+    fun tasks() = runner?.tasks().orEmpty().onEach { it.window = Screen.windowed(it.pid) }
     private val metrics by lazy { com.winlator.star.widget.HudMetrics(applicationContext) }
     fun load() = load(metrics.snapshot())
     private fun load(s: com.winlator.star.widget.HudMetrics.Snapshot): com.directgames.core.Load {
@@ -487,6 +487,8 @@ class GameActivity : PlayScreen() {
         menu = false
         runner?.let { r -> thread(name = "task") { runCatching { r.start(what) }.onFailure { android.util.Log.w("DirectGames", "task", it) } } }
     }
+    /** Shows the program instead of the menu. */
+    fun front(t: com.directgames.core.Task) { Screen.front(t.pid); closeMenu() }
     fun end(t: com.directgames.core.Task) { runner?.let { r -> thread(name = "task") { r.end(t) } } }
 
     /** Hands over what is known about this start. */

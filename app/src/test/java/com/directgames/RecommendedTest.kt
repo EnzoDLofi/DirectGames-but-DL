@@ -114,4 +114,37 @@ class RecommendedTest {
         val seen = game("other.exe"); File(seen.folder, "cache/ddraw.txt").apply { parentFile!!.mkdirs() }.writeText("cnc-ddraw")
         try { assertEquals("cnc-ddraw", d.of(seen)); assertEquals("none", d.of(seen.copy(directX = mapOf(d to "none")))) } finally { File(seen.folder, "cache/ddraw.txt").delete() }
     }
+
+    @Test fun `a game that knows no controllers is asked about once`() {
+        fun game(exe: String, controls: Map<String, Any> = emptyMap()) = GameEntry(id = "keys-" + exe.hashCode(), name = "x", exe = "/g/$exe", controls = controls)
+        val kotor = com.directgames.play.PadMap.made("/g/SWKOTOR.exe")!!
+        assertEquals(kotor, com.directgames.play.PadMap.of(kotor.toString())); assertEquals(24, kotor.acts.size); assertNull(com.directgames.play.PadMap.made("/g/other.exe"))
+        // Ours is offered without asking a store; for others the store has to know the game and say nothing about controllers.
+        assertEquals(kotor, PadAsk.offer(game("swkotor.exe"), null)); assertNull(PadAsk.offer(game("other.exe"), null))
+        val store = game("other.exe").copy(steam = 730, title = "x")
+        assertEquals(com.directgames.play.PadMap.KEYS, PadAsk.offer(store, Details.Info(genre = "RPG")))
+        assertNull(PadAsk.offer(store.copy(title = "y"), Details.Info(genre = "RPG")))
+        // A page found by the name alone may be another game's, and Microsoft's pages say nothing about controllers.
+        assertNull(PadAsk.offer(game("other.exe"), Details.Info(genre = "RPG")))
+        for ((s, asks) in mapOf("XBOX" to false, "EPIC" to false, "GOG" to true, "STEAM" to true)) assertEquals(asks, PadAsk.offer(game("other.exe").copy(origin = com.directgames.stores.Origin(com.directgames.stores.StoreId.valueOf(s), "1")), Details.Info(genre = "RPG")) != null)
+        for (c in listOf("yes", "partly")) assertNull(PadAsk.offer(store, Details.Info(genre = "RPG", controller = c)))
+        // Answered, or set by hand: never again.
+        val g = game("swkotor.exe"); val yes = PadAsk.answer(g, kotor); assertEquals(kotor.toString(), yes.controls["padKeys"]); assertNull(PadAsk.offer(yes, null))
+        val no = PadAsk.answer(g, null); assertFalse("padKeys" in no.controls); assertNull(PadAsk.offer(no, null)); assertNull(PadAsk.offer(game("swkotor.exe", mapOf("padKeys" to "")), null))
+    }
+
+    @Test fun `an option of the game that does not work here is set once`() {
+        val dir = java.nio.file.Files.createTempDirectory("own").toFile(); val folder = File(dir, "kept"); val exe = File(dir, "SwKotor.exe").apply { writeText("x") }
+        fun set() = com.directgames.core.OwnOptions.set(exe, folder).map { it.what }
+        // Before the game has written its file nothing counts as done.
+        assertEquals(emptyList<String>(), set())
+        val ini = File(dir, "swkotor.ini").apply { writeText("[Game]\r\nFrame Buffer=1\r\n[Graphics Options]\r\nGrass=1\r\nFrame Buffer=1\r\n\r\n[Keys]\r\na=1\r\n") }
+        assertEquals(listOf("swkotor.ini: Frame Buffer=0"), set())
+        assertEquals("[Game]\r\nFrame Buffer=1\r\n[Graphics Options]\r\nGrass=1\r\nFrame Buffer=0\r\n\r\n[Keys]\r\na=1\r\n", ini.readText())
+        // The player's own change stays.
+        ini.writeText("[Graphics Options]\r\nFrame Buffer=1\r\n"); assertEquals(emptyList<String>(), set()); assertTrue("Buffer=1" in ini.readText())
+        val with = com.directgames.core.OwnOptions::with
+        assertNull(with("[A]\nb=0\n", "A", "b", "0")); assertEquals("[A]\nb=0\nc=1\n[B]\nb=1", with("[A]\nc=1\n[B]\nb=1", "A", "b", "0")); assertEquals("x=1\n\n[A]\nb=0\n", with("x=1\n", "A", "b", "0"))
+        assertEquals(emptyList<Any>(), com.directgames.core.OwnOptions.set(File(dir, "other.exe"), File(dir, "else")))
+    }
 }

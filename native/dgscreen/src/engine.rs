@@ -19,6 +19,8 @@ pub enum Event {
     /// Windows mouse flags, position in display pixels or movement, wheel.
     Pointer { flags: i32, x: f32, y: f32, wheel: i32 },
     Send(Message),
+    /// The user wants to see this program.
+    Front(i32),
     /// Frames per second, 0 = no limit.
     Limit(f32),
     Shape(Shape),
@@ -82,6 +84,8 @@ pub struct Stats {
     pub made: bool,
     /// Pictures of games whose window is hidden, so nobody could see them.
     pub hidden: i64,
+    /// Programs with a window the user can switch to.
+    pub programs: Vec<i32>,
 }
 
 #[derive(Clone)]
@@ -180,7 +184,7 @@ struct Chain {
     way: Way,
 }
 
-struct Connection { fd: OwnedFd, role: i32, id: u64 }
+struct Connection { fd: OwnedFd, role: i32, id: u64, pid: i32 }
 
 struct Overlay {
     layer: Option<Layer>,
@@ -393,7 +397,7 @@ impl Engine {
             }
             if fds[1].revents != 0 {
                 match dglink::accept(&self.listener) {
-                    Ok(fd) => { self.connections.push(Connection { fd, role: 0, id: self.next_id }); self.next_id += 1; }
+                    Ok(fd) => { self.connections.push(Connection { fd, role: 0, id: self.next_id, pid: 0 }); self.next_id += 1; }
                     Err(e) => log(&format!("connection refused: {e}")),
                 }
             }
@@ -422,6 +426,7 @@ impl Engine {
             Event::Stop => return false,
             Event::Surface(s) => self.set_surface(s),
             Event::Send(m) => self.to_input(&m),
+            Event::Front(pid) => if let Some(w) = self.windows_of(pid).next() { self.to_input(&Message::new(kind::FRONT, &[w])); },
             Event::Limit(f) => { self.asked = f; self.set_limit(); }
             Event::Turn(n) => if Turn::from_quarters(n) != self.turn {
                 self.turn = Turn::from_quarters(n);
@@ -543,6 +548,12 @@ impl Engine {
         self.move_cursor();
     }
 
+    /// The windows a program has shown, also those it has made small.
+    fn windows_of(&self, pid: i32) -> impl Iterator<Item = i32> + '_ {
+        let id = self.connections.iter().find(|c| c.pid == pid && c.role == dglink::ROLE_WINDOWS).map(|c| c.id);
+        self.owner.iter().filter(move |(w, &o)| Some(o) == id && self.desktop.windows.get(w).is_some_and(|w| w.seen)).map(|(&w, _)| w)
+    }
+
     fn to_input(&self, m: &Message) {
         if let Some(c) = self.connections.iter().find(|c| Some(c.id) == self.input) { let _ = dglink::send(c.fd.as_raw_fd(), m, None); }
     }
@@ -647,7 +658,7 @@ impl Engine {
         match (role, m.kind) {
             (0, kind::HELLO) => {
                 if v[0] != dglink::VERSION { log(&format!("link version {} is not ours", v[0])); return false; }
-                self.connections[i].role = v[1];
+                (self.connections[i].role, self.connections[i].pid) = (v[1], v[2]);
                 match v[1] {
                     dglink::ROLE_WINDOWS => {
                         let welcome = Message::new(kind::WELCOME, &[self.desktop.w, self.desktop.h, (self.hz * 1000.0) as i32, self.nits[0], self.nits[1], self.nits[2]]);
@@ -729,6 +740,7 @@ impl Engine {
                     self.unfinished = Some(Unfinished { since, painted: None });
                 }
                 (w.area, w.visible, w.pulls) = (Area::from(&v[1..5]), v[5] != 0, v[6] != 0);
+                w.seen |= w.visible && w.area.w > 1 && w.area.h > 1;
                 // Only as it opens; later the user puts it where he likes.
                 if w.visible && v[7] != 0 && !std::mem::replace(&mut w.settled, true) {
                     if let Some((x, y)) = inside(w.area, self.desktop.w, self.desktop.h) { let _ = dglink::send(fd, &Message::new(kind::MOVE, &[v[0], x, y]), None); }
@@ -1174,7 +1186,9 @@ impl Engine {
         if !self.cursor.resting && self.cursor.shown && now - self.cursor.moved > Duration::from_secs(4) && self.chains.values().any(|c| c.live) { self.cursor.resting = true; self.move_cursor(); }
         self.set_limit();
         self.tell(now);
+        let programs: Vec<i32> = self.connections.iter().map(|c| c.pid).filter(|&p| p > 0 && self.windows_of(p).next().is_some()).collect();
         let mut s = self.me.stats.lock().unwrap();
+        s.programs = programs;
         s.processes = self.connections.iter().filter(|c| c.role == dglink::ROLE_WINDOWS).count() as i32;
         s.games = self.chains.values().filter(|c| c.live).count() as i32;
         s.windows = self.windows.shown;

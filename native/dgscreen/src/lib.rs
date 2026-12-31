@@ -101,6 +101,18 @@ pub extern "system" fn Java_com_directgames_play_Screen_close(_: JNIEnv, _: JCla
     post(Event::Send(Message::new(kind::CLOSE, &[])));
 }
 
+/// Brings a program's window to the front, also one that was made small.
+#[no_mangle]
+pub extern "system" fn Java_com_directgames_play_Screen_front(_: JNIEnv, _: JClass, pid: jint) {
+    post(Event::Front(pid));
+}
+
+/// Whether the program has a window to switch to.
+#[no_mangle]
+pub extern "system" fn Java_com_directgames_play_Screen_windowed(_: JNIEnv, _: JClass, pid: jint) -> jboolean {
+    ENGINE.lock().unwrap().as_ref().is_some_and(|h| h.stats.lock().unwrap().programs.contains(&pid)) as jboolean
+}
+
 #[no_mangle]
 pub extern "system" fn Java_com_directgames_play_Screen_limit(_: JNIEnv, _: JClass, fps: jfloat) {
     post(Event::Limit(fps));
