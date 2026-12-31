@@ -1,7 +1,7 @@
 //! One thread that owns the whole screen: it takes frames and windows from the Wine processes,
 //! hands them to the display and passes the input on.
 
-use crate::desktop::{fit, inside, Area, Desktop, Game, Pixels, Shape, Turn};
+use crate::desktop::{fit_part, inside, Area, Desktop, Game, Pixels, Shape, Turn};
 use crate::post::{self, Job, Look, Made, Picture, Post, Work};
 use crate::ndk::{self, log, Buffer, Change, Layer, Rect, Report, Window};
 use dglink::{kind, Message, RecvError};
@@ -24,6 +24,8 @@ pub enum Event {
     /// Frames per second, 0 = no limit.
     Limit(f32),
     Shape(Shape),
+    /// Whether a small game that is alone on the desktop fills the display.
+    Enlarge(bool),
     /// The quarters by which Android turns what is shown.
     Turn(i32),
     /// The display's refresh rate, and the pictures a second that will be shown (0 = any number).
@@ -334,6 +336,11 @@ struct Engine {
     asked: f32,
     limit: Option<Duration>,
     shape: Shape,
+    /// The part of the desktop that fills the display: a small game that is alone on it (Desktop::lone). None = all of it.
+    part: Option<Area>,
+    /// What it would be now and since when, so that nothing jumps while windows open; and whether it is wanted.
+    alone: (Option<Area>, Instant),
+    enlarge: bool,
     options: [i32; 2],
     /// What to do with frames before they are shown; `post` exists from the first time on.
     look: Look,
@@ -370,7 +377,7 @@ pub fn start(name: &str, width: i32, height: i32, hz: f32, nits: [i32; 3]) -> st
             windows: Overlay { layer: None, buffers: Vec::new(), free: Vec::new(), last: None, waiting: false, shown: false, dirty: false, painted: false, made: VecDeque::new(), count: 0, next: Vec::new(), now: Vec::new(), place: None, turn: Turn::No, round: 0, painter: None, drawing: false },
             turn: Turn::No,
             cursor: Cursor { layer: None, image: None, hot: (0, 0), x: width / 2, y: height / 2, shown: false, resting: false, moved: now },
-            cursors: HashMap::new(), pointing: 0, clip: false, fence: Area { x: 0, y: 0, w: width, h: height }, longest: Duration::ZERO, asked: 0.0, limit: None, shape: Shape::Whole, options: [0; 2], look: Look::default(), shaders: None, looking: false, post: None, failures: 0, hidden: 0, stats_due: now, told: now, late: 0, trace: std::env::var_os("DG_TRACE").is_some(),
+            cursors: HashMap::new(), pointing: 0, clip: false, fence: Area { x: 0, y: 0, w: width, h: height }, longest: Duration::ZERO, asked: 0.0, limit: None, shape: Shape::Whole, part: None, alone: (None, Instant::now()), enlarge: true, options: [0; 2], look: Look::default(), shaders: None, looking: false, post: None, failures: 0, hidden: 0, stats_due: now, told: now, late: 0, trace: std::env::var_os("DG_TRACE").is_some(),
             shots: std::env::var("DG_SHOTS").ok().map(|f| (f, now, now)),
         }.run()
     })?;
@@ -438,6 +445,7 @@ impl Engine {
                 self.replace_all();
                 self.move_cursor();
             }
+            Event::Enlarge(on) => self.enlarge = on,
             Event::Options(o) => {
                 self.options = o;
                 for c in self.connections.iter().filter(|c| c.role == dglink::ROLE_FRAMES) { let _ = dglink::send(c.fd.as_raw_fd(), &Message::new(kind::OPTIONS, &o), None); }
@@ -588,7 +596,7 @@ impl Engine {
         let (mut mx, mut my) = (0, 0);
         if flags & ABSOLUTE != 0 {
             let Some((_, dw, dh)) = self.surface else { return };
-            let a = fit((w, h), (dw, dh), self.shape);
+            let a = fit_part((w, h), self.part, (dw, dh), self.shape);
             mx = ((x - a.x as f32) * w as f32 / a.w.max(1) as f32) as i32;
             my = ((y - a.y as f32) * h as f32 / a.h.max(1) as f32) as i32;
             (mx, my) = ((mx + self.taken.0).clamp(0, w - 1), (my + self.taken.1).clamp(0, h - 1));
@@ -871,7 +879,7 @@ impl Engine {
     /// Where a game goes on the display, or None while its window is hidden.
     fn place_of(&self, c: &Chain) -> Option<(Area, i32)> {
         let (_, w, h) = self.surface.as_ref()?;
-        let d = fit((self.desktop.w, self.desktop.h), (*w, *h), self.shape);
+        let d = fit_part((self.desktop.w, self.desktop.h), self.part, (*w, *h), self.shape);
         let g = self.desktop.games.get(&c.window).copied().filter(|g| g.top != 0)
             .unwrap_or(Game { area: Area { x: 0, y: 0, w: self.desktop.w, h: self.desktop.h }, visible: true, top: 0 });
         if !g.visible || g.area.w <= 0 || g.area.h <= 0 { return None; }
@@ -1074,7 +1082,7 @@ impl Engine {
             o.free = o.buffers.iter().map(|_| (true, None)).collect();
         }
         let Some(n) = o.free.iter().position(|f| f.0) else { return };
-        let place = fit((d.w, d.h), (*w, *h), self.shape);
+        let place = fit_part((d.w, d.h), self.part, (*w, *h), self.shape);
         let painted = std::mem::take(&mut o.painted);
         o.dirty = false;
         let job = Drawing {
@@ -1106,7 +1114,7 @@ impl Engine {
         }
         let Some((window, w, h)) = &self.surface else { return };
         let d = &self.desktop;
-        let place = fit((d.w, d.h), (*w, *h), self.shape);
+        let place = fit_part((d.w, d.h), self.part, (*w, *h), self.shape);
         o.place = Some(place);
         if o.layer.is_none() { o.layer = Layer::new(window, c"DirectGames windows"); }
         let Some(l) = &o.layer else { return };
@@ -1146,7 +1154,7 @@ impl Engine {
             t.opaque(l, false);
         }
         let Some(l) = &c.layer else { return };
-        let d = fit((self.desktop.w, self.desktop.h), (*w, *h), self.shape);
+        let d = fit_part((self.desktop.w, self.desktop.h), self.part, (*w, *h), self.shape);
         let (iw, ih) = turn.size(image.size());
         let (kx, ky) = (d.w as f32 / self.desktop.w.max(1) as f32, d.h as f32 / self.desktop.h.max(1) as f32);
         // The arrow itself keeps its proportions.
@@ -1157,6 +1165,19 @@ impl Engine {
         put(&mut t, l, turn.size((iw, ih)), turn, at, Z_CURSOR);
         t.apply();
         c.shown = true;
+    }
+
+    /// A game much smaller than the desktop gets the whole display once that has been so for a second.
+    fn look_for_lone(&mut self, now: Instant) {
+        let part = if self.enlarge { self.desktop.lone(|h| self.chains.values().any(|c| c.live && c.window == h && c.last.is_some())) } else { None };
+        if part != self.alone.0 { self.alone = (part, now); }
+        // Back at once: another window wants to be seen.
+        if part == self.part || part.is_some() && now - self.alone.1 < Duration::from_secs(1) { return; }
+        self.part = part;
+        match part { Some(a) => log(&format!("a game of {}x{} at {}, {} is alone on the desktop: it fills the display", a.w, a.h, a.x, a.y)), None => log("the whole desktop is shown again") }
+        self.windows.dirty = true;
+        self.replace_all();
+        self.move_cursor();
     }
 
     fn tell(&mut self, now: Instant) {
@@ -1185,6 +1206,7 @@ impl Engine {
         // Someone who plays with a controller does not want an arrow in the middle of the picture.
         if !self.cursor.resting && self.cursor.shown && now - self.cursor.moved > Duration::from_secs(4) && self.chains.values().any(|c| c.live) { self.cursor.resting = true; self.move_cursor(); }
         self.set_limit();
+        self.look_for_lone(now);
         self.tell(now);
         let programs: Vec<i32> = self.connections.iter().map(|c| c.pid).filter(|&p| p > 0 && self.windows_of(p).next().is_some()).collect();
         let mut s = self.me.stats.lock().unwrap();

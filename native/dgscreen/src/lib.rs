@@ -120,6 +120,9 @@ pub extern "system" fn Java_com_directgames_play_Screen_limit(_: JNIEnv, _: JCla
 
 /// 0 = whole picture, 1 = stretched, 2 = filling.
 #[no_mangle]
+pub extern "system" fn Java_com_directgames_play_Screen_enlarge(_: JNIEnv, _: JClass, on: jboolean) { post(Event::Enlarge(on != 0)); }
+
+#[no_mangle]
 pub extern "system" fn Java_com_directgames_play_Screen_shape(_: JNIEnv, _: JClass, shape: jint) {
     post(Event::Shape(match shape { 1 => desktop::Shape::Stretched, 2 => desktop::Shape::Filling, _ => desktop::Shape::Whole }));
 }

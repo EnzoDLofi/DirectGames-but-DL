@@ -254,8 +254,11 @@ class MenuTest {
             screen(null); assertEquals("let go, still there", "0: 0", told.last()); close()
         }
         val wanted = com.directgames.play.OnScreen.Companion::wanted
-        assertTrue(wanted("auto", false) { false }); assertTrue(!wanted("auto", true) { false }); assertTrue(!wanted("auto", false) { true })
-        assertTrue(wanted("on", true) { true }); assertTrue(!wanted("off", false) { false })
+        assertTrue(wanted("auto", false)); assertTrue(!wanted("auto", true))
+        assertTrue(wanted("on", true)); assertTrue(!wanted("off", false))
+        // A mouse that comes and goes does not make them blink.
+        var time = 10_000L; val steady = com.directgames.play.Steady { time }
+        assertTrue(!steady.now(false)); assertTrue(steady.now(true)); time += 200; assertTrue(steady.now(false)); time += 3000; assertTrue(!steady.now(false))
         assertTrue(com.directgames.play.Layout.of(null).pad)
     }
 

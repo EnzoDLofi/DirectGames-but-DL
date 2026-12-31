@@ -170,6 +170,7 @@ class GameActivity : PlayScreen() {
         clip.addPrimaryClipChangedListener(clipChanged)
         pace()
         Screen.shape(pressed(entry.shape))
+        Screen.enlarge(!desktop)
         options(entry)
         applyLook(entry)
         if (entry.origin?.store == StoreId.STEAM || entry.origin?.store == StoreId.GOG) Engine.listeners += news
@@ -750,7 +751,8 @@ class GameActivity : PlayScreen() {
     /** Something draws; on the desktop that is a game started there. */
     private var drawing = false
 
-    private fun touchButtons() = OnScreen.wanted(Handling.now.touchButtons, InputDevice.getDeviceIds().any { Pads.isPad(InputDevice.getDevice(it)) }) { hasMouse() && hasKeys() }
+    private val connected = Steady()
+    private fun touchButtons() = OnScreen.wanted(Handling.now.touchButtons, connected.now(InputDevice.getDeviceIds().any { Pads.isPad(InputDevice.getDevice(it)) } || hasMouse() && hasKeys()))
 
     private fun showButtons() {
         val want = !second.far && !loading && !paused && problem == null && tuner == null && (arranging || !menu && OnScreen.fits(desktop, drawing)) && touchButtons()

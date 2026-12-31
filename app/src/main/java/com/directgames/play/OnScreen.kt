@@ -23,6 +23,15 @@ import com.directgames.core.Handling
 import com.directgames.core.Settings
 import kotlin.math.hypot
 
+/** Something plugged in counts as there for a while after it was last seen: a mouse or keyboard that comes and goes made the buttons blink. */
+class Steady(private val clock: () -> Long = { android.os.SystemClock.uptimeMillis() }) {
+    private var seen: Long? = null
+    fun now(there: Boolean): Boolean {
+        if (there) seen = clock()
+        return there || seen?.let { clock() - it < 3000 } == true
+    }
+}
+
 /**
  * The buttons over the game. Every control is a small view of its own and a stick's cap only moves,
  * so playing never draws the whole screen anew.
@@ -34,7 +43,7 @@ class OnScreen(context: Context, private val send: (PadState) -> Unit, private v
         fun fits(desktop: Boolean, drawing: Boolean) = !desktop || drawing
 
         /** By the user's [choice]; without one, when there is nothing else to play with. */
-        fun wanted(choice: String, controller: Boolean, mouseAndKeys: () -> Boolean) = when (choice) { "on" -> true; "off" -> false; else -> !controller && !mouseAndKeys() }
+        fun wanted(choice: String, other: Boolean) = when (choice) { "on" -> true; "off" -> false; else -> !other }
     }
 
     private val dp = resources.displayMetrics.density
