@@ -2,6 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-31 — The question about controllers can be switched off (main, 10:24 AM EST)
+- Third answer "Don't ask for any game" (`Settings.askKeys`); the way back is Settings > Controls > "Ask when a game has no controller support".
+- With a real keyboard connected the question does not come (`PadAsk.keyboard`). Not remembered, so it comes once that is unplugged.
+- All three device-proven on the Odin (keyboard simulated). App run 52989084319, all green. Main before: refs/backup/20261231/main-before-pad-ask-off.
+
 ## 2026-12-31 — Final Fantasy VII Rebirth on an Adreno 7xx: mesh shaders (fix/ff7-adreno7xx, merged)
 - Why: the game built its shaders, then stood still or closed (FYZ, POCO with an Adreno 725, 0.8.3); the log has "vkCreateGraphicsPipelines Exception 0xc0000005" with every translator. In DroidDeck it runs.
 - Cause: the game makes mesh pipelines without asking. Our Android driver shows mesh shaders only on an Adreno 8xx; without them vkd3d-proton gives such a pipeline no layout (state.c), and the driver crashes on it. Reproduced on a Pocket FIT (Adreno 750) and an Odin 3 with a small test program.
