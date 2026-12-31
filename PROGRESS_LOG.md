@@ -2,6 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-31 — 0.8.7 (version code 47)
+- App build 8644288d, run 53042696993; parts-a479345c. Text: docs/releases/0.8.7.md; README brought up to date with one new picture (a PlayStation 2 game with its own buttons).
+- In it since 0.8.6: flicker on the Adreno 740 with frame generation and effects, small games fill the display, steady touch buttons, old consoles' own buttons sideways, the game's own log for every game, what a crawling game on Mali waits for, driver 20261231-r4 built in.
+- Open: Silksong's 1x1 window (Xav's next log), Super Meat Boy 3D's DirectX 12 level and Darksiders Genesis (Delta's logs), blinking parts in Resident Evil 3 and flicker in Skyrim with PanVK drivers (dx, Void; both try zenithblue 27.0.0 next).
+
 ## 2026-12-31 — Flicker on an Adreno 740, the game's own logs, a one-pixel window, new driver in the app (fix/flicker-and-logs)
 - **Flicker with frame generation and effects** (Alejandro, POCO with a Snapdragon 8 Gen 2, own ROM, GTA V): newer phone drivers for the Adreno 740 lay out compressed pictures in another way than Turnip does by itself. The tester had set `FD_DEV_FEATURES` for the game, but the app's own process, which does upscaling, effects and frame generation, never got it. `core/PackedPictures.kt` finds out which way the phone has (rule from DroidDeck's TpUbwcHint) and tells both; what the user writes himself counts more and now reaches the app, too. Not tried on such a phone yet.
 - **Share log** had the game's own log (Player.log and so on) only for games started through Steam: it looked for the player "steamuser", the others are "xuser". Now all are looked at.

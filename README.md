@@ -49,7 +49,7 @@ Some phones give full speed only to games and test programs they know by name. T
 ## 📖 Contents
 
 - [📌 About](#-about)
-- [🆕 What's new in 0.8.6](#-whats-new-in-086)
+- [🆕 What's new in 0.8.7](#-whats-new-in-087)
 - [📸 Screenshots](#-screenshots)
 - [✨ Highlights](#-highlights)
 - [📋 What it can do](#-what-it-can-do)
@@ -64,16 +64,16 @@ Some phones give full speed only to games and test programs they know by name. T
 
 ---
 
-## 🆕 What's new in 0.8.6
+## 🆕 What's new in 0.8.7
 
-- Knights of the Old Republic shows its films, its menu and its world
-- Games no longer close while their translated code is kept, such as Control
-- Mali phones: games that try the graphics chip first, such as Hades, no longer close at once
-- A game without controller support? One tap turns the buttons into keys and mouse
-- Put a game on your home screen, and switch between open programs
-- Saves for Mac games can be brought in from a Mac, Machlator or the Windows version
+- Snapdragon 8 Gen 2: flicker with frame generation and effects repaired
+- Small old games fill the display by themselves
+- Old consoles have their own buttons: triangle and square, or Nintendo's colours
+- On-screen buttons stay when a mouse or keyboard comes and goes
+- Share log brings the game's own log along, for every game
+- The newest graphics driver is built in
 
-All of it, with pictures: [release 0.8.6](https://github.com/The412Banner/DirectGames/releases/tag/v0.8.6). Earlier versions are under [Releases](https://github.com/The412Banner/DirectGames/releases).
+All of it, with pictures: [release 0.8.7](https://github.com/The412Banner/DirectGames/releases/tag/v0.8.7). Earlier versions are under [Releases](https://github.com/The412Banner/DirectGames/releases).
 
 ---
 
@@ -98,7 +98,7 @@ All of it, with pictures: [release 0.8.6](https://github.com/The412Banner/Direct
 | ![Steam on the second screen](docs/screenshots/steam-beside.jpg)<br>Steam on the second screen, with a guide that keeps its place | ![Settings](docs/screenshots/settings.jpg)<br>Settings in five tabs |
 | ![The menu in a Retro game](docs/screenshots/retro-menu.jpg)<br>The menu inside a game, with saved places | ![Saves of old consoles](docs/screenshots/retro-saves.jpg)<br>Saves of old consoles, with backups |
 | ![Retro as tiles](docs/screenshots/retro.jpg)<br>Retro as tiles, one for each console | ![The driver of a console](docs/screenshots/retro-driver.jpg)<br>A console's engine and graphics driver |
-| ![Buttons as keys](docs/screenshots/keys.jpg)<br>A controller's buttons as keys | ![A game's options](docs/screenshots/share-log.jpg)<br>A game's own options, with its tools |
+| ![A console's own buttons](docs/screenshots/retro-buttons.jpg)<br>Each console's own buttons, here for the PlayStation 2 | ![A game's options](docs/screenshots/share-log.jpg)<br>A game's own options, with its tools |
 | ![Recomps](docs/screenshots/recomps.jpg)<br>Recomps (experimental): Android ports of PC games, your own first | ![A port's page](docs/screenshots/port.jpg)<br>A port with its app and the files of your game |
 | ![Layouts](docs/screenshots/layouts.jpg)<br>Five layouts, one for each way you hold it | ![Graphics cards](docs/screenshots/card.jpg)<br>The graphics card games see |
 | ![The Xbox list](docs/screenshots/xbox.jpg)<br>The whole Xbox library, also what is only streamed | ![Stores](docs/screenshots/stores.jpg)<br>The stores (Steam and Epic Games stand above), with the sign-ins of EA, Ubisoft and Rockstar; account names covered |
@@ -189,7 +189,7 @@ Tap a line to open it.
 - Saved states with pictures, the last place kept when you leave, fast forward (Select + R1), cheats, changing discs
 - Saves and memory cards in the Saves tab, console by console, with automatic backups; they stay when the app is removed
 - A choice of graphics driver for PlayStation 1 and 2, PSP, GameCube, Wii and Dreamcast: ours, the phone's own, or one you bring in
-- Sideways or upright; upright the picture lies at the top, and below it only the buttons that console had
+- Sideways or upright, with the buttons that console had, in its own signs and colours; upright the picture lies at the top and the buttons below it
 - Nintendo DS with one screen on each display when there are two, with touch on the lower one
 - Buttons to assign for each console, the controller that is plugged in (such as Wii Remote with Nunchuk), touch for the Nintendo DS
 - Looks for the picture: sharp, smooth, tube TV, handheld display, old TV cable
@@ -245,7 +245,7 @@ Tap a line to open it.
 - **Presets of your own:** a copy of a ready one with a name you give it, for all games. Each setting is explained in plain words behind a ?. Share one as a file, or bring one in: the files are those of Winlator, Bannerlator and similar apps, and MiceWine's are read too
 - Own choice of graphics driver, DXVK and VKD3D-Proton, from community lists or from a file. An Add button below these lists in a game's options does it on the spot: the new part is there for every game, and only that game changes to it
 - The graphics card games see: 54 NVIDIA, AMD and Intel cards to choose from, for games that look for one they know
-- Fixes apply by themselves: for 125 games by Steam number or name, from the list of Valve's Proton, and for more by what their files show, with rules from DroidDeck, such as Final Fantasy VII Rebirth, Kingdom Come: Deliverance II, Batman: Arkham City and Dragon's Dogma 2. An old game that hides its own window is noticed and started once more in a way that shows it. The game's log names what was set
+- Fixes apply by themselves: for 125 games by Steam number or name, from the list of Valve's Proton, and for more by what their files show, with rules from DroidDeck, such as Final Fantasy VII Rebirth, Kingdom Come: Deliverance II, Batman: Arkham City and Dragon's Dogma 2. An old game that hides its own window is noticed and started once more in a way that shows it. A game that only knows a small window fills the display. The game's log names what was set
 - Shaders written down while a game plays, kept in one store for each driver, and prepared before the start when a driver has to make them again, with a percentage and Skip
 - Environment variables for each game or for all: 19 to choose from with a ? that explains each in plain words, or write your own
 - Settings > Device shows chip, graphics, processor, memory, screen, battery, driver and installed parts on one page, ready to copy
@@ -256,7 +256,7 @@ Tap a line to open it.
 
 ## ⚡ Speed
 
-AIO Graphics Test's cube at 1280x720 on an AYN Odin 3 Portal, frames a second, the same driver and DirectX parts in both versions. The way to the display is the same from 0.7 to 0.8.6:
+AIO Graphics Test's cube at 1280x720 on an AYN Odin 3 Portal, frames a second, the same driver and DirectX parts in both versions. The way to the display is the same from 0.7 to 0.8.7:
 
 | | 0.6 | 0.7 and later |
 |---|---|---|
@@ -282,7 +282,7 @@ The app looks at the graphics chip and picks the parts that suit it.
 | Driver | Turnip, built in | the phone's own; PanVK drivers by seven makers to download |
 | DirectX 8 to 11 | DXVK | DXVK-Sarek with the phone's own driver, DXVK with a PanVK driver; DXVK MaliBridge and DXML to download |
 | PC textures | read by the chip | converted by the chip into formats it knows, most at the size they have on a PC or twice that |
-| Extra settings | none needed | a Mali page: textures, graphics memory, driver features to hide |
+| Extra settings | none needed; how an Adreno 740 stores pictures is found out by itself | a Mali page: textures, graphics memory, driver features to hide |
 
 What is only for Mali is not shown on other phones.
 
@@ -316,7 +316,7 @@ What is only for Mali is not shown on other phones.
 
 Logs are on by default and stay on the device, under Documents > DirectGames, until you share them yourself. The app sends nothing on its own. Settings > Device > Logs switches them off or moves them. The last five starts of each game are kept.
 
-One tap packs them for a bug report, in a game's options (Game > Share log), in its menu for old consoles, or under Settings > Device > Logs: the device's details, the game's choices, what Wine or the Mac part, the graphics parts and the game were doing, and what the controller sent. If the very first setup fails, its own screen has a Share log button.
+One tap packs them for a bug report, in a game's options (Game > Share log), in its menu for old consoles, or under Settings > Device > Logs: the device's details, the game's choices, what Wine or the Mac part, the graphics parts and the game were doing, what the controller sent, and what the game itself has written down. If the very first setup fails, its own screen has a Share log button.
 
 <details>
 <summary><b>🔒 What is taken out before you share them</b></summary>
@@ -376,7 +376,7 @@ Like Winlator, Bannerlator, GameNative and other apps of its kind, DirectGames b
 
 [Wine](https://www.winehq.org) and [Proton](https://github.com/ValveSoftware/Proton) · [FEX](https://github.com/FEX-Emu/FEX) · [Box64](https://github.com/ptitSeb/box64) · [cross86](https://github.com/asLody/cross86) · [DXVK](https://github.com/doitsujin/dxvk) · [VKD3D-Proton](https://github.com/HansKristian-Work/vkd3d-proton) · [Mesa](https://gitlab.freedesktop.org/mesa/mesa) · [Bannerlator](https://github.com/The412Banner/Bannerlator) · [WinNative](https://github.com/The412Banner/WinNative) · [GameNative](https://github.com/utkarshdalal/GameNative) · [Winlator](https://github.com/brunodev85/winlator) · [Winlator Ludashi](https://github.com/StevenMXZ/Winlator-Ludashi) · [MaliBridge](https://github.com/ASEbrahim/MaliBridge) · [comet](https://github.com/imLinguin/comet) · [DroidDeck](https://gitlab.com/droiddeck/DroidDeck) · [Recompa](https://recompa.app) and [Decomp Buddy](https://decompbuddy.com) · [Wine Mono](https://github.com/wine-mono/wine-mono) · [Machlator](https://github.com/K1rAQu/Machlator)
 
-Thanks to everyone who sends logs and tries test versions, for 0.7 to 0.8.6 above all IIIap, Andy Tran, Babizi Games, BigBlackClark0318, Breezyboy, Delta, chryss, Dan300087, Dante, diaodawusuowei, FYZ, GosuC4tch3r, iamtooshaar, K2BP, KRN, lgc2935, nash333, Odonic, Pro Rat, REF4IK, Rithy-T, s0j0urn3r4, Tolya and Void. Code from outside: [poyrazmuhasebe](https://github.com/poyrazmuhasebe) (buttons as keys, sound of videos, sizes before an installation, the on-screen controller from the start, fixes for copies from other stores, a list of games that survives a restart, Slay the Spire 2, games on the home screen).
+Thanks to everyone who sends logs and tries test versions, for 0.7 to 0.8.7 above all IIIap, Alejandro Hernández, Andy Tran, Babizi Games, BigBlackClark0318, Breezyboy, Delta, chryss, Dan300087, Dante, diaodawusuowei, dx, FYZ, GosuC4tch3r, iamtooshaar, K2BP, KRN, lgc2935, nash333, Odonic, Pro Rat, REF4IK, Rithy-T, s0j0urn3r4, Tolya, Void and Xav. Code from outside: [poyrazmuhasebe](https://github.com/poyrazmuhasebe) (buttons as keys, sound of videos, sizes before an installation, the on-screen controller from the start, fixes for copies from other stores, a list of games that survives a restart, Slay the Spire 2, games on the home screen).
 
 The idea of giving frames straight to Android's display was first shown by Pipetto's [DisplayX](https://github.com/Pipetto-crypto/DisplayX); none of its code is used. The idea of telling a game which processor cores it has comes from StevenMXZ's Winlator Ludashi, first seen [here](https://github.com/StevenMXZ/Winlator-Ludashi/commit/cd656172adf893e77ce2d2c83eff9dcf7667e187). The full list with licences is in [docs/CREDITS.md](docs/CREDITS.md).
 
