@@ -754,21 +754,16 @@ fun SavesSheet(activity: MainActivity, game: GameEntry, onClose: () -> Unit, onC
             Toast.makeText(activity, r.fold({ if (it == null) "Nothing to back up yet" else done }, { it.message ?: "That did not work" }), Toast.LENGTH_LONG).show()
         }
     }
-    // What was brought in is offered for use at once.
-    fun bring(f: File) {
-        busy = true
-        scope.launch {
-            val r = runCatching { withContext(Dispatchers.IO) { Saves.take(game, f) } }
-            busy = false; mode = ""; list = Saves.list(game); version++
-            r.onSuccess { ask = it }.onFailure { Toast.makeText(activity, it.message ?: "That did not work", Toast.LENGTH_LONG).show() }
-        }
-    }
+    // A game that stands still behind the app would write its own over what is put there.
+    fun put(what: () -> Saves.Backup) = run("Restored") { if (Move.plays(game)) throw java.io.IOException("Close the game first"); Saves.restore(game, what().file); Unit }
+    // What was brought in is put into the game at once; what was there before stays as a backup.
+    fun bring(f: File) = put { Saves.take(game, f) }
     val others by produceState(emptyList<File>(), version) { value = withContext(Dispatchers.IO) { runCatching { Saves.others(game) }.getOrDefault(emptyList()) } }
     val chosen = ask
     when {
         busy -> Sheet(game.name, {}) { LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp)) }
         chosen != null -> Sheet(day(chosen.date), { ask = null }) {
-            Line("Restore") { run("Restored") { Saves.restore(game, chosen.file); Unit } }
+            Line("Restore") { put { chosen } }
             if (!game.mac) Line("Export for Bannerlator") { run("Saved in Download/Winlator/Backups/GameSaves") { Saves.export(game, chosen.file) } }
             Line("Delete", warn = true) { chosen.file.delete(); list = Saves.list(game); ask = null }
         }

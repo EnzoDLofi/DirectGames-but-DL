@@ -6,7 +6,7 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 - Why: Xav's save zip from BannerHub was imported, but the game did not load it. Hollow Knight: Silksong keeps its saves in a folder named after the account: the short number at Steam, "default" elsewhere (Team Cherry's help page). Which version he had is not known yet.
 - `Saves.rooms`: when a backup of another app is taken in, such a folder gets the name of the one this copy of the game wrote into last; never started here: "default", or the same number for a Steam copy. Only for Silksong so far.
 - Tried on the Odin 3 Portal with a made-up GameHub zip through the pages: its files lie in "default" after Restore. App run 53044423853, all green.
-- **Next:** main = owner's word. Idea: after an import the page shows only a date and "Restore"; easy to miss.
+- After an import the page showed only a date and "Restore", which was easy to miss: Import now puts the saves into the game right away (owner's word), and the saves from before stay as a backup. While the game runs, both say "Close the game first".
 
 ## 2026-12-31 — 0.8.7 (version code 47)
 - App build 8644288d, run 53042696993; parts-a479345c. Text: docs/releases/0.8.7.md; README brought up to date with one new picture (a PlayStation 2 game with its own buttons).
