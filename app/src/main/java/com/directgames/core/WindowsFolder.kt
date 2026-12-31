@@ -160,7 +160,7 @@ object WindowsFolder {
                     for (name in wrapped) File(d, name).delete()
                     if (own.isFile) link(was, own)
                     DirectX.wrapper(game)?.let { w ->
-                        for (f in w.listFiles().orEmpty()) if (f.extension == "ini") f.copyTo(File(d, f.name), overwrite = true) else link(File(d, f.name), f)
+                        for (f in w.listFiles().orEmpty()) if (f.extension == "ini") f.copyTo(File(d, f.name), overwrite = true).also { i -> DirectX.told(game)?.let(i::appendText) } else link(File(d, f.name), f)
                         if (own.isFile) link(File(d, "ddraw_.dll"), own)
                     }
                 }

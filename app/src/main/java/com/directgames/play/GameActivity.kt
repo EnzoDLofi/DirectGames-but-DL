@@ -299,19 +299,26 @@ class GameActivity : PlayScreen() {
             if (ending) r.stop()
             // Wine's desktop stays open when the game is gone, so the game itself is watched.
             var quiet = 0
+            var again = false
             // Kept here: the count goes with the game's window.
             var frames = 0L
+            var unseen = 0L; var hides = 0
             while (r.isAlive() && quiet < 5) {
                 Thread.sleep(1000)
                 if (still) continue
                 val s = Screen.stats()
+                // It draws, but has made its window small before anything was to be seen. There is no taskbar to bring it back.
+                // Black windows it paints meanwhile do not count.
+                hides = if (s.firstMs == 0L && !s.windows && s.hidden > unseen) hides + 1 else 0
+                unseen = s.hidden
+                if (hides == 4 && !ending && !desktop && program == null && com.directgames.core.DirectX.hides(entry)) { again = true; break }
                 frames = maxOf(frames, s.frames)
                 val early = System.currentTimeMillis() - began < 8_000
                 quiet = if (early || s.windows || r.gameRuns()) 0 else quiet + 1
             }
-            val shown = frames > 0
+            val shown = frames > 0 && !again
             if (shown || ending) ui.post { closing() }
-            val why = refused ?: lacks?.takeIf { missing(r) } ?: r.reason(java.io.File(entry.exe).parentFile)
+            val why = if (again) "it has hidden its window; once more with another DirectDraw" else refused ?: lacks?.takeIf { missing(r) } ?: r.reason(java.io.File(entry.exe).parentFile)
             if (entry.origin?.store == StoreId.XBOX && entry.origin.options["saves"] == "on" && !desktop && program == null) {
                 ui.post { step = "Syncing saves with Xbox" }
                 runCatching { Shelf.store(StoreId.XBOX).ask("saves", Launch.args(entry).put("wine", r.toJson().get("wine")).put("env", r.toJson().get("env")), "saves") }.onFailure { android.util.Log.w("DirectGames", "saves", it) }
@@ -328,6 +335,11 @@ class GameActivity : PlayScreen() {
             runCatching { writer.awaitTermination(2, java.util.concurrent.TimeUnit.SECONDS) }
             if (shown && !desktop && program == null) Components.chosen(PartType.DRIVER, entry.parts[PartType.DRIVER])?.let { d -> runCatching { com.directgames.core.Shaders.played(Runner.caches(entry), d) }.onFailure { android.util.Log.w("DirectGames", "shaders", it) } }
             Logs.end(this, r.record, entry, frames, if (ending) ended else if (shown) "by itself" else why)
+            if (again && !ending) {
+                runner = null
+                play(entry, extra)
+                return
+            }
             // The log names a file we can bring: get it and try once more.
             if (!shown && !ending && !desktop && missing != null && missing !in extra && missing !in Runner.windowsParts(entry)) {
                 runner = null
@@ -501,7 +513,7 @@ class GameActivity : PlayScreen() {
                 else if (fullAt == 0L) {
                     progress = l.at(now - startedAt, there, s.built)
                     if (there && !preparing(s)) { l.done(s.built); progress = 1f; fullAt = now }
-                } else if (now - fullAt >= 250) { loading = false; step = ""; longUntil = now + LONG_MS; if (!desktop) hudOn = true }
+                } else if (now - fullAt >= 100) { loading = false; step = ""; longUntil = now + LONG_MS; if (!desktop) hudOn = true }
             }
             if (longStart && !loading && System.currentTimeMillis() > longUntil) longStarted()
             speed.tell(if (paused || leaving || ending || problem != null) Speed.State.NONE else if (loading) Speed.State.STARTING else Speed.State.PLAYING)
@@ -625,7 +637,7 @@ class GameActivity : PlayScreen() {
         if (s.built != built) { built = s.built; builtAt = now }
         // The first time there is no list yet, and a game that builds all the time must not wait for ever.
         if (!known || now - pictureAt > 60_000) return false
-        return s.building > 0 || now - builtAt < 800
+        return s.building > 0 || bar?.few != true && now - builtAt < 800
     }
 
     private val writer = java.util.concurrent.Executors.newSingleThreadExecutor { t -> Thread(t, "controller log").apply { isDaemon = true } }

@@ -219,7 +219,7 @@ private fun DirectXSheet(game: GameEntry?, onClose: () -> Unit, onAdd: (() -> Un
     val type = PartType.DXVK
     fun part(n: String?) { if (game != null) keep { it.copy(parts = if (n == null) it.parts - type else it.parts + (type to n)) } else Settings.setPart(type, n); version++; onChange() }
     // What is the same as in general is not kept, so that it follows.
-    fun set(d: DirectX, v: String?) { if (game != null) keep { it.copy(directX = if (v == null || v == d.of(null)) it.directX - d else it.directX + (d to v)) } else Settings.setDirectX(d, v?.takeIf { it != d.usual }); version++; onChange() }
+    fun set(d: DirectX, v: String?) { if (game != null) keep { it.copy(directX = if (v == null || v == d.given(game)) it.directX - d else it.directX + (d to v)) } else Settings.setDirectX(d, v?.takeIf { it != d.usual }); version++; onChange() }
     remove?.let { p -> RemovePart(p, { remove = null }) { if (Settings.part(type) == p.name) part(null); remove = null }; return }
     Sheet(type.title, onClose, bottom = if (onAdd != null) ({ PillButton("Add", main = true) { onAdd() } }) else null) {
         version.let {
