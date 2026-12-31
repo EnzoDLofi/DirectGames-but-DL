@@ -2,6 +2,15 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-31 — Two testers' games: SDL 3 on Mali, Windows' usual fonts (feat/sdl-clip, feat/windows-fonts; not merged)
+
+- **Why:** Fields of Mistria ended without a picture on a Mali-G610 (BigBlackClark0318); Dead Frontier 2 answered every e-mail address with "must be between 3 and 255 characters long" (Odonic).
+- **SDL 3 (bc6b1760, feat/sdl-clip):** SDL's graphics part turns down a driver without clip distances, newer ones also one that cannot write from the vertex stage. That Mali driver has neither. Programs that name themselves "SDLGPU" are now told both are there, and the driver is not asked for them (native/dgvk/src/sdl.rs).
+  - Proven on the Red Magic with a driver made to look so (tmp/sdl-proof) and a small test program: without the fix SDL 3.2.0 and 3.4.22 find no device and the app says "The game ended before it showed a picture"; with it both show all 200 pictures. NOT tried on a Mali phone; a shader that really uses clip distances is not covered.
+- **Fonts (92ae07eb, feat/windows-fonts, has the other fix too):** the game puts each letter into a hidden text field and measures it; without Arial all are nothing wide, and it shows the message about the length. Every game's Windows now has Arial, Times New Roman and Courier New: the Liberation fonts 2.1.5 under those names (pack/fonts.py), as in Proton. A font the game brought stays. The app grows by about 2.3 MB.
+  - Proven on the Red Magic with Dead Frontier 2: the same typed text gave the old message in 0.8.5 and "The email you have entered is not valid" with the fonts, which is right for "abcdef". A real sign-in was not tried.
+- **CI:** app 52971877132, 52975050936 green. **Next:** merge = user's word; both testers' answers.
+
 ## 2026-12-31 — Pull requests #35, #36, #37 merged (all by poyrazmuhasebe)
 - #35 Slay the Spire 2: .NET without its guard for new code, and Vulkan (issue #33). #36 tiles keep their column, late Retro sound is dropped at once (#22). #37 "Add to home screen" (#30); other apps may start a game of the library by its id, wanted for frontends (#25).
 - Joined build 890988ad, app run 52962642395 green, same tree as main 47e5a880. Odin 3 Portal: recomps grid four rows down and three up in one column; PLAY with the app closed starts the game, with another one running that one comes back; Retro (Master System) with 2x and back: "0 times too much". Not tried: Android's own question where to put the icon.
