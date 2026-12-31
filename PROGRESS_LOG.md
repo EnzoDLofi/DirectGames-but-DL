@@ -2,6 +2,14 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-31 — KOTOR's black world, controller layouts, "Switch to" (main, 10:05 AM EST)
+- Knights of the Old Republic 1 + 2: with the game's own "Frame Buffer Effects" only menus and texts were seen. `core/OwnOptions.kt` sets `Frame Buffer=0` once; what the player changes later stays. KOTOR 1 device-proven on the Odin, KOTOR 2 not tried.
+- `PadMap.made`: a layout "For this game" for both (walk, camera with the right mouse button, talks and menus). Proven with a simulated controller from the main menu to the first room.
+- `PadAsk`: before a game without controller support starts, the buttons as keys are offered once. Only where the store's page is certain and tells about controllers (Steam, GOG). "Buttons as keys" stands at the top of Controls.
+- Tasks: "Switch to" (#34), also for a covered or minimised window. Console windows have none (they belong to conhost).
+- App run 52986501391, all green; parts-d330d29c. Main before: refs/backup/20261231/main-before-pad-layouts.
+- Open: a click on a covered window does not raise it (Wine: a window that is its program's active one stays where it is; `pActivateWindow` is not used by our display part). KOTOR stays black after being minimised, its own weakness.
+
 ## 2026-12-31 — Hades and other games that try a graphics device no longer close on Mali (fix/mali-first-device, merged)
 - Why: Hades closed after 6 s without a picture on a Mali-G57 (Void, Infinix X6711, 0.8.3). All logs end inside vkDestroyDevice, most with "FORTIFY: pthread_mutex_lock called on a destroyed mutex".
 - Cause: the shaders that convert PC textures are built ahead on a thread of their own, with our pipeline cache. When a device went away the cache was destroyed first and the thread was waited for afterwards. A game that makes a device to try and drops it at once hits that every time. Only where textures are converted (Mali and the like).
