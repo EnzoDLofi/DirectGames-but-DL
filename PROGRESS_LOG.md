@@ -2,6 +2,12 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-30 6:57 PM EST — The controller on the second screen can be changed (feat/second-pad-layout, main)
+- Why: IIIap, 5:50 PM: "all seems good. if touch controls would be configurable, you can get a cookie"; before, about the stick: "i meant only stick". Owner, 6:42 PM: yes, for 0.8.5.
+- A pencil on that page opens what the buttons over the game have as well: choose a layout, make an own one, edit, get, share, delete (LayoutLines, LayoutEditor). One for all games (Settings.padLayout). "One large stick" is ready to take, a new text in all languages.
+- 0d6713b4, app run 52864356264 green, signed test app run 52864985399. On a Retroid Pocket Duo, with its own controller connected: the large stick reaches the game all the way to both sides and back; Y dragged, L3 deleted, the left stick at 250 %, all of it there after a new start. No crash.
+- Not tried: old consoles, streams, a second screen held upright.
+
 ## 2026-12-30 6:07 PM EST — Recommended drivers without a new version of the app (main, version 0.8.5, NOT released)
 - Owner, 5:35 PM: a recommended driver "that auto updates if we choose any time", as SteamLite does; 5:44 PM: the Linux driver of anti-cheat games alone, too; 6:05 PM: "merge to main".
 - online/recommended.json on main is read when the app opens, at most hourly (core/Recommended.kt). `driver`: fetched at once, for who leaves the choice to us. `linuxDriver`: fetched right before a game with Easy Anti-Cheat (DG_DRIVER points to it). `linux`: the whole package, only when more changes. Only files from github.com/The412Banner, with size and sha256; `app` = lowest version code. Putting old lines back is the way back; a new version of the app begins with its own parts.

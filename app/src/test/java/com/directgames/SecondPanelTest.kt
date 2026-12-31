@@ -216,6 +216,31 @@ class SecondPanelTest {
         assertTrue(!lib.toJson(g).has("second"))
     }
 
+    @Config(qualifiers = "w640dp-h480dp-land-320dpi") @Test fun `the controller can be changed`() {
+        val lay = com.directgames.play.Layout; val set = com.directgames.core.Settings
+        page { PadPage({}) {} }
+        rule.onNodeWithContentDescription("Edit").performClick(); rule.waitForIdle(); shot("second-pad-choose")
+        rule.onNodeWithText("One large stick").performScrollTo().performClick(); rule.waitForIdle(); shot("second-pad-stick")
+        val stick = lay.of(set.padLayout); assertEquals(1, stick.items.size); assertTrue(stick.own)
+        // It fits every screen, and is made only once.
+        for ((w, h) in listOf(448f to 310f, 616f to 385f)) stick.controls(w, h, 1f).first { it.kind == com.directgames.play.Kind.STICK }.let { assertTrue("$w x $h: ${it.r}", it.y - it.r >= 0 && it.y + it.r <= h && it.r > 80) }
+        assertEquals(stick.id, lay.stick().id)
+
+        // Back to the usual one, and an own copy of that to be changed.
+        rule.onNodeWithContentDescription("Edit").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Button layout").performClick(); rule.waitForIdle(); rule.onAllNodesWithText("Controller").onLast().performClick(); rule.waitForIdle()
+        assertEquals(null, set.padLayout)
+        rule.onNodeWithText("Make my own").performClick(); rule.waitForIdle(); shot("second-pad-edit")
+        val own = lay.of(set.padLayout); assertTrue(own.own && own.items.size > 12)
+        rule.onNodeWithText("Add").performClick(); rule.waitForIdle(); rule.onNodeWithText("Stick").performClick(); rule.waitForIdle()
+        assertEquals(own.items.size + 1, lay.of(set.padLayout).items.size)
+        rule.onNodeWithText("Delete").performClick(); rule.waitForIdle()
+        assertEquals(own.items.size, lay.of(set.padLayout).items.size)
+        rule.onNodeWithText("Done").performClick(); rule.waitForIdle()
+        rule.onNodeWithContentDescription("Edit").assertIsDisplayed()
+        lay.remove(own); lay.remove(stick); set.padLayout = null
+    }
+
     @Config(qualifiers = "w472dp-h411dp-land-420dpi") @Test fun `a controller for who has none`() {
         val got = ArrayList<com.directgames.play.PadState?>(); page { PadPage({ got += it }) {} }; shot("second-pad")
         assertTrue(rule.onRoot().getUnclippedBoundsInRoot().bottom > 0.dp)

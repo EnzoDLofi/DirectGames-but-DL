@@ -43,6 +43,7 @@ import com.directgames.play.Board
 import com.directgames.play.Deck
 import com.directgames.play.Drawing
 import com.directgames.play.Layout
+import com.directgames.play.LayoutEditor
 import com.directgames.play.Names
 import com.directgames.play.OnScreen
 import com.directgames.play.PadState
@@ -229,17 +230,42 @@ fun BoardPage(touch: Touch, onPress: (Set<Int>) -> Unit, onText: (String) -> Uni
 
 private val SolidKey = Brush.linearGradient(listOf(Color(0xFF2E3547), Color(0xFF282F40)))
 
-/** A whole controller for who has none, while the game is on another screen. */
+/** A controller to touch, the whole one or what the user has made of it (Settings.padLayout), for all games. */
 @Composable
 fun PadPage(send: (PadState?) -> Unit, onMenu: () -> Unit) {
     val now by rememberUpdatedState(send)
     val menu by rememberUpdatedState(onMenu)
-    AndroidView({ c ->
-        OnScreen(c, { s -> now(s) }, Touch({ _, _, _, _ -> }, { _, _ -> }), { false }) { menu() }.apply {
-            solid = true
-            // A finger beside the buttons is none.
-            direct = { _, _, _ -> }
-            layout = Layout(Layout.PAD, "Controller", emptyList(), built = { w, h, size -> if (h > w) Upright.pc.controls("", w, h, size, 0f) else controls(w, h, size) })
-        }
-    }, Modifier.fillMaxSize(), onRelease = { it.release(); now(null) })
+    val usual = remember { Layout(Layout.PAD, "Controller", emptyList(), built = { w, h, size -> if (h > w) Upright.pc.controls("", w, h, size, 0f) else controls(w, h, size) }) }
+    // One that has been deleted in the meantime is the usual one again.
+    fun of(id: String?) = if (id == null || id == Layout.PAD) usual else Layout.of(id).takeIf { it.id == id } ?: usual
+    var id by remember { mutableStateOf(Settings.padLayout) }
+    var view by remember { mutableStateOf<OnScreen?>(null) }
+    var choosing by remember { mutableStateOf(false) }
+    var editor by remember { mutableStateOf<LayoutEditor?>(null) }
+    fun take(to: String?) { id = to?.takeIf { it != Layout.PAD }; Settings.padLayout = id; view?.let { it.release(); it.layout = of(id) } }
+    Box(Modifier.fillMaxSize()) {
+        AndroidView({ c ->
+            OnScreen(c, { s -> now(s) }, Touch({ _, _, _, _ -> }, { _, _ -> }), { false }) { menu() }.apply {
+                solid = true
+                // A finger beside the buttons is none.
+                direct = { _, _, _ -> }
+                layout = of(id)
+                view = this
+            }
+        }, Modifier.fillMaxSize(), onRelease = { it.release(); now(null) })
+        val e = editor
+        if (e != null) EditorPanel(e)
+        else Box(Modifier.align(Alignment.TopCenter).size(34.dp).alpha(0.45f).choice(RoundedCornerShape(50)) { view?.release(); choosing = true }.semantics { contentDescription = "Edit" }, contentAlignment = Alignment.Center) { Image(painterResource(R.drawable.pencil), null, Modifier.size(17.dp)) }
+    }
+    if (choosing) Sheet("Controller", { choosing = false }) {
+        LayoutLines(id ?: Layout.PAD, false, {
+            choosing = false
+            view?.let { v ->
+                val (w, h) = v.sizeDp
+                if (!v.layout.own && w > 0) take(Layout.copy(v.layout, w, h).id)
+                if (v.layout.own) editor = LayoutEditor(v) { editor = null }
+            }
+        }) { take(it) }
+        Line("One large stick") { take(Layout.stick().id); choosing = false }
+    }
 }
