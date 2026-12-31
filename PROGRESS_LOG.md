@@ -2,6 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-31 — 0.8.6 (version code 46)
+- App build e96d3177, run 52995239385, all green; parts-d330d29c. Text: docs/releases/0.8.6.md; README brought up to date with three new pictures.
+- Tried as a test version on the Odin 3 Portal: update over 0.8.5, library, the recommended driver 20261231-r4 fetched by itself, Knights of the Old Republic and DiRT Showdown to their menus.
+- Known: the shader builder crashes at the end of its parts with drivers 20261230-r4 and 20261231-r4 (tu_CreateGraphicsPipelines, NULL + 0x158); the games run, a few shaders are built later.
+
 ## 2026-12-31 — The question about controllers can be switched off (main, 10:24 AM EST)
 - Third answer "Don't ask for any game" (`Settings.askKeys`); the way back is Settings > Controls > "Ask when a game has no controller support".
 - With a real keyboard connected the question does not come (`PadAsk.keyboard`). Not remembered, so it comes once that is unplugged.
