@@ -27,7 +27,7 @@ class Kit(
     /** The stick lies where the thumb rests, the cross below it. */ val stickFirst: Boolean = false, val stick: Boolean = false, val second: Boolean = false,
     /** A second cross, up, right, down, left. */ val cross: List<Int> = emptyList(), val select: Boolean = true,
     /** The numbers are those of a real controller's buttons (play/Controls.kt), not libretro's. */ val plain: Boolean = false,
-    /** The colours of [faces], where they are not told by their signs. */ val inks: List<Long> = emptyList(), /** Its sticks can be pressed. */ val thumbs: Boolean = false,
+    /** The colours of [faces], where they are not white. */ val inks: List<Long> = emptyList(), /** Its sticks can be pressed. */ val thumbs: Boolean = false,
 ) {
     private val low get() = stick || second || cross.isNotEmpty()
 
@@ -72,7 +72,8 @@ class Kit(
         return out + menu(w, h, s).copy(y = low(34f))
     }
 
-    private fun ink(i: Int) = inks.getOrNull(i)?.toInt()
+    /** White, unless the console has colours there; a PlayStation's signs have theirs themselves. */
+    private fun ink(i: Int): Int? = if (plain || faces[i].second in Control.SIGNS) null else (inks.getOrNull(i) ?: 0xFFE6ECF5).toInt()
 
     /** What presses a button of the console: what the user has put on another one is pressed there. */
     private fun acts(console: String): (Int) -> Int {

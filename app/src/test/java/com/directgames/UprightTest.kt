@@ -77,6 +77,8 @@ class UprightTest {
         // A PlayStation's buttons lie where a controller's do, and have their signs' colours.
         for ((sign, its) in listOf("✕" to "A", "○" to "B", "□" to "X", "△" to "Y", "L1" to "L1", "R2" to "R2", "L3" to "L3")) { val a = ps2.single { it.label == sign }; val b = pad.single { it.id == its }; assertEquals(sign, listOf(b.acts, b.x, b.y, b.r), listOf(a.acts, a.x, a.y, a.r)) }
         assertEquals(4, ps2.filter { it.label in com.directgames.play.Control.SIGNS }.map { it.colour }.toSet().size)
+        assertEquals("a Mega Drive's letters are all white", setOf(0xFFE6ECF5.toInt()), Upright.across("genesis", "").controls(891f, 411f, 1f).filter { it.kind == Kind.BUTTON }.map { it.colour }.toSet())
+        assertEquals("a PC's controller keeps its colours", 4, Upright.pc { 300f }.controls(411f, 891f, 1f).filter { it.face }.map { it.colour }.toSet().size)
         assertEquals(listOf("B", "A"), Upright.across("gb", "").controls(891f, 411f, 1f).filter { it.kind == Kind.BUTTON && it.label.length == 1 }.map { it.label })
     }
 
