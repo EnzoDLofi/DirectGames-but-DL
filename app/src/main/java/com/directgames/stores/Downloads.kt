@@ -170,7 +170,7 @@ object Downloads {
         val mac = if (i.game.mac) com.directgames.core.Mac.main(i.folder)?.also { b -> com.directgames.core.Mac.problem(b)?.let { throw StoreProblem(it) } } ?: throw StoreProblem("The game is loaded, but its program was not found") else null
         val exe = mac?.executable ?: r.optString("exe").takeIf { it.isNotEmpty() && it != "null" }?.let { File(i.folder, it) } ?: com.directgames.core.GameFinder.main(i.folder) ?: throw StoreProblem("The game is loaded, but its program was not found")
         val old = Library.load().firstOrNull { it.id == i.id }
-        val origin = Origin(i.game.store, i.game.app, r.optString("version"), (old?.origin?.options ?: emptyMap()) + options + mapOf("place" to i.folder.path) + (if (mac != null) mapOf("os" to Owned.MAC) else emptyMap()) + (i.language?.let { mapOf("language" to it) } ?: emptyMap()) + if (i.extras.isEmpty()) emptyMap() else mapOf("extras" to i.extras.joinToString("\n")))
+        val origin = Origin(i.game.store, i.game.app, r.optString("version"), (old?.origin?.options ?: emptyMap()) - "branch" + (i.game.release?.let { mapOf("branch" to it) } ?: emptyMap()) + options + mapOf("place" to i.folder.path) + (if (mac != null) mapOf("os" to Owned.MAC) else emptyMap()) + (i.language?.let { mapOf("language" to it) } ?: emptyMap()) + if (i.extras.isEmpty()) emptyMap() else mapOf("extras" to i.extras.joinToString("\n")))
         val entry = old?.copy(exe = exe.path, origin = origin) ?: GameEntry(i.id, i.game.title, exe.path, r.optString("arguments"), steam = i.game.steam, origin = origin, mac = mac != null)
         Library.put(entry)
         finished?.invoke(entry)

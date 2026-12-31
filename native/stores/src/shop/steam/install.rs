@@ -37,8 +37,15 @@ pub fn app(game: &Owned) -> Res<u32> { game.app.parse().ok().or(game.steam).filt
 struct Game { info: Arc<KVNode>, depots: Vec<Depot>, extras: Vec<Extra>, owned: HashSet<u32> }
 struct Extra { id: u32, name: String, on: bool }
 
+/// A developer can take a release away at any time. Nothing else is taken in its place without the user's word.
+pub fn there(info: &KVNode, build: &Build) -> Res<()> {
+    if build.branch != "public" && info::build_on(info, &build.branch).is_empty() { return Err(says("Steam no longer offers this release")); }
+    Ok(())
+}
+
 fn game(s: &Session, lib: &Library, app: u32, new: bool, build: &Build) -> Res<Game> {
     let info = lib.info(s, app, new)?;
+    there(&info, build)?;
     let owned = library::ids(&lib.licensed(s)?);
     let mut depots = info::depots(app, &info, build);
     depots.retain(|d| d.dlc == 0 || owned.contains(&d.dlc));
@@ -310,7 +317,7 @@ pub fn install(s: &Session, lib: &Library, app: u32, build: &Build, wish: &Wish,
 
     // Extras that have no files are there by belonging to the account.
     let has: HashSet<u32> = g.owned.iter().copied().filter(|o| extras.contains(o) || !g.depots.iter().any(|d| d.dlc == *o)).collect();
-    let mut programs = info::programs(&g.info, &has);
+    let mut programs = info::programs(&g.info, &has, &build.branch);
     for p in &mut programs { if let Some(real) = find(folder, &p.exe) { p.exe = real.strip_prefix(folder).ok().and_then(|r| r.to_str()).unwrap_or(&p.exe).to_string(); } }
     let there: Vec<_> = programs.iter().filter(|p| folder.join(&p.exe).is_file()).cloned().collect();
     let programs: Vec<Value> = there.iter().map(|p| p.write()).collect();

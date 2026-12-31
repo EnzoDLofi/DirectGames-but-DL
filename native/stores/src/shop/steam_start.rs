@@ -110,7 +110,9 @@ pub fn lite(start: &mut Start, me: &Account, game: &Game, social: bool, port: Op
     let manifest = |app: u32, title: &str| {
         let line = |k: &str, v: &str| format!("\t\"{k}\"\t\t\"{}\"\n", quoted(v));
         let block = |k: &str, inside: String| format!("\t\"{k}\"\n\t{{\n{inside}\t}}\n");
-        let words = format!("\t{}", line("language", &game.language));
+        let mut words = format!("\t{}", line("language", &game.language));
+        // Another release than the public one, and Steam's client is to know: else it takes the game for out of date.
+        if let Some(b) = start.options.get("branch").and_then(Value::as_str).filter(|b| app == game.app && !b.is_empty()) { words += &format!("\t{}", line("BetaKey", b)); }
         ["\"AppState\"\n{\n".into(), line("appid", &app.to_string()), line("universe", "1"), line("LauncherPath", &format!("{STEAM}\\steam.exe")), line("name", title), line("StateFlags", "4"), line("installdir", &folder),
             line("LastOwner", &me.id.to_string()), block("InstalledDepots", String::new()), block("UserConfig", words.clone()), block("MountedConfig", words), "}\n".into()].concat()
     };

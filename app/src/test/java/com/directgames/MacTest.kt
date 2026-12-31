@@ -76,6 +76,17 @@ class MacTest {
         assertEquals("mine", File(c, "users/x/Documents/s").readText())
     }
 
+    @Test fun `a game keeps the release it was asked for in`() {
+        val g = com.directgames.stores.Owned(com.directgames.stores.StoreId.STEAM, org.json.JSONObject().put("app", "1520").put("data", org.json.JSONObject().put("own", 1)))
+        assertNull(g.release); assertSame(g, g.on(null))
+        val old = g.forMac().on("legacy")
+        assertEquals(listOf("legacy", "true", "1"), listOf(old.release, "${old.mac}", old.json.getJSONObject("data").getString("own")))
+        assertNull(old.on(null).release); assertTrue(old.on(null).mac)
+        assertNull(g.on("public").release)
+        // The other stores have no such thing.
+        assertNull(com.directgames.stores.Owned(com.directgames.stores.StoreId.EPIC, org.json.JSONObject().put("app", "x")).on("legacy").release)
+    }
+
     @Test fun `the store is asked once a month for a Mac version`() {
         val usual = com.directgames.core.Details.askMac
         try {
