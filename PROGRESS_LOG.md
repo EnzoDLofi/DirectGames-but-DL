@@ -2,10 +2,12 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
-## 2026-12-31 — Crash reports of the games in Share log (feat/crash-reports, in work)
+## 2026-12-31 — Crash reports of the games in Share log (feat/crash-reports, tried, not merged)
 - Why: Patapon 1+2 Replay (nepnep, motorola signature 27, Adreno 850, 0.8.7) ends after exactly 7 pictures at every start, with two driver families; nothing in the log says where. Another Unity game with DirectX 11 runs there, so it is this game.
 - Tried what Unity really writes, with a program of our own that starts UnityPlayer.dll and reads address 0x10 after ten seconds: no error.log, only `AppData/Local/Temp/<maker>/<game>/Crashes/Crash_<time>/crash.dmp` and a copy of Player.log. "Temp" was left out by `GameLogs`.
 - `CrashDump.kt` reads such a file (Unity, Unreal) and `game-crash.txt` tells the kind of crash, the part and place, what is on the stack, and the parts with their versions. The dump itself is not sent: it holds pieces of the game's memory.
+- Tried on the Odin 3 Portal with the program that crashes (app run 53051026771, all green): "access violation, reading 0x10", "At: Visual Maimai.exe+0x148f", the place it was made to crash. Versions such as 10.0.0.17 were taken for addresses by the cleaning; they are written 10.0.0-17 now.
+- Next: nepnep's log with this build (DirectGames-crash-report-test.apk).
 
 ## 2026-12-31 — Screen recordings with the game's sound (feat/record-sound, merged)
 - Why: the owner's recordings of games are silent. 15 of 20 since December 23 have a sound track of pure silence, on the Odin 3 Portal.

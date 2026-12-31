@@ -28,7 +28,8 @@ object CrashDump {
         val modules = streams[4]?.let { top ->
             (0 until b.getInt(top).coerceIn(0, 2000)).map { i ->
                 val p = top + 4 + 108 * i; val n = b.getInt(p + 20); val path = String(bytes, n + 4, b.getInt(n), Charsets.UTF_16LE)
-                val v = if (int(p + 24) == 0xFEEF04BDL) listOf(int(p + 32) shr 16, int(p + 32) and 0xFFFF, int(p + 36) shr 16, int(p + 36) and 0xFFFF).joinToString(".") else ""
+                // Not four numbers with points: "10.0.0.17" would be cleaned away as an address.
+                val v = if (int(p + 24) == 0xFEEF04BDL) listOf(int(p + 32) shr 16, int(p + 32) and 0xFFFF, int(p + 36) shr 16).joinToString(".") + "-" + (int(p + 36) and 0xFFFF) else ""
                 Module(b.getLong(p), int(p + 8), path.substringAfterLast('\\').substringAfterLast('/'), v)
             }
         } ?: emptyList()

@@ -1281,14 +1281,14 @@ class CoreTest {
     }
 
     /** A dump as Windows writes it: one part "Game.dll", one thread, an access violation in it. */
-    private fun dump(narrow: Boolean = false): ByteArray {
+    private fun dump(narrow: Boolean = false, small: Boolean = false): ByteArray {
         val b = java.nio.ByteBuffer.allocate(4000).order(java.nio.ByteOrder.LITTLE_ENDIAN); val base = 0x7b000000L
         b.putInt(0, 0x504D444D); b.putInt(8, 4); b.putInt(12, 32)
         for ((i, s) in listOf(7 to 100, 3 to 200, 4 to 300, 6 to 600).withIndex()) { b.putInt(32 + 12 * i, s.first); b.putInt(32 + 12 * i + 8, s.second) }
         b.putShort(100, if (narrow) 0 else 9)
         b.putInt(200, 1); b.putInt(204, 0x150); b.putLong(204 + 24, 0x10000L); b.putInt(204 + 32, 64); b.putInt(204 + 36, 3000)
         b.putInt(300, 1); b.putLong(304, base); b.putInt(312, 0x5000); b.putInt(324, 500)
-        b.putInt(328, 0xFEEF04BD.toInt()); b.putInt(336, (2022 shl 16) or 3); b.putInt(340, 52 shl 16)
+        b.putInt(328, 0xFEEF04BD.toInt()); b.putInt(336, ((if (small) 10 else 2022) shl 16) or 3); b.putInt(340, 52 shl 16)
         val name = "C:\\users\\somebody\\Game.dll".toByteArray(Charsets.UTF_16LE); b.putInt(500, name.size); name.forEachIndexed { i, c -> b.put(504 + i, c) }
         b.putInt(600, 0x150); b.putInt(608, 0xC0000005.toInt()); b.putLong(624, base + 0x148f); b.putInt(632, 2); b.putLong(640, 0); b.putLong(648, 0x10); b.putInt(764, 1000)
         if (narrow) { b.putInt(1000 + 0xC4, 0x10008); b.putInt(3004, (base + 1).toInt()); b.putInt(3012, (base + 0x222).toInt()) }
@@ -1298,13 +1298,13 @@ class CoreTest {
 
     @Test fun `a crash dump tells which part crashed`() {
         val read = com.directgames.core.CrashDump
-        for (narrow in listOf(false, true)) assertEquals(listOf("Crash: access violation, reading 0x10 (c0000005)", "At: Game.dll+0x148f", "On the stack, newest first: Game.dll+0x222", "Parts: Game.dll 2022.3.52.0", ""), read.read(dump(narrow))!!.lines())
+        for (narrow in listOf(false, true)) assertEquals(listOf("Crash: access violation, reading 0x10 (c0000005)", "At: Game.dll+0x148f", "On the stack, newest first: Game.dll+0x222", "Parts: Game.dll 2022.3.52-0", ""), read.read(dump(narrow))!!.lines())
         assertEquals(null, read.read("no dump, but long enough to look like one".toByteArray()))
         val d = java.nio.file.Files.createTempDirectory("dump").toFile()
         val cut = File(d, "cut.dmp").apply { writeBytes(dump().copyOf(610)) }; assertEquals(null, read.read(cut))
         // Unity's report lies in "Temp", of which nothing else is wanted.
         fun put(n: String, b: ByteArray, t: Long = 9_000L) = File(d, "c/users/xuser/AppData/Local/$n").apply { parentFile!!.mkdirs(); writeBytes(b); setLastModified(t) }
-        put("Temp/Maker/Game/Crashes/Crash_2/crash.dmp", dump()); put("Temp/Maker/Game/Crashes/Crash_2/Player.log", "Crash!!!".toByteArray())
+        put("Temp/Maker/Game/Crashes/Crash_2/crash.dmp", dump(small = true)); put("Temp/Maker/Game/Crashes/Crash_2/Player.log", "Crash!!!".toByteArray())
         put("Temp/Maker/Game/Crashes/Crash_1/crash.dmp", dump(), 1_000L); put("Temp/Maker/Game/other/x.log", "x".toByteArray()); put("Temp/setup.log", "x".toByteArray())
         val to = File(d, "to").apply { mkdirs() }; val logs = com.directgames.core.GameLogs
         logs.bring(File(d, "c"), null, 5_000L, to)
