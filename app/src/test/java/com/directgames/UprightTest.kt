@@ -124,7 +124,7 @@ class UprightTest {
             val v = OnScreen(a, {}, Touch({ _, _, _, _ -> }, { _, _ -> }), { false }) {}
             fun lay() { v.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY)); v.layout(0, 0, w, h) }
             a.setContentView(v); lay(); shadowOf(android.os.Looper.getMainLooper()).idle()
-            v.layout = Upright.across(id, ""); lay(); assertTrue(v.layout.pad)
+            v.layout = Upright.across(id, ""); lay(); v.build(); lay(); assertTrue(v.layout.pad)
             val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val wide = minOf(h * shape, w.toFloat())
             Canvas(b).apply { drawColor(Color.BLACK); drawRect((w - wide) / 2, 0f, (w + wide) / 2, h.toFloat(), Paint().apply { color = 0xFF4A6072.toInt() }); v.draw(this) }
             File("build/shots").apply { mkdirs() }.resolve("across-$id.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) }
