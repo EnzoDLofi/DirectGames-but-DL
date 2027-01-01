@@ -1176,7 +1176,6 @@
 "Tools": "Nástroje",
 "The first start takes a few minutes": "První spuštění trvá několik minut",
 "Servers": "Servery",
-"People playing": "S hráči",
 "Near me": "Poblízku",
 "Favorites": "Oblíbené",
 "Join": "Připojit",
@@ -1185,9 +1184,9 @@
 "All maps": "Všechny mapy",
 "No favorites yet": "Zatím nic oblíbeného",
 "No servers found": "Žádné servery nenalezeny",
-"1 server with made-up player numbers is hidden": "1 server se smyšleným počtem hráčů je skrytý",
-"{#} servers with made-up player numbers are hidden": "Skryté servery se smyšleným počtem hráčů: {#}",
 "Bots": "Boti",
 "This game has no such servers": "Tato hra takové servery nemá",
-"Steam's answer cannot be read": "Odpověď Steamu nelze přečíst"
+"Steam's answer cannot be read": "Odpověď Steamu nelze přečíst",
+"Not full": "Není plný",
+"Not empty": "Není prázdný"
 }

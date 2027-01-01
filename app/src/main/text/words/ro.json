@@ -1176,7 +1176,6 @@
 "Tools": "Instrumente",
 "The first start takes a few minutes": "Prima pornire durează câteva minute",
 "Servers": "Servere",
-"People playing": "Cu jucători",
 "Near me": "Lângă mine",
 "Favorites": "Favorite",
 "Join": "Intră",
@@ -1185,9 +1184,9 @@
 "All maps": "Toate hărțile",
 "No favorites yet": "Încă nu există favorite",
 "No servers found": "Nu s-au găsit servere",
-"1 server with made-up player numbers is hidden": "1 server cu număr de jucători inventat este ascuns",
-"{#} servers with made-up player numbers are hidden": "{#} servere cu numere de jucători inventate sunt ascunse",
 "Bots": "Boți",
 "This game has no such servers": "Acest joc nu are astfel de servere",
-"Steam's answer cannot be read": "Răspunsul Steam nu poate fi citit"
+"Steam's answer cannot be read": "Răspunsul Steam nu poate fi citit",
+"Not full": "Nu e plin",
+"Not empty": "Nu e gol"
 }

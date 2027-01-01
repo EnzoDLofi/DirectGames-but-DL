@@ -1176,7 +1176,6 @@
 "Tools": "Werkzeuge",
 "The first start takes a few minutes": "Der erste Start dauert ein paar Minuten",
 "Servers": "Server",
-"People playing": "Mit Spielern",
 "Near me": "In der Nähe",
 "Favorites": "Favoriten",
 "Join": "Beitreten",
@@ -1185,9 +1184,9 @@
 "All maps": "Alle Karten",
 "No favorites yet": "Noch keine Favoriten",
 "No servers found": "Keine Server gefunden",
-"1 server with made-up player numbers is hidden": "1 Server mit erfundenen Spielerzahlen ist ausgeblendet",
-"{#} servers with made-up player numbers are hidden": "{#} Server mit erfundenen Spielerzahlen sind ausgeblendet",
 "Bots": "Bots",
 "This game has no such servers": "Dieses Spiel hat keine solchen Server",
-"Steam's answer cannot be read": "Die Antwort von Steam ist nicht lesbar"
+"Steam's answer cannot be read": "Die Antwort von Steam ist nicht lesbar",
+"Not full": "Nicht voll",
+"Not empty": "Nicht leer"
 }

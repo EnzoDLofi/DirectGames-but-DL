@@ -1176,7 +1176,6 @@
 "Tools": "टूल",
 "The first start takes a few minutes": "पहली बार शुरू होने में कुछ मिनट लगते हैं",
 "Servers": "सर्वर",
-"People playing": "जहाँ खिलाड़ी हैं",
 "Near me": "मेरे पास",
 "Favorites": "पसंदीदा",
 "Join": "शामिल हों",
@@ -1185,9 +1184,9 @@
 "All maps": "सभी मैप",
 "No favorites yet": "अभी कोई पसंदीदा नहीं",
 "No servers found": "कोई सर्वर नहीं मिला",
-"1 server with made-up player numbers is hidden": "मनगढ़ंत खिलाड़ी संख्या वाला 1 सर्वर छिपा है",
-"{#} servers with made-up player numbers are hidden": "मनगढ़ंत खिलाड़ी संख्या वाले {#} सर्वर छिपे हैं",
 "Bots": "बॉट",
 "This game has no such servers": "इस गेम के ऐसे सर्वर नहीं हैं",
-"Steam's answer cannot be read": "Steam का जवाब पढ़ा नहीं जा सकता"
+"Steam's answer cannot be read": "Steam का जवाब पढ़ा नहीं जा सकता",
+"Not full": "भरा नहीं",
+"Not empty": "खाली नहीं"
 }

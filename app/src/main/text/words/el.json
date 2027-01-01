@@ -1176,7 +1176,6 @@
 "Tools": "Εργαλεία",
 "The first start takes a few minutes": "Η πρώτη εκκίνηση διαρκεί μερικά λεπτά",
 "Servers": "Διακομιστές",
-"People playing": "Με παίκτες",
 "Near me": "Κοντά μου",
 "Favorites": "Αγαπημένα",
 "Join": "Συμμετοχή",
@@ -1185,9 +1184,9 @@
 "All maps": "Όλοι οι χάρτες",
 "No favorites yet": "Δεν υπάρχουν ακόμη αγαπημένα",
 "No servers found": "Δεν βρέθηκαν διακομιστές",
-"1 server with made-up player numbers is hidden": "1 διακομιστής με ψεύτικο αριθμό παικτών είναι κρυμμένος",
-"{#} servers with made-up player numbers are hidden": "{#} διακομιστές με ψεύτικους αριθμούς παικτών είναι κρυμμένοι",
 "Bots": "Μποτ",
 "This game has no such servers": "Αυτό το παιχνίδι δεν έχει τέτοιους διακομιστές",
-"Steam's answer cannot be read": "Η απάντηση του Steam δεν διαβάζεται"
+"Steam's answer cannot be read": "Η απάντηση του Steam δεν διαβάζεται",
+"Not full": "Όχι γεμάτος",
+"Not empty": "Όχι άδειος"
 }

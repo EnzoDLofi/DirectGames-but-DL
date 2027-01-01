@@ -1980,19 +1980,19 @@ class CoreTest {
         assertEquals("Dust II", com.directgames.stores.ServerList.mapName("workshop/1/de_dust2"))
     }
 
-    @Test fun `each server is shown once and with the players it has`() {
-        fun s(at: String, name: String, map: String, players: Int, max: Int, ms: Int, listed: Int? = null, bots: Int = 0) = com.directgames.stores.GameServer(at, at, name, map, players, bots, max, ms, true, listed)
-        // As on January 1, 2027: one address with dozens of stand-ins, half of them always full.
-        val stand = (1..14).map { s("166.88.182.63:${40000 + it}", "FB $it", "awp_lego_2_fbcs", 63, 64, 21, 7) } + (1..24).map { s("166.88.182.63:${41000 + it}", "Elite", "de_dust2", 16, 40, 24, 16) } +
-            listOf(s("166.88.182.63:42001", "FB AWP", "awp_lego_2_fbcs", 6, 27, 25), s("166.88.182.63:42002", "FREEZ AWP", "awp_lego_2_fbcs", 6, 27, 25))
-        val elite = s("191.96.94.111:27015", "Elite", "de_dust2", 16, 40, 109, 16)
-        val other = s("1.1.1.1:27015", "Other", "de_dust2", 31, 32, 60, 30)
-        val (good, bad) = com.directgames.stores.GameServer.honest(stand + elite + other + s("2.2.2.2:27015", "Invented", "de_nuke", 255, 255, 30) + s("3.3.3.3:27015", "Says nothing", "de_nuke", 64, 64, 30) + s("4.4.4.4:27015", "Small liar", "de_nuke", 20, 32, 30, 2))
-        assertEquals(setOf(elite, other, s("166.88.182.63:42001", "FB AWP", "awp_lego_2_fbcs", 6, 27, 0)), good.toSet())
-        assertEquals(17, bad)
-        // Before they were asked nothing is known against one that is full.
-        assertEquals(1, com.directgames.stores.GameServer.honest(listOf(s("5.5.5.5:1", "Full", "de_nuke", 64, 64, 0))).first.size)
-        assertEquals(4, s("a", "b", "c", 9, 20, 30, 4).people); assertEquals(8, s("a", "b", "c", 9, 20, 30, 8, 1).people)
+    @Test fun `servers are kept apart by people and room`() {
+        fun s(at: String, players: Int, max: Int, ms: Int, listed: Int? = null, bots: Int = 0) = com.directgames.stores.GameServer(at, at, at, "de_dust2", players, bots, max, ms, true, listed)
+        // January 1, 2027: says 63, names 7.
+        val stand = s("stand", 63, 64, 21, 7); val full = s("full", 32, 32, 60); val bots = s("bots", 8, 64, 38, null, 8); val far = s("far", 20, 40, 150)
+        val all = listOf(bots, full, far, stand)
+        fun names(l: List<com.directgames.stores.GameServer>) = l.map { it.name }
+        val list = com.directgames.stores.ServerList
+        assertEquals(7, stand.people); assertEquals(8, s("a", 9, 20, 30, 8, 1).people)
+        assertEquals(listOf("full", "stand", "far", "bots"), names(list.order(all)))
+        assertEquals(setOf("stand", "far", "bots"), names(list.order(all, room = true)).toSet())
+        assertEquals(setOf("stand", "far", "full"), names(list.order(all, people = true)).toSet())
+        assertEquals(listOf("stand", "full"), names(list.order(all, com.directgames.stores.ServerFilter.NEAR, people = true)))
+        assertEquals("favorites are always there", listOf("full", "bots"), names(list.order(all, com.directgames.stores.ServerFilter.STARRED, setOf("full", "bots"), room = true, people = true)))
     }
 
     @Test fun `the phone's details are shared out in columns`() {

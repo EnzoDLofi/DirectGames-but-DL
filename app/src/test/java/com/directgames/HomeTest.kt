@@ -302,19 +302,23 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         art(File(dir, "csgo/maps/de_dust2.jpg"), 320, 180, 0xFFD9B36C.toInt(), 0xFF6A8CB0.toInt()); art(File(dir, "csgo/maps/de_mirage.jpg"), 320, 180, 0xFFC98B4A.toInt(), 0xFF7EA7D0.toInt())
         val g = GameEntry("own-steam-4465480", "Counter-Strike: Global Offensive", File(dir, "csgo.exe").path, origin = Origin(StoreId.STEAM, "4465480", options = mapOf("place" to dir.path)))
         fun s(n: Int, name: String, map: String, players: Int, max: Int, bots: Int = 0, secure: Boolean = true, locked: Boolean = false) = JSONObject().put("at", "1.2.3.$n:27015").put("join", "1.2.3.$n:27015").put("name", name).put("map", map).put("players", players).put("bots", bots).put("max", max).put("ms", 0).put("secure", secure).put("locked", locked)
-        val all = listOf(s(1, "\uD83D\uDD25\uD83D\uDD25 Elite.LeagueCs.Ro \u2605", "de_mirage", 22, 40), s(2, "Optix-9 Deathmatch", "de_dust2", 8, 64, 8), s(3, "ArcaneGame #1 Public", "workshop/125/de_dust2_xmas", 13, 40), s(4, "Invented", "de_mirage", 255, 255), s(5, "With a password", "de_mirage", 5, 10, locked = true), s(6, "BLACKDOLPHIN.NET #3", "surf_kitsune", 13, 40, secure = false), s(7, "Gone", "de_nuke", 9, 20))
+        val all = listOf(s(1, "\uD83D\uDD25\uD83D\uDD25 Elite.LeagueCs.Ro \u2605", "de_mirage", 22, 40), s(2, "Optix-9 Deathmatch", "de_dust2", 8, 64, 8), s(3, "ArcaneGame #1 Public", "workshop/125/de_dust2_xmas", 13, 40), s(4, "Invented", "de_mirage", 255, 255), s(5, "With a password", "de_mirage", 5, 10, locked = true), s(6, "BLACKDOLPHIN.NET #3", "surf_kitsune", 13, 40, secure = false), s(7, "Silent", "de_nuke", 9, 20))
         val times = mapOf(1 to 109, 2 to 38, 3 to 144, 6 to 71)
         val list = ServerList(g) { what, a -> if (what == "game_servers") { assertEquals(dir.path, a.getString("folder")); JSONObject().put("servers", org.json.JSONArray(all)) } else JSONObject().apply { a.getJSONArray("at").let { l -> (0 until l.length()).map(l::getString) }.forEach { at -> val n = at.substringAfter("1.2.3.").substringBefore(':').toInt(); times[n]?.let { ms -> put(at, all.first { it.getString("at") == at }.let { o -> JSONObject(o.toString()).put("ms", ms) }) } } } }
         var joined: GameServer? = null
-        Settings.servers = emptySet()
+        Settings.servers = emptySet(); Settings.serverRoom = false; Settings.serverPeople = true
         scene.onActivity { a -> a.setContent { com.directgames.ui.AppTheme { com.directgames.ui.ServersPage(g, {}, list) { joined = it } } } }
         rule.waitUntil(10_000) { !list.loading && list.all != null && rule.onAllNodesWithText("109 ms").fetchSemanticsNodes().isNotEmpty() }
         rule.waitForIdle()
         shot("servers")
-        // Made-up numbers, passwords and silent ones are not there; without the signs that are to draw the eye.
-        rule.onNodeWithText("Elite.LeagueCs.Ro").assertExists(); rule.onNodeWithText("Invented").assertDoesNotExist(); rule.onNodeWithText("With a password").assertDoesNotExist(); rule.onNodeWithText("Gone").assertDoesNotExist()
+        // No passwords, nothing impossible; who does not answer stays as Steam has it. Without the signs that are to draw the eye.
+        rule.onNodeWithText("Elite.LeagueCs.Ro").assertExists(); rule.onNodeWithText("Invented").assertDoesNotExist(); rule.onNodeWithText("With a password").assertDoesNotExist(); rule.onNodeWithText("Silent").assertExists()
         rule.onNodeWithText("Optix-9 Deathmatch").assertDoesNotExist()
-        rule.onNodeWithText("Near me").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Not empty").performScrollTo().performClick(); rule.waitForIdle()
+        assertFalse(Settings.serverPeople)
+        rule.onNodeWithText("Not full").performScrollTo().performClick(); rule.waitForIdle()
+        assertTrue(Settings.serverRoom)
+        rule.onNodeWithText("Near me").performScrollTo().performClick(); rule.waitForIdle()
         rule.onNodeWithText("Optix-9 Deathmatch").assertExists(); rule.onNodeWithText("BLACKDOLPHIN.NET #3").assertExists(); rule.onNodeWithText("Elite.LeagueCs.Ro").assertDoesNotExist()
         rule.onNodeWithText("Optix-9 Deathmatch").performTouchInput { longClick() }; rule.waitForIdle()
         assertEquals(setOf("own-steam-4465480|1.2.3.2:27015"), Settings.servers)

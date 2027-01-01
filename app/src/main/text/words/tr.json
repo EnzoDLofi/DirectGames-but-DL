@@ -1176,7 +1176,6 @@
 "Tools": "Araçlar",
 "The first start takes a few minutes": "İlk başlatma birkaç dakika sürer",
 "Servers": "Sunucular",
-"People playing": "Oyuncu olanlar",
 "Near me": "Yakınımda",
 "Favorites": "Favoriler",
 "Join": "Katıl",
@@ -1185,9 +1184,9 @@
 "All maps": "Tüm haritalar",
 "No favorites yet": "Henüz favori yok",
 "No servers found": "Sunucu bulunamadı",
-"1 server with made-up player numbers is hidden": "Uydurma oyuncu sayısı olan 1 sunucu gizlendi",
-"{#} servers with made-up player numbers are hidden": "Uydurma oyuncu sayısı olan {#} sunucu gizlendi",
 "Bots": "Botlar",
 "This game has no such servers": "Bu oyunun böyle sunucuları yok",
-"Steam's answer cannot be read": "Steam'in yanıtı okunamıyor"
+"Steam's answer cannot be read": "Steam'in yanıtı okunamıyor",
+"Not full": "Dolu değil",
+"Not empty": "Boş değil"
 }

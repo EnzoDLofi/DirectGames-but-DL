@@ -1176,7 +1176,6 @@
 "Tools": "Verktyg",
 "The first start takes a few minutes": "Den första starten tar några minuter",
 "Servers": "Servrar",
-"People playing": "Med spelare",
 "Near me": "Nära mig",
 "Favorites": "Favoriter",
 "Join": "Gå med",
@@ -1185,9 +1184,9 @@
 "All maps": "Alla kartor",
 "No favorites yet": "Inga favoriter ännu",
 "No servers found": "Inga servrar hittades",
-"1 server with made-up player numbers is hidden": "1 server med påhittat antal spelare är dold",
-"{#} servers with made-up player numbers are hidden": "{#} servrar med påhittat antal spelare är dolda",
 "Bots": "Botar",
 "This game has no such servers": "Det här spelet har inga sådana servrar",
-"Steam's answer cannot be read": "Steams svar går inte att läsa"
+"Steam's answer cannot be read": "Steams svar går inte att läsa",
+"Not full": "Inte full",
+"Not empty": "Inte tom"
 }

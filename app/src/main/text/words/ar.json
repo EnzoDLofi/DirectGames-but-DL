@@ -1176,7 +1176,6 @@
 "Tools": "أدوات",
 "The first start takes a few minutes": "يستغرق التشغيل الأول بضع دقائق",
 "Servers": "الخوادم",
-"People playing": "فيها لاعبون",
 "Near me": "بالقرب مني",
 "Favorites": "المفضلة",
 "Join": "انضمام",
@@ -1185,9 +1184,9 @@
 "All maps": "كل الخرائط",
 "No favorites yet": "لا توجد مفضلات بعد",
 "No servers found": "لم يتم العثور على خوادم",
-"1 server with made-up player numbers is hidden": "تم إخفاء خادم واحد بعدد لاعبين مختلق",
-"{#} servers with made-up player numbers are hidden": "تم إخفاء {#} من الخوادم بأعداد لاعبين مختلقة",
 "Bots": "روبوتات",
 "This game has no such servers": "ليس لهذه اللعبة خوادم كهذه",
-"Steam's answer cannot be read": "تعذرت قراءة رد Steam"
+"Steam's answer cannot be read": "تعذرت قراءة رد Steam",
+"Not full": "غير ممتلئ",
+"Not empty": "غير فارغ"
 }

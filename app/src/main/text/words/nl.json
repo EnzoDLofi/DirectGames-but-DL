@@ -1176,7 +1176,6 @@
 "Tools": "Hulpmiddelen",
 "The first start takes a few minutes": "De eerste start duurt een paar minuten",
 "Servers": "Servers",
-"People playing": "Met spelers",
 "Near me": "Bij mij in de buurt",
 "Favorites": "Favorieten",
 "Join": "Meedoen",
@@ -1185,9 +1184,9 @@
 "All maps": "Alle maps",
 "No favorites yet": "Nog geen favorieten",
 "No servers found": "Geen servers gevonden",
-"1 server with made-up player numbers is hidden": "1 server met verzonnen spelersaantallen is verborgen",
-"{#} servers with made-up player numbers are hidden": "{#} servers met verzonnen spelersaantallen zijn verborgen",
 "Bots": "Bots",
 "This game has no such servers": "Dit spel heeft zulke servers niet",
-"Steam's answer cannot be read": "Het antwoord van Steam is onleesbaar"
+"Steam's answer cannot be read": "Het antwoord van Steam is onleesbaar",
+"Not full": "Niet vol",
+"Not empty": "Niet leeg"
 }

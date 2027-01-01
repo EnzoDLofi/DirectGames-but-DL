@@ -1176,7 +1176,6 @@
 "Tools": "",
 "The first start takes a few minutes": "",
 "Servers": "",
-"People playing": "",
 "Near me": "",
 "Favorites": "",
 "Join": "",
@@ -1185,9 +1184,9 @@
 "All maps": "",
 "No favorites yet": "",
 "No servers found": "",
-"1 server with made-up player numbers is hidden": "",
-"{#} servers with made-up player numbers are hidden": "",
 "Bots": "",
 "This game has no such servers": "",
-"Steam's answer cannot be read": ""
+"Steam's answer cannot be read": "",
+"Not full": "",
+"Not empty": ""
 }

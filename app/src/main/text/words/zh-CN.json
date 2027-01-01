@@ -1176,7 +1176,6 @@
 "Tools": "工具",
 "The first start takes a few minutes": "首次启动需要几分钟",
 "Servers": "服务器",
-"People playing": "有玩家",
 "Near me": "离我近",
 "Favorites": "收藏",
 "Join": "加入",
@@ -1185,9 +1184,9 @@
 "All maps": "所有地图",
 "No favorites yet": "还没有收藏",
 "No servers found": "未找到服务器",
-"1 server with made-up player numbers is hidden": "已隐藏 1 个虚报玩家数的服务器",
-"{#} servers with made-up player numbers are hidden": "已隐藏 {#} 个虚报玩家数的服务器",
 "Bots": "机器人",
 "This game has no such servers": "这个游戏没有这样的服务器",
-"Steam's answer cannot be read": "无法读取 Steam 的回复"
+"Steam's answer cannot be read": "无法读取 Steam 的回复",
+"Not full": "未满",
+"Not empty": "非空"
 }

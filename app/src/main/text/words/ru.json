@@ -1176,7 +1176,6 @@
 "Tools": "Инструменты",
 "The first start takes a few minutes": "Первый запуск занимает несколько минут",
 "Servers": "Серверы",
-"People playing": "С игроками",
 "Near me": "Рядом со мной",
 "Favorites": "Избранное",
 "Join": "Войти",
@@ -1185,9 +1184,9 @@
 "All maps": "Все карты",
 "No favorites yet": "В избранном пока пусто",
 "No servers found": "Серверы не найдены",
-"1 server with made-up player numbers is hidden": "Скрыт 1 сервер с выдуманным числом игроков",
-"{#} servers with made-up player numbers are hidden": "Скрыто серверов с выдуманным числом игроков: {#}",
 "Bots": "Боты",
 "This game has no such servers": "У этой игры нет таких серверов",
-"Steam's answer cannot be read": "Не удалось прочитать ответ Steam"
+"Steam's answer cannot be read": "Не удалось прочитать ответ Steam",
+"Not full": "Не полный",
+"Not empty": "Не пустой"
 }

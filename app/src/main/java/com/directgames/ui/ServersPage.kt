@@ -55,7 +55,9 @@ private val RED = Color(0xFFF87171)
 /** The servers players run for a game; choosing one starts the game on it. */
 @Composable
 fun ServersPage(game: GameEntry, onClose: () -> Unit, list: ServerList = remember(game.id) { ServerList(game) }, onJoin: (GameServer) -> Unit) {
-    var filter by remember { mutableStateOf(ServerFilter.PEOPLE) }
+    var filter by remember { mutableStateOf(ServerFilter.ALL) }
+    var room by remember { mutableStateOf(Settings.serverRoom) }
+    var people by remember { mutableStateOf(Settings.serverPeople) }
     var map by remember { mutableStateOf<String?>(null) }
     var maps by remember { mutableStateOf(false) }
     var turn by remember { mutableIntStateOf(0) }
@@ -64,7 +66,7 @@ fun ServersPage(game: GameEntry, onClose: () -> Unit, list: ServerList = remembe
     fun star(s: GameServer) { val k = "${game.id}|${s.join}"; starred = starred.let { if (k in it) it - k else it + k }; Settings.servers = starred }
     LaunchedEffect(game.id, turn) { withContext(Dispatchers.IO) { list.load { isActive } } }
     val all = list.all
-    val shown = remember(all, filter, own, map) { ServerList.order(all.orEmpty(), filter, own, map) }
+    val shown = remember(all, filter, own, map, room, people) { ServerList.order(all.orEmpty(), filter, own, map, room, people) }
     var at by remember { mutableStateOf<String?>(null) }
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { SameSize {
         val view = LocalView.current
@@ -92,9 +94,9 @@ fun ServersPage(game: GameEntry, onClose: () -> Unit, list: ServerList = remembe
                         Text("Servers", color = Color.White, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
                         Name(game.name, color = Color.White.copy(alpha = 0.6f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
                     }
-                    if (wide) Chips(filter, map, list, { filter = it }, { maps = true }, { turn++ })
+                    if (wide) Chips(filter, map, list, { filter = it }, { maps = true }, { turn++ }, room, people, { room = !room; Settings.serverRoom = room }, { people = !people; Settings.serverPeople = people })
                 }
-                if (!wide) Box(Modifier.padding(start = 12.dp, top = 8.dp)) { Chips(filter, map, list, { filter = it }, { maps = true }, { turn++ }) }
+                if (!wide) Box(Modifier.padding(start = 12.dp, top = 8.dp)) { Chips(filter, map, list, { filter = it }, { maps = true }, { turn++ }, room, people, { room = !room; Settings.serverRoom = room }, { people = !people; Settings.serverPeople = people }) }
                 if (list.loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp).height(3.dp)) else Spacer(Modifier.height(15.dp))
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when {
@@ -103,23 +105,34 @@ fun ServersPage(game: GameEntry, onClose: () -> Unit, list: ServerList = remembe
                         shown.isEmpty() -> Text(if (filter == ServerFilter.STARRED && own.isEmpty()) "No favorites yet" else "No servers found", Modifier.align(Alignment.Center).padding(24.dp), color = Color.White)
                         else -> LazyColumn(Modifier.fillMaxSize(), rows, PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                             itemsIndexed(shown, key = { _, s -> s.at }) { i, s -> Server(game, s, wide, s.join in own, s.at == at, if (i == 0) first else null, { at = s.at }, { star(s) }) { onJoin(s) } }
-                            if (list.invented > 0) item(key = "invented") { Text(if (list.invented == 1) "1 server with made-up player numbers is hidden" else Words.of("{#} servers with made-up player numbers are hidden", "${list.invented}"), Modifier.fillMaxWidth().padding(6.dp), color = Color.White.copy(alpha = 0.5f), style = MaterialTheme.typography.labelMedium) }
                         }
                     }
                 }
             }
         }
-        if (maps) MapsSheet(ServerList.order(all.orEmpty(), filter, own, null), map, { maps = false }) { map = it; maps = false }
+        if (maps) MapsSheet(ServerList.order(all.orEmpty(), filter, own, null, room, people), map, { maps = false }) { map = it; maps = false }
     } }
 }
 
 @Composable
-private fun Chips(filter: ServerFilter, map: String?, list: ServerList, onFilter: (ServerFilter) -> Unit, onMaps: () -> Unit, onAgain: () -> Unit) =
+private fun Chips(filter: ServerFilter, map: String?, list: ServerList, onFilter: (ServerFilter) -> Unit, onMaps: () -> Unit, onAgain: () -> Unit, room: Boolean, people: Boolean, onRoom: () -> Unit, onPeople: () -> Unit) =
     LazyRow(contentPadding = PaddingValues(vertical = 4.dp, horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         items(ServerFilter.entries, key = { it.name }) { f -> PortChip(f.title, null, f == filter) { onFilter(f) } }
+        item(key = "room") { Switch("Not full", room, onRoom) }
+        item(key = "people") { Switch("Not empty", people, onPeople) }
         item(key = "map") { PortChip(map?.let { ServerList.mapName(it) } ?: "Map", null, map != null) { onMaps() } }
         item(key = "again") { PortChip("Refresh", null, false) { if (!list.loading) onAgain() } }
     }
+
+/** On or off beside the others, not instead of them. */
+@Composable
+private fun Switch(name: String, on: Boolean, onClick: () -> Unit) = Row(
+    Modifier.choice(RoundedCornerShape(50), onClick = onClick).background(if (on) Cyan.copy(alpha = 0.22f) else Color(0xA8101A2C)).height(38.dp).padding(horizontal = 13.dp),
+    Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+) {
+    Name(if (on) "✓" else "○", color = if (on) Cyan else Color.White.copy(alpha = 0.45f), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+    Text(name, color = if (on) Cyan else Color.White, fontWeight = FontWeight.Medium, maxLines = 1, style = MaterialTheme.typography.labelLarge)
+}
 
 @Composable
 private fun MapsSheet(all: List<GameServer>, now: String?, onClose: () -> Unit, onPick: (String?) -> Unit) = Sheet("Map", onClose) {

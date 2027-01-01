@@ -1176,7 +1176,6 @@
 "Tools": "Työkalut",
 "The first start takes a few minutes": "Ensimmäinen käynnistys kestää muutaman minuutin",
 "Servers": "Palvelimet",
-"People playing": "Pelaajia paikalla",
 "Near me": "Lähellä",
 "Favorites": "Suosikit",
 "Join": "Liity",
@@ -1185,9 +1184,9 @@
 "All maps": "Kaikki kartat",
 "No favorites yet": "Ei vielä suosikkeja",
 "No servers found": "Palvelimia ei löytynyt",
-"1 server with made-up player numbers is hidden": "1 palvelin, jonka pelaajamäärä on keksitty, on piilotettu",
-"{#} servers with made-up player numbers are hidden": "{#} palvelinta, joiden pelaajamäärä on keksitty, on piilotettu",
 "Bots": "Botit",
 "This game has no such servers": "Tällä pelillä ei ole tällaisia palvelimia",
-"Steam's answer cannot be read": "Steamin vastausta ei voi lukea"
+"Steam's answer cannot be read": "Steamin vastausta ei voi lukea",
+"Not full": "Ei täynnä",
+"Not empty": "Ei tyhjä"
 }

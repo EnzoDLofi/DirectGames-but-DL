@@ -18,29 +18,7 @@ data class GameServer(val at: String, val join: String, val name: String, val ma
 
     companion object {
         /** More than any of these games lets in. */
-        private const val MOST = 128
-
-        /** So many on one address are no servers but stand-ins: they answer from nearby for one that is far away. */
-        private const val CROWD = 20
-        private val GameServer.host get() = at.substringBefore(':')
-
-        /** Claims a crowd, but nobody is there when asked for names. */
-        private fun lies(s: GameServer) = s.max > MOST || s.ms > 0 && s.players >= 10 && (if (s.listed != null) s.listed * 2 < s.players else s.max >= 40 && s.players >= s.max - 2)
-
-        /**
-         * What is worth showing, and how many were left out for their invented numbers. Advertisers put dozens of
-         * stand-ins for one server everywhere, many of them always full: each server is shown once, its stand-ins
-         * only where it is not there itself, and without their time, which is not that of the server.
-         */
-        fun honest(all: List<GameServer>): Pair<List<GameServer>, Int> {
-            val crowds = all.groupingBy { it.host }.eachCount().filterValues { it >= CROWD }.keys
-            fun brim(s: GameServer) = s.max >= 40 && s.players >= s.max - 2
-            val alike = all.filter(::brim).groupingBy { it.players to it.max }.eachCount().filterValues { it >= 4 }.keys
-            val (bad, good) = all.partition { lies(it) || brim(it) && (it.players to it.max) in alike }
-            val once = good.map { if (it.host in crowds) it.copy(ms = 0) else it }.sortedWith(compareBy({ it.host in crowds }, { if (it.ms > 0) it.ms else 999 })).distinctBy { Triple(it.name, it.map, it.max) }
-            val (own, others) = once.partition { it.host !in crowds }
-            return own + others.distinctBy { it.map to it.people } to bad.size
-        }
+        const val MOST = 128
 
         fun of(o: JSONObject) = GameServer(o.getString("at"), o.optString("join").ifEmpty { o.getString("at") }, clean(o.optString("name")), o.optString("map"), o.optInt("players"), o.optInt("bots"), o.optInt("max"), o.optInt("ms"), o.optBoolean("secure"))
 
@@ -60,13 +38,11 @@ data class GameServer(val at: String, val join: String, val name: String, val ma
     }
 }
 
-enum class ServerFilter(val title: String) { PEOPLE("People playing"), NEAR("Near me"), STARRED("Favorites"), ALL("All") }
+enum class ServerFilter(val title: String) { ALL("All"), NEAR("Near me"), STARRED("Favorites") }
 
 /** What is known of a game's servers while its page is open. */
 class ServerList(val game: GameEntry, private val ask: (String, JSONObject) -> Any? = { w, a -> Shelf.store(StoreId.STEAM).ask(w, a, "") }) {
     var all by mutableStateOf<List<GameServer>?>(null); private set
-    /** Servers whose numbers cannot be true. */
-    var invented by mutableStateOf(0); private set
     var wrong by mutableStateOf<String?>(null); private set
     var loading by mutableStateOf(false); private set
 
@@ -77,23 +53,19 @@ class ServerList(val game: GameEntry, private val ask: (String, JSONObject) -> A
         try {
             val answer = ask("game_servers", JSONObject().put("app", game.origin!!.app).put("folder", Launch.place(game).path)) as JSONObject
             val list = answer.optJSONArray("servers").objects()
-            android.util.Log.i("DirectGames", "servers of ${game.name}: ${answer.optJSONArray("asked")}, the first: ${list.firstOrNull()}")
+            android.util.Log.w("DirectGames", "servers of ${game.name}: ${answer.optJSONArray("asked")}, the first: ${list.firstOrNull()}")
             // Nobody can type a password here.
             val open = list.filter { !it.optBoolean("locked") }.map(GameServer::of).distinctBy { it.at }
-            var now = open
-            fun show() { val (good, bad) = GameServer.honest(now); invented = bad; all = good }
-            show()
-            for (part in order(now, ServerFilter.PEOPLE, emptySet(), null).let { it + (now - it.toSet()) }.take(360).chunked(60)) {
+            var now = open.filter { it.max <= GameServer.MOST }
+            all = now
+            for (part in order(now).take(360).chunked(60)) {
                 if (!goOn()) return
                 val said = ask("servers_now", JSONObject().put("at", JSONArray(part.map { it.at }))) as JSONObject
-                val asked = part.map { it.at }.toSet()
-                android.util.Log.i("DirectGames", "servers: ${said.length()} of ${part.size} answer")
-                // Where no one answers the network lets no such questions through.
-                if (said.length() == 0) continue
-                now = now.mapNotNull { s -> if (s.at !in asked) s else said.optJSONObject(s.at)?.takeIf { !it.optBoolean("locked") }?.let { o -> s.copy(map = o.optString("map").ifEmpty { s.map }, players = o.optInt("players"), bots = o.optInt("bots"), max = o.optInt("max"), ms = o.optInt("ms").coerceAtLeast(1), secure = o.optBoolean("secure"), listed = if (o.has("listed")) o.optInt("listed") else null) } }
-                show()
+                android.util.Log.w("DirectGames", "servers: ${said.length()} of ${part.size} answer")
+                // Who does not answer stays as Steam has it: the question may have got lost.
+                now = now.mapNotNull { s -> val o = said.optJSONObject(s.at); if (o == null) s else if (o.optBoolean("locked")) null else s.copy(map = o.optString("map").ifEmpty { s.map }, players = o.optInt("players"), bots = o.optInt("bots"), max = o.optInt("max"), ms = o.optInt("ms").coerceAtLeast(1), secure = o.optBoolean("secure"), listed = if (o.has("listed")) o.optInt("listed") else null) }
+                all = now
             }
-            android.util.Log.i("DirectGames", "servers: $invented invented, the fullest: ${now.sortedByDescending { it.players }.take(12).joinToString { "${it.at} ${it.players}/${it.max} ${it.ms} ms, ${it.listed} named" }}")
         } catch (e: StoreProblem) { wrong = e.message } catch (e: Exception) { android.util.Log.w("DirectGames", "servers", e); wrong = "No connection" } finally { loading = false }
     }
 
@@ -101,10 +73,10 @@ class ServerList(val game: GameEntry, private val ask: (String, JSONObject) -> A
         /** Whether players of this game meet on servers of their own; then its page has a button for them. */
         fun has(g: GameEntry) = g.origin?.store == StoreId.STEAM && g.exe.isNotEmpty() && !g.mac && runCatching { Shelf.store(StoreId.STEAM).ask("has_servers", JSONObject().put("app", g.origin.app)) as? Boolean }.getOrNull() == true
 
-        /** The best ones first: many people, and not far away. */
-        fun order(all: List<GameServer>, filter: ServerFilter, starred: Set<String>, map: String?): List<GameServer> = all.filter { (map == null || it.map == map) && when (filter) {
-            ServerFilter.PEOPLE -> it.people > 0 && !it.full; ServerFilter.NEAR -> it.ms in 1..90; ServerFilter.STARRED -> it.join in starred; ServerFilter.ALL -> true
-        } }.sortedWith(if (filter == ServerFilter.NEAR) compareBy<GameServer> { it.ms }.thenByDescending { it.people } else compareByDescending<GameServer> { it.people > 0 }.thenByDescending { it.people - (if (it.ms > 0) it.ms else 150) / 5 }.thenBy { it.name })
+        /** The best ones first: many people, and not far away. [room]: none that is full; [people]: none without people. The user's favorites are shown whatever they are. */
+        fun order(all: List<GameServer>, filter: ServerFilter = ServerFilter.ALL, starred: Set<String> = emptySet(), map: String? = null, room: Boolean = false, people: Boolean = false): List<GameServer> = all.filter { s ->
+            (map == null || s.map == map) && if (filter == ServerFilter.STARRED) s.join in starred else (filter != ServerFilter.NEAR || s.ms in 1..90) && !(room && s.full) && !(people && s.people == 0)
+        }.sortedWith(if (filter == ServerFilter.NEAR) compareBy<GameServer> { it.ms }.thenByDescending { it.people } else compareByDescending<GameServer> { it.people > 0 }.thenByDescending { it.people - (if (it.ms > 0) it.ms else 150) / 5 }.thenBy { it.name })
 
         /** "workshop/125438255/de_dust2_xmas" -> "de_dust2_xmas", and the maps everyone knows by their names. */
         fun mapName(map: String): String = map.substringAfterLast('/').substringAfterLast('\\').let { known[it] ?: it }

@@ -1176,7 +1176,6 @@
 "Tools": "도구",
 "The first start takes a few minutes": "처음 시작할 때는 몇 분 정도 걸립니다",
 "Servers": "서버",
-"People playing": "플레이어 있음",
 "Near me": "내 근처",
 "Favorites": "즐겨찾기",
 "Join": "참가",
@@ -1185,9 +1184,9 @@
 "All maps": "모든 맵",
 "No favorites yet": "아직 즐겨찾기가 없습니다",
 "No servers found": "서버를 찾을 수 없습니다",
-"1 server with made-up player numbers is hidden": "플레이어 수가 거짓인 서버 1개를 숨겼습니다",
-"{#} servers with made-up player numbers are hidden": "플레이어 수가 거짓인 서버 {#}개를 숨겼습니다",
 "Bots": "봇",
 "This game has no such servers": "이 게임에는 이런 서버가 없습니다",
-"Steam's answer cannot be read": "Steam의 응답을 읽을 수 없습니다"
+"Steam's answer cannot be read": "Steam의 응답을 읽을 수 없습니다",
+"Not full": "꽉 차지 않음",
+"Not empty": "비어 있지 않음"
 }

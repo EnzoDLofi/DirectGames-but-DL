@@ -1176,7 +1176,6 @@
 "Tools": "Eszközök",
 "The first start takes a few minutes": "Az első indítás néhány percig tart",
 "Servers": "Szerverek",
-"People playing": "Játékosokkal",
 "Near me": "A közelemben",
 "Favorites": "Kedvencek",
 "Join": "Csatlakozás",
@@ -1185,9 +1184,9 @@
 "All maps": "Minden pálya",
 "No favorites yet": "Még nincs kedvenc",
 "No servers found": "Nem található szerver",
-"1 server with made-up player numbers is hidden": "1 szerver kitalált játékosszámmal el van rejtve",
-"{#} servers with made-up player numbers are hidden": "{#} szerver kitalált játékosszámmal el van rejtve",
 "Bots": "Botok",
 "This game has no such servers": "Ehhez a játékhoz nincsenek ilyen szerverek",
-"Steam's answer cannot be read": "A Steam válasza nem olvasható"
+"Steam's answer cannot be read": "A Steam válasza nem olvasható",
+"Not full": "Nem teli",
+"Not empty": "Nem üres"
 }

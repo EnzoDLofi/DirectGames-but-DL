@@ -1176,7 +1176,6 @@
 "Tools": "ツール",
 "The first start takes a few minutes": "初回の起動には数分かかります",
 "Servers": "サーバー",
-"People playing": "プレイヤーあり",
 "Near me": "近く",
 "Favorites": "お気に入り",
 "Join": "参加",
@@ -1185,9 +1184,9 @@
 "All maps": "すべてのマップ",
 "No favorites yet": "お気に入りはまだありません",
 "No servers found": "サーバーが見つかりません",
-"1 server with made-up player numbers is hidden": "プレイヤー数が偽りのサーバー1件を非表示にしています",
-"{#} servers with made-up player numbers are hidden": "プレイヤー数が偽りのサーバー{#}件を非表示にしています",
 "Bots": "ボット",
 "This game has no such servers": "このゲームにはそのようなサーバーがありません",
-"Steam's answer cannot be read": "Steamの応答を読み取れません"
+"Steam's answer cannot be read": "Steamの応答を読み取れません",
+"Not full": "満員でない",
+"Not empty": "空でない"
 }
