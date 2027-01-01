@@ -4,10 +4,12 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 
 
 
-## 2027-01-01 — Counter-Strike: Global Offensive: controller (fix/csgo, proven on the Odin with the layout by hand, this build not yet)
+## 2027-01-01 — Counter-Strike: Global Offensive: controller (fix/csgo, final build proven on the Odin)
 - Why: buttons reached the game, sticks did not. Its last version reads the sticks only from Steam's controller service, with its own list of actions.
 - Two causes. 1) SteamLite's agent never loaded a layout: the client wants a block of 28 bytes of options last and leaves without it (agent fix in Bannerlator fix/steamlite-directx 34f72318, to become SteamLite v17; older agents crash in this game). 2) The game's list names layouts for PlayStation, Steam Deck and Steam Controller only: the PlayStation one is now made into one for an Xbox 360 controller (steam_start.rs listed/as_xbox). No file of the game is changed.
 - Proven: online on a VAC server, left stick walks, right stick looks, right trigger throws.
+- Final build 08be4646 (app run 53100441490, sha 035fac37) with nothing by hand but the agent: online, team chosen with A, left stick, right stick, trigger, also with the game's own default settings; 100-150 fps.
+- Known: `+connect` in the start options is ignored by this version (console: connect IP:PORT); the pointer is not drawn while the stick moves it in menus; pictures of controller buttons are missing in SteamLite's package (controller_base/images/api/light).
 - Open: needs SteamLite v17 published; Patapon 1+2 Replay may work with Steam Input now (NO_INPUT).
 
 ## 2027-01-01 - Counter-Strike: Global Offensive (Steam 4465480) plays online (branch fix/csgo, device-proven with swapped files)
