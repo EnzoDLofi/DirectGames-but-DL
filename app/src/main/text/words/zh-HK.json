@@ -1174,5 +1174,20 @@
 "The copy is not the same": "副本不一致",
 "Name and art": "名稱和圖像",
 "Tools": "工具",
-"The first start takes a few minutes": "首次啟動需要幾分鐘"
+"The first start takes a few minutes": "首次啟動需要幾分鐘",
+"Servers": "伺服器",
+"People playing": "有玩家",
+"Near me": "離我近",
+"Favorites": "收藏",
+"Join": "加入",
+"Protected": "受保護",
+"Map": "地圖",
+"All maps": "所有地圖",
+"No favorites yet": "還沒有收藏",
+"No servers found": "找不到伺服器",
+"1 server with made-up player numbers is hidden": "已隱藏 1 個虛報玩家數的伺服器",
+"{#} servers with made-up player numbers are hidden": "已隱藏 {#} 個虛報玩家數的伺服器",
+"Bots": "機器人",
+"This game has no such servers": "這個遊戲沒有這樣的伺服器",
+"Steam's answer cannot be read": "無法讀取 Steam 的回覆"
 }

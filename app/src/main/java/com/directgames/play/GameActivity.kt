@@ -62,9 +62,9 @@ class GameActivity : PlayScreen() {
         private const val LONG_MS = 240_000L
 
         /** Starts [game], or [program] in the game's Windows folder, or only its [desktop]. */
-        fun open(context: Context, game: GameEntry, program: java.io.File? = null, desktop: Boolean = false, /** How a Steam game starts this time. */ how: String? = null, offline: Boolean = false, battleye: Boolean? = null) =
+        fun open(context: Context, game: GameEntry, program: java.io.File? = null, desktop: Boolean = false, /** How a Steam game starts this time. */ how: String? = null, offline: Boolean = false, battleye: Boolean? = null, /** The server it is to join. */ join: String? = null) =
             if (com.directgames.core.Move.moves(game.id)) android.widget.Toast.makeText(context, com.directgames.core.Words.of("The game is being moved"), android.widget.Toast.LENGTH_LONG).show()
-            else if (game.mac) MacActivity.open(context, game) else context.startActivity(Intent(context, GameActivity::class.java).putExtra("how", how).apply { battleye?.let { putExtra("battleye", it) } }.putExtra("offline", offline).putExtra("game", game.id).putExtra("program", program?.path).putExtra("desktop", desktop))
+            else if (game.mac) MacActivity.open(context, game) else context.startActivity(Intent(context, GameActivity::class.java).putExtra("how", how).apply { battleye?.let { putExtra("battleye", it) } }.putExtra("offline", offline).putExtra("join", join).putExtra("game", game.id).putExtra("program", program?.path).putExtra("desktop", desktop))
     }
 
     var game by mutableStateOf<GameEntry?>(null); private set
@@ -116,6 +116,7 @@ class GameActivity : PlayScreen() {
         super.onCreate(state)
         val entry = Library.load().firstOrNull { it.id == intent.getStringExtra("game") }?.let { if (intent.hasExtra("battleye")) it.copy(battleye = intent.getBooleanExtra("battleye", false)) else it }
             ?.let { g -> val how = intent.getStringExtra("how"); if (how == null) g else g.copy(origin = g.origin?.copy(options = g.origin.options + ("start" to how) + ("offline" to if (intent.getBooleanExtra("offline", false)) "on" else "off"))) }
+            ?.let { g -> intent.getStringExtra("join")?.let { s -> runCatching { com.directgames.stores.ServerJoin.with(g, s) }.onFailure { android.util.Log.w("DirectGames", "join", it) }.getOrNull() } ?: g }
         if (entry == null) { finish(); return }
         game = entry
         longStart = !desktop && Fixes.long(Fixes.of(entry)) && runCatching { begun(entry).readText() }.getOrNull() != begunWith(entry)
@@ -297,6 +298,7 @@ class GameActivity : PlayScreen() {
             }
             // The buttons on the screen are there before the game is, too: some games look for a controller only once, at their start.
             ui.post { pads = Pads(this, trace = trace, keys = PadKeys.ToGame { if (inGame) keyboard() }).apply { connect(first = r.asksSteam || buttons.layout.pad && touchButtons()) } }
+            if (intent.hasExtra("join") && intent.getStringExtra("join") != null) thread(name = "join", isDaemon = true) { runCatching { com.directgames.stores.ServerJoin.knock(entry, { runner === r && !ending }, { still || menu || away }) } }
             if (ending) r.stop()
             // Wine's desktop stays open when the game is gone, so the game itself is watched.
             var quiet = 0

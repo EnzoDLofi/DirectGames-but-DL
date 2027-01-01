@@ -1963,6 +1963,23 @@ class CoreTest {
         assertEquals(6, File("../pack/variants").readLines().filter { it.matches(Regex("[A-Za-z-]+ [A-Za-z.]+")) }.size)
     }
 
+    @Test fun `a game is started on a server`() {
+        val dir = temp.newFolder("csgo"); File(dir, "csgo/cfg").mkdirs()
+        fun g(app: String, arguments: String) = GameEntry("g", "G", File(dir, "csgo.exe").path, arguments = arguments, origin = com.directgames.stores.Origin(com.directgames.stores.StoreId.STEAM, app, options = mapOf("place" to dir.path)))
+        assertEquals("-steam +connect 1.2.3.4:27015", com.directgames.stores.ServerJoin.with(g("240", "-steam -insecure"), "1.2.3.4:27015").arguments)
+        assertEquals("nothing but an address goes to a game", "-steam", com.directgames.stores.ServerJoin.with(g("240", "-steam"), "1.2.3.4:27015; quit").arguments)
+        assertEquals("-steam -console +exec directgames_join", com.directgames.stores.ServerJoin.with(g("4465480", "-steam -insecure -console"), "1.2.3.4:27015").arguments)
+        val said = File(dir, "csgo/cfg/directgames_join.cfg").readText()
+        assertTrue(said, "connect 1.2.3.4:27015\"" in said && "con_logfile \\\"\\\"" in said && said.endsWith("con_logfile \"directgames_join.log\"\n"))
+        val log = File(dir, "csgo/x.log"); assertFalse(com.directgames.stores.ServerJoin.heard(log)); log.writeText("a\nDGJOINED\n"); assertTrue(com.directgames.stores.ServerJoin.heard(log))
+        assertEquals("ELITE | Mirage 1", com.directgames.stores.GameServer.clean("\uD83D\uDD25 ELITE \u2605 | Mirage \uD83D\uDE0E 1 |"))
+        assertEquals("\uD83D\uDD25", com.directgames.stores.GameServer.clean("\uD83D\uDD25"))
+        File(dir, "csgo/maps").mkdirs(); File(dir, "csgo/maps/de_dust2.jpg").writeText("x")
+        assertEquals("de_dust2.jpg", com.directgames.stores.ServerList.picture(dir, "workshop/1/de_dust2_xmas")?.name)
+        assertEquals(null, com.directgames.stores.ServerList.picture(dir, "surf_x"))
+        assertEquals("Dust II", com.directgames.stores.ServerList.mapName("workshop/1/de_dust2"))
+    }
+
     @Test fun `the phone's details are shared out in columns`() {
         val all = listOf(4, 6, 2, 9, 1).map { n -> DeviceInfo.Section("s$n", List(n) { "a" to "b" }) }
         assertEquals(listOf("s4 s6 s2 s9 s1"), com.directgames.ui.columns(all, 1).map { c -> c.joinToString(" ") { it.title } })

@@ -41,6 +41,7 @@ import com.directgames.stores.Downloads
 import com.directgames.stores.Ea
 import com.directgames.stores.Owned
 import com.directgames.stores.Rockstar
+import com.directgames.stores.ServerList
 import com.directgames.stores.Shelf
 import com.directgames.stores.StoreId
 import com.directgames.stores.Ubisoft
@@ -164,6 +165,7 @@ fun Home(activity: MainActivity) {
     var options by remember { mutableStateOf<GameEntry?>(null) }
     // The game whose page is open.
     var details by remember { mutableStateOf<String?>(null) }
+    var servers by remember { mutableStateOf<GameEntry?>(null) }
     // A game's page says whether there is a port of it, from what was read before: nobody loads lists he has never asked for.
     LaunchedEffect(details) { if (details != null && Ports.list.isEmpty()) Ports.refresh(offline = true) }
     // Finds the art of games that have none yet, one game after the other.
@@ -261,13 +263,15 @@ fun Home(activity: MainActivity) {
         val g = mine.firstOrNull { it.id == id } ?: o?.let(Shelf::entry)
         // It has been taken out of the library meanwhile.
         if (g == null) SideEffect { details = null }
-        else DetailsPage(g, o, listOfNotNull(
+        else { val meets = remember(g.id, g.exe) { ServerList.has(g) }; DetailsPage(g, o, listOfNotNull(
             PageButton(g.main) { play(g) }, PageButton("Stream") { stream(g) }.takeIf { g.main != "Stream" && o?.cloud != null },
             PageButton("Install") { install(g) }.takeIf { g.main == "Stream" && o?.installs == true },
+            PageButton("Servers", "Y") { servers = g }.takeIf { meets },
             PageButton(if (g.streamed) "Unpin" else "Pin") { Settings.streams = Settings.streams.let { if (g.streamed) it - g.id else it + (g.id to System.currentTimeMillis()) }; pins++ }.takeIf { !g.here && o?.cloud != null }, PageButton("Options", "X") { options = g }.takeIf { g.here },
             Ports.of(g).let { all -> PageButton(if (all.size > 1) "Android ports" else "Android port") { if (all.size == 1) port = all[0].id else { ports = g.name; portView.only = all.map { it.id }.toSet(); portView.filter = PortFilter.ALL; details = null; page = RECOMPS } }.takeIf { all.isNotEmpty() } },
-        )) { details = null }
+        )) { details = null } }
     }
+    servers?.let { g -> ServersPage(g, { servers = null }) { s -> servers = null; details = null; GameActivity.open(activity, g, how = "lite", join = s.join) } }
     port?.let { id -> Ports.list.firstOrNull { it.id == id }?.let { p -> PortSheet(activity, p, { files(it) }) { port = null } } }
     PortPlay.Question()
     options?.let { g -> GameOptions(activity, g, { options = null; reload() }) { files(it) } }

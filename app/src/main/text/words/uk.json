@@ -1174,5 +1174,20 @@
 "The copy is not the same": "Копія не збігається",
 "Name and art": "Назва й арт",
 "Tools": "Інструменти",
-"The first start takes a few minutes": "Перший запуск триває кілька хвилин"
+"The first start takes a few minutes": "Перший запуск триває кілька хвилин",
+"Servers": "Сервери",
+"People playing": "З гравцями",
+"Near me": "Поруч зі мною",
+"Favorites": "Вибране",
+"Join": "Увійти",
+"Protected": "Захищений",
+"Map": "Мапа",
+"All maps": "Усі мапи",
+"No favorites yet": "У вибраному поки порожньо",
+"No servers found": "Серверів не знайдено",
+"1 server with made-up player numbers is hidden": "Приховано 1 сервер із вигаданою кількістю гравців",
+"{#} servers with made-up player numbers are hidden": "Приховано серверів із вигаданою кількістю гравців: {#}",
+"Bots": "Боти",
+"This game has no such servers": "Ця гра не має таких серверів",
+"Steam's answer cannot be read": "Не вдалося прочитати відповідь Steam"
 }

@@ -306,6 +306,11 @@ object Settings {
         get() = data.optJSONObject("streams")?.let { o -> o.keys().asSequence().associateWith { o.optLong(it) } } ?: emptyMap()
         set(v) = set("streams", v.takeIf { it.isNotEmpty() }?.let { JSONObject(it) })
 
+    /** Starred servers: "game|address". */
+    var servers: Set<String>
+        get() = data.optJSONArray("servers").let { a -> if (a == null) emptySet() else (0 until a.length()).map(a::getString).toSet() }
+        set(v) = set("servers", v.takeIf { it.isNotEmpty() }?.let { org.json.JSONArray(it) })
+
     /** Where the in-game menu was left: its tab, and the line used last in each tab. */
     var menuTab: Int
         get() = data.optInt("menuTab")

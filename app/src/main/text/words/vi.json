@@ -1174,5 +1174,20 @@
 "The copy is not the same": "Bản sao không giống",
 "Name and art": "Tên và ảnh",
 "Tools": "Công cụ",
-"The first start takes a few minutes": "Lần khởi động đầu tiên mất vài phút"
+"The first start takes a few minutes": "Lần khởi động đầu tiên mất vài phút",
+"Servers": "Máy chủ",
+"People playing": "Có người chơi",
+"Near me": "Gần tôi",
+"Favorites": "Yêu thích",
+"Join": "Tham gia",
+"Protected": "Được bảo vệ",
+"Map": "Bản đồ",
+"All maps": "Tất cả bản đồ",
+"No favorites yet": "Chưa có mục yêu thích",
+"No servers found": "Không tìm thấy máy chủ",
+"1 server with made-up player numbers is hidden": "Đã ẩn 1 máy chủ có số người chơi bịa đặt",
+"{#} servers with made-up player numbers are hidden": "Đã ẩn {#} máy chủ có số người chơi bịa đặt",
+"Bots": "Bot",
+"This game has no such servers": "Trò chơi này không có máy chủ như vậy",
+"Steam's answer cannot be read": "Không đọc được trả lời của Steam"
 }

@@ -1174,5 +1174,20 @@
 "The copy is not the same": "La copia non è identica",
 "Name and art": "Nome e artwork",
 "Tools": "Strumenti",
-"The first start takes a few minutes": "Il primo avvio richiede alcuni minuti"
+"The first start takes a few minutes": "Il primo avvio richiede alcuni minuti",
+"Servers": "Server",
+"People playing": "Con giocatori",
+"Near me": "Vicino a me",
+"Favorites": "Preferiti",
+"Join": "Entra",
+"Protected": "Protetto",
+"Map": "Mappa",
+"All maps": "Tutte le mappe",
+"No favorites yet": "Ancora nessun preferito",
+"No servers found": "Nessun server trovato",
+"1 server with made-up player numbers is hidden": "1 server con un numero di giocatori inventato è nascosto",
+"{#} servers with made-up player numbers are hidden": "{#} server con numeri di giocatori inventati sono nascosti",
+"Bots": "Bot",
+"This game has no such servers": "Questo gioco non ha server di questo tipo",
+"Steam's answer cannot be read": "La risposta di Steam non è leggibile"
 }

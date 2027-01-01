@@ -1174,5 +1174,20 @@
 "The copy is not the same": "Kopien er ikke lik",
 "Name and art": "Navn og bilder",
 "Tools": "Verktøy",
-"The first start takes a few minutes": "Første start tar noen minutter"
+"The first start takes a few minutes": "Første start tar noen minutter",
+"Servers": "Servere",
+"People playing": "Med spillere",
+"Near me": "I nærheten",
+"Favorites": "Favoritter",
+"Join": "Bli med",
+"Protected": "Beskyttet",
+"Map": "Kart",
+"All maps": "Alle kart",
+"No favorites yet": "Ingen favoritter ennå",
+"No servers found": "Fant ingen servere",
+"1 server with made-up player numbers is hidden": "1 server med oppdiktet antall spillere er skjult",
+"{#} servers with made-up player numbers are hidden": "{#} servere med oppdiktet antall spillere er skjult",
+"Bots": "Boter",
+"This game has no such servers": "Dette spillet har ingen slike servere",
+"Steam's answer cannot be read": "Steams svar kan ikke leses"
 }

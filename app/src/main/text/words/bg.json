@@ -1174,5 +1174,20 @@
 "The copy is not the same": "Копието не е същото",
 "Name and art": "Име и арт",
 "Tools": "Инструменти",
-"The first start takes a few minutes": "Първото стартиране отнема няколко минути"
+"The first start takes a few minutes": "Първото стартиране отнема няколко минути",
+"Servers": "Сървъри",
+"People playing": "С играчи",
+"Near me": "Близо до мен",
+"Favorites": "Любими",
+"Join": "Влез",
+"Protected": "Защитен",
+"Map": "Карта",
+"All maps": "Всички карти",
+"No favorites yet": "Все още няма любими",
+"No servers found": "Няма намерени сървъри",
+"1 server with made-up player numbers is hidden": "Скрит е 1 сървър с измислен брой играчи",
+"{#} servers with made-up player numbers are hidden": "Скрити са {#} сървъра с измислен брой играчи",
+"Bots": "Ботове",
+"This game has no such servers": "Тази игра няма такива сървъри",
+"Steam's answer cannot be read": "Отговорът на Steam не може да се прочете"
 }
