@@ -3,7 +3,7 @@
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
 
-## 2027-01-01 — A game's sound goes to the TV without Android's question (feat/tv-own-sound, NOT on main)
+## 2027-01-01 — A game's sound goes to the TV without Android's question (merged at the owner's word, 8:26 AM EST; not tried in a game yet)
 - Why: the owner: "can the share screen not have to pop up also?" Android hands out an app's sound only after a question at each start.
 - native/extra/ears.c (libdgears.so) stands in front of AAudio's setDataCallback and copies what a game plays into a ring the app reads, while a television listens: LD_PRELOAD for Wine and for the Linux sound helper, the call table of the Mac engine, linked into the retro player, WebRTC's callback for Xbox streams (beam/Tap.kt). "On the TV" now silences the game, not the whole device.
 - Android's question stays for "The same as this device" (the whole screen) and for the x86-64 Wine (Box64 finds Android's sound by itself).
