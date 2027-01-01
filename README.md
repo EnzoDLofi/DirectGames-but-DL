@@ -66,11 +66,11 @@ Some phones give full speed only to games and test programs they know by name. T
 
 ## 🆕 What's new in 0.8.9
 
-- Play on a television over Wi-Fi, with the new app DirectGames-TV
-- Join from another phone or handheld as a player, or just watch
-- Server list for games whose players run their own servers, with Join
+- Server list for 21 Steam games whose players run their own servers
+- Join starts the game and goes straight to the server
 - Counter-Strike: Global Offensive plays online, with a controller
 - Slower phones get the time they need to start a game
+- Very short taps on the screen reach the game
 
 All of it: [release 0.8.9](https://github.com/The412Banner/DirectGames/releases/tag/v0.8.9). Earlier versions are under [Releases](https://github.com/The412Banner/DirectGames/releases).
 
@@ -85,7 +85,6 @@ All of it: [release 0.8.9](https://github.com/The412Banner/DirectGames/releases/
 | ![Two screens](docs/screenshots/two-screens.jpg)<br>A second screen beside the game: the numbers, or the menu | ![Held upright](docs/screenshots/upright.jpg)<br>Held upright: a Sega game, and a Windows program with a controller or a touchpad |
 | ![Halo Infinite](docs/screenshots/halo.jpg)<br>Halo Infinite, the start of an online match | ![Storage](docs/screenshots/storage.jpg)<br>Storage: every game with its size and place |
 | ![Servers](docs/screenshots/servers.jpg)<br>Servers that players run, for Counter-Strike: Global Offensive | ![Counter-Strike: Global Offensive](docs/screenshots/csgo.jpg)<br>Counter-Strike: Global Offensive, a match joined from that list |
-| ![A television](docs/screenshots/tv.jpg)<br>A television and its settings | ![A tab for the television](docs/screenshots/tv-tab.jpg)<br>The TV tab in the menu of a running game |
 | ![GTA Online](docs/screenshots/gta-online.jpg)<br>GTA Online with the HUD on top | [![Rocket League, video](docs/screenshots/rocket-league-video.jpg)](https://youtu.be/oOa3WpRc6QQ)<br>Rocket League, online with Easy Anti-Cheat ([video](https://youtu.be/oOa3WpRc6QQ)) |
 
 <details>
@@ -133,7 +132,6 @@ All of it: [release 0.8.9](https://github.com/The412Banner/DirectGames/releases/
 - **Recomps, an experiment.** Fans have rebuilt some PC games to run directly on Android. A page lists these ports, your own games first, and sets them up with the files of your own copy. So far it was tried with several of the developer's own games, not thoroughly beyond that.
 - **Retro: old consoles, from the Atari 2600 to the PlayStation 2 and Wii.** Point the app at your folder with games and each of 34 consoles gets its place, with covers and its own settings. The engines are those of RetroArch, made by the emulators' own authors, and are loaded when you first need one. DirectGames brings no games and no BIOS files; you use those of your own consoles.
 - **A second screen.** On handhelds with two screens, with a screen you plug in, or on a television: the game on one, and on the other the numbers, the menu, big buttons of your own, a touchpad with keyboard, or Steam's friends and guides. Nintendo DS games get one display for each of their screens.
-- **On the television, over your own Wi-Fi.** With [DirectGames-TV](https://github.com/The412Banner/DirectGames-TV/releases) (beta) on an Android TV or a TV box, a game goes to the television without a cable, while the device in your hands is its controller, its numbers or its menu. Controllers work on both sides, and another phone or handheld can join as a player or watch from another room.
 - **Servers that players run.** Games such as Counter-Strike: Global Offensive have a list of servers in the app, with map, players and how fast each one answers; Join starts the game and goes straight there.
 - **Sideways or upright.** Windows games and old consoles can be played with the phone held upright, the picture at the top and the buttons below it.
 - **Steam games offline.** After one start online a game also starts without Steam's servers, even with no internet.
@@ -219,8 +217,7 @@ Tap a line to open it.
 
 - Controllers with vibration, mouse and keyboard, and touch layouts you can edit and share, with their opacity in steps of 10 %. The buttons also come for a game started from the Windows desktop. L2 and R2 also count on controllers that only send presses for them, a setting Retroid handhelds have. For games that only know a keyboard, a controller's buttons and sticks can press keys and work the mouse, set for all games or for one; the app offers it by itself where the store lists no controller support. The Home button opens the menu
 - A second screen, built in, plugged in or a television (there with Game > Second screen > On, in the menu of a running game), for Windows and Mac games, old consoles and Xbox streams: numbers with quick switches, the whole menu, Steam and GOG, and swapping it with the game while you play
-- A TV page and a TV tab in the menu of every running game: find televisions in your Wi-Fi with DirectGames-TV open, connect, and set for each one its picture size and quality, where the sound plays, whether it shows the game or the same as your device, and what your device shows meanwhile
-- Players: which controller is whom, for those at the device, at the television and on devices that have joined
+- A TV page and a TV tab in the menu of a running game, for DirectGames-TV, an app for televisions that is still being tested
 - To play from there: up to 20 big buttons of your own for each game, a touchpad with keyboard in many languages, and a whole controller, also beside a real one, with layouts you can arrange and share, so that a phone alone is enough on a television. Whether a game uses the second screen can be set for each one
 - Windows games upright: a controller or a touchpad with keys below the picture, with its own button layout
 - Gyro aiming with the phone, or with a controller that has its own (Android 12 and newer): always or while a button is held, with speed, smoothing and an automatic fit for each game
@@ -314,7 +311,6 @@ What is only for Mali is not shown on other phones.
 | Mac games | DEFCON from Steam, signed in online, on the Odin 3 Portal and the REDMAGIC 12 Pro, and Control from a .dmg on the latter. For Intel Macs, experimental: Hades at 120 pictures a second in the House of Hades, and Blasphemous up to its menu, both on the Odin 3 Portal. From a tester's pictures on a Galaxy S25 Ultra: Sonic Dream Team at 120 pictures a second, Gear.Club Stradale, Lies of P and Sniper Elite 4. Oceanhorn 3 crashes at the start |
 | Retro | 111 games of 31 consoles started on the Odin 3 Portal, each at its console's own speed; Burnout 3, Grand Theft Auto: San Andreas and Need for Speed Underground 2 (PlayStation 2) at 60 pictures a second. On the REDMAGIC 12 Pro PlayStation 2, GameCube, PSP and Dreamcast. Burnout 3 now and then stands still at its first loading bar with frame generation on |
 | Second screen | the Odin 3 Portal on a television: DiRT Showdown and an Xbox stream, swapped while they ran, and Rocket League played there. Nintendo DS games on two displays at full speed |
-| Television over Wi-Fi | from the Odin 3 Portal to an onn 4K Pro: DiRT Showdown at 720p for five and a half minutes, with controllers on both sides; a picture took 36 to 45 milliseconds to arrive at 1080p and 60 pictures a second in a test, without the television's own delay |
 | Steam online | Brawlhalla signed in; Left 4 Dead 2 on a server with VAC on; Counter-Strike: Source for half an hour on a server; Counter-Strike: Global Offensive in matches on servers with VAC, joined from the app's list, with a controller |
 | GOG online | DOOM + DOOM II: co-op and deathmatch played. Saints Row: The Third Remastered: reaches GOG's matchmaking |
 | x86-64 Wine | runs GTA Online and Unturned; few other games tried |

@@ -6,8 +6,9 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 ## 2027-01-01 — 0.8.9 prepared (version code 49, branch release/0.8.9, NOT released)
 - Text: docs/releases/0.8.9.md; README and CREDITS brought up to date. Parts: parts-0decaf02.
 - In it since 0.8.8: play on a television, servers that players run, Counter-Strike: Global Offensive, patience with slow phones.
-- Needs DirectGames-TV as a public download: the TV page is of no use without it, and the text links to it.
-- Before the release: a game without a television (start, sound, controller), DiRT Showdown on the television (no question, sound), an old console game, a Mac game or an Xbox stream sent to it; new pictures of the server list (docs/screenshots/servers.jpg shows the star on the right, it stands on the left now) and of the TV tab.
+- Owner, 8:34 AM EST: the TV page stays visible, the app DirectGames-TV is not released yet. The text says it is coming.
+- Waits for the Box64 choice for 32-bit programs (wow64.dll in parts-0decaf02 lost HODLL; branch fix/box64-choice).
+- Before the release: a game without a television (start, sound, controller); a new picture of the server list (docs/screenshots/servers.jpg shows the star on the right, it stands on the left now).
 
 ## 2027-01-01 — A game's sound goes to the TV without Android's question (merged at the owner's word, 8:26 AM EST; not tried in a game yet)
 - Why: the owner: "can the share screen not have to pop up also?" Android hands out an app's sound only after a question at each start.
