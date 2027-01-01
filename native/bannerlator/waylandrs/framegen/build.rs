@@ -41,6 +41,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("android") {
         build_wfg(&manifest, &winlator)?;
+        build_zerofg(&manifest)?;
     }
     println!("cargo:rerun-if-changed=build.rs");
     Ok(())
@@ -134,5 +135,13 @@ fn build_wfg(manifest: &Path, winlator: &Path) -> Result<(), Box<dyn Error>> {
         .warnings(false)
         .compile("bwl_wfg");
     println!("cargo:rustc-link-lib=log");
+    Ok(())
+}
+
+/// Build ZeroFG 1.3.0 from vendored source and shipped SPIR-V.
+fn build_zerofg(manifest: &Path) -> Result<(), Box<dyn Error>> {
+    let root=manifest.join("third_party/zerofg"); let src=root.join("src"); let shaders=root.join("shaders/prebuilt/rc3");
+    for f in [src.join("zerofg.cc"),src.join("df/df_context.cc"),src.join("hud/hud_layer.cc"),manifest.join("src/zerofg_ffi.cc"),root.join("include/zerofg/zerofg.h"),root.join("include/zerofg/backend_capabilities.h")] { println!("cargo:rerun-if-changed={}",f.display()); }
+    cc::Build::new().cpp(true).std("c++20").file(src.join("zerofg.cc")).file(src.join("df/df_context.cc")).file(src.join("hud/hud_layer.cc")).file(manifest.join("src/zerofg_ffi.cc")).include(root.join("include")).include(&src).include(src.join("df")).include(src.join("hud")).include(&shaders).flag("-fvisibility=hidden").flag("-w").warnings(false).compile("bwl_zerofg");
     Ok(())
 }
