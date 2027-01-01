@@ -62,6 +62,9 @@ class Pads(private val context: Context, private val way: Way = Direct, private 
 
     private class State {
         var device: Int? = null
+        /** One at a television the game is shown on: its number there. */
+        var far: Int? = null
+        var shake: ((Int, Int, Int) -> Unit)? = null
         var buttons = 0
         var keys = 0
         var hat = 0
@@ -74,6 +77,9 @@ class Pads(private val context: Context, private val way: Way = Direct, private 
     private val opened = BooleanArray(PLACES)
     /** The buttons on the screen; they play together with the first controller. */
     private var screen: PadState? = null
+    /** The first one at a television; it plays together with the first one here. */
+    private var distant: PadState? = null
+    private var shakeThere: ((Int, Int, Int) -> Unit)? = null
 
     private val mapped = keys?.let(::PadKeys)
     /** What a real controller does, less what is mapped; used again each time. */
@@ -86,7 +92,7 @@ class Pads(private val context: Context, private val way: Way = Direct, private 
 
     private fun place(device: Int): Int {
         places.indexOfFirst { it.device == device }.let { if (it >= 0) return it }
-        val free = places.indexOfFirst { p -> p.device.let { it == null || InputDevice.getDevice(it) == null } }
+        val free = places.indexOfFirst { p -> p.far == null && p.device.let { it == null || InputDevice.getDevice(it) == null } }
         if (free < 0) return -1
         places[free] = State().apply { this.device = device }
         open(free)
@@ -161,6 +167,27 @@ class Pads(private val context: Context, private val way: Way = Direct, private 
 
     private fun summary(g: Gyro) = String.format(java.util.Locale.US, "gyro: %d readings, aimed for %.0f s, fastest %.0f degrees a second, at rest %.3f %.3f %.3f; ", g.readings, aimedFor, Math.toDegrees(fastest.toDouble()), g.tilt.rest[0], g.tilt.rest[1], g.tilt.rest[2]) + Gyro.said()
 
+    private fun both(a: PadState?, b: PadState?): PadState? = if (a == null || b == null) a ?: b else PadState().also { o ->
+        o.buttons = a.buttons or b.buttons; o.cross = a.cross or b.cross
+        for (at in 0..2 step 2) { val s = if (kotlin.math.hypot(a.axes[at], a.axes[at + 1]) >= kotlin.math.hypot(b.axes[at], b.axes[at + 1])) a else b; o.axes[at] = s.axes[at]; o.axes[at + 1] = s.axes[at + 1] }
+        for (at in 4..5) o.axes[at] = maxOf(a.axes[at], b.axes[at])
+    }
+
+    /** Controller [n] at the television, null when it is gone. The first plays together with the first one here, the others are players of their own. */
+    @Synchronized fun far(n: Int, s: PadState?, shake: (Int, Int, Int) -> Unit = { _, _, _ -> }) {
+        if (closed) return
+        if (n == 0) { if (s == null && distant == null) return; distant = s; shakeThere = shake.takeIf { s != null }; open(0); publish(0); return }
+        var at = places.indexOfFirst { it.far == n }
+        if (s == null) { if (at >= 0) { places[at] = State(); publish(at) }; return }
+        if (at < 0) {
+            at = (1 until PLACES).firstOrNull { i -> places[i].let { p -> p.far == null && p.device.let { it == null || InputDevice.getDevice(it) == null } } } ?: return
+            places[at] = State().apply { far = n }; open(at)
+        }
+        val p = places[at]; p.shake = shake
+        p.buttons = s.buttons; p.keys = s.cross; s.axes.copyInto(p.axes)
+        publish(at)
+    }
+
     /** The state of the on-screen buttons; null when they are put away. */
     @Synchronized fun screen(s: PadState?) {
         if (s == null && screen == null) return
@@ -182,7 +209,7 @@ class Pads(private val context: Context, private val way: Way = Direct, private 
     private fun publish(n: Int) {
         val p = places[n]
         val a = p.axes
-        val t = screen.takeIf { n == 0 }
+        val t = if (n != 0) null else both(screen, distant)
         for (at in 0..2 step 2) calm(a[at], a[at + 1]).let { real.axes[at] = it.first; real.axes[at + 1] = it.second }
         real.axes[4] = a[4]; real.axes[5] = a[5]
         real.buttons = p.buttons; real.cross = p.keys or p.hat
@@ -285,7 +312,7 @@ class Pads(private val context: Context, private val way: Way = Direct, private 
     @Synchronized fun release() {
         still()
         forced = null
-        for ((n, p) in places.withIndex()) if (p.device != null) { if (p.vibrating) vibrate(n, 0, 0, 0); p.buttons = 0; p.keys = 0; p.hat = 0; p.axes.fill(0f); p.triggers.release(); publish(n) }
+        for ((n, p) in places.withIndex()) if (p.device != null || p.far != null) { if (p.vibrating) vibrate(n, 0, 0, 0); p.buttons = 0; p.keys = 0; p.hat = 0; p.axes.fill(0f); p.triggers.release(); publish(n) }
         mapped?.letGo()
     }
 
@@ -319,6 +346,8 @@ class Pads(private val context: Context, private val way: Way = Direct, private 
         val strong = fullStrong * Handling.now.vibration / 100
         val weak = fullWeak * Handling.now.vibration / 100
         val p = places[n]
+        p.shake?.let { it(strong, weak, ms); return }
+        if (n == 0) shakeThere?.invoke(strong, weak, ms)
         val device = p.device?.let { InputDevice.getDevice(it) }
         val stop = strong < 512 && weak < 512
         p.vibrating = !stop

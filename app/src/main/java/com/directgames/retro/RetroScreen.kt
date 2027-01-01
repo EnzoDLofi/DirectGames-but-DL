@@ -506,6 +506,7 @@ class RetroScreen : PlayScreen() {
 
     override val gameView: View get() = view
     override fun closeMenu() = close()
+    override fun pads() = pads
     override fun pad(s: com.directgames.play.PadState?) { if (inGame || s == null) pads?.screen(s) }
     override val busy get() = loading || leaving || problem != null || editor != null
     override val art get() = game.cover.takeIf { it.isFile }

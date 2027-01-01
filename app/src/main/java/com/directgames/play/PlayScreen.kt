@@ -12,6 +12,7 @@ import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
+import com.directgames.beam.ToTv
 import com.directgames.core.Settings
 import com.directgames.ui.AppTheme
 import com.directgames.ui.Beside
@@ -28,6 +29,9 @@ abstract class PlayScreen : ComponentActivity(), Beside {
     protected lateinit var cover: ComposeView; private set
     protected val laid get() = ::second.isInitialized
     protected val typist by lazy { TypingView(this) }
+
+    /** The controllers of the running game. */
+    open fun pads(): Pads? = null
 
     /** What has the keys while the game is played. */
     protected abstract val gameView: View
@@ -80,7 +84,7 @@ abstract class PlayScreen : ComponentActivity(), Beside {
 
     override fun onStart() { super.onStart(); if (laid) second.start() }
     override fun onStop() { super.onStop(); if (laid) second.stop() }
-    override fun onDestroy() { if (laid) second.close(); super.onDestroy() }
+    override fun onDestroy() { if (laid) { ToTv.stop(); second.close() }; super.onDestroy() }
 
     // ---- the HUD
 

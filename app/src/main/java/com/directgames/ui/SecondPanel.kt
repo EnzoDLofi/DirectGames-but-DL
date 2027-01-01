@@ -1,5 +1,7 @@
 package com.directgames.ui
 
+import com.directgames.play.PlayScreen
+import com.directgames.beam.ToTv
 import android.content.Context
 import android.media.AudioManager
 import androidx.compose.foundation.Canvas
@@ -170,9 +172,19 @@ private fun BoxScope.Panel(a: Beside, asleep: Boolean, game: Boolean) {
     }
 }
 
+/** The televisions in the network that wait for a game. */
+@Composable
+private fun TvPick(a: PlayScreen) {
+    DisposableEffect(Unit) { ToTv.look(a); onDispose { ToTv.rest(a) } }
+    val now = ToTv.now
+    val names = (ToTv.found.map { it.name } + listOfNotNull(now)).distinct()
+    if (names.isNotEmpty()) Pick("Play on TV", listOf(Option<String?>("Off", null)) + names.map { Option<String?>(it, it) }, now) { n -> if (n == null) ToTv.stop() else ToTv.found.firstOrNull { it.name == n && n != now }?.let { ToTv.show(a, it) } }
+}
+
 /** In every menu, once there is another screen. */
 @Composable
 fun SecondLines(a: Beside) {
+    (a as? PlayScreen)?.let { TvPick(it) }
     if (a.second.there) GameSecondPick(a.secondOwn) { a.useSecond(it) }
     if (a.second.open) Line("Swap screens") { a.second.swap() }
 }
