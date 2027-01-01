@@ -4,6 +4,10 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 
 
 
+## 2027-01-01 — Counter-Strike: Global Offensive is not asked about buttons as keys (fix/ask-keys-csgo)
+- Why: Steam's page says nothing about controllers, so new users were offered keyboard keys and would have missed the real controller support. User: "just fix it".
+- A Steam game with its own cfg/controller_config/steam_input_manifest.vdf is not asked, unless Steam Input is off for it (core/PadAsk.kt, test).
+
 ## 2027-01-01 — Servers that players run (on main; list, Join and a match by the user on the Odin)
 - Why: user: Counter-Strike: Global Offensive has no matchmaking any more and its own list stays empty; "yes build it please", then "a servers button to main library".
 - Steam's own question: `GameServers.MasterServerQuery#1` (format read off steamclient64, build 11157027); guests are refused, the account's sign-in gets the list (native/stores steam/servers.rs). Asks for the game's own number and, for the separate CS:GO, also 730 with the installed version. Times, players and the names of players come from each server itself.
