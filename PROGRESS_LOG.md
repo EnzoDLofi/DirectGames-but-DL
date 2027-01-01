@@ -32,7 +32,7 @@ Made on the Red Magic 12 Pro. Three branches, joined for a test app: fix/shader-
 - Owner, 8:34 AM EST: the TV page stays visible, the app DirectGames-TV is not released yet. The text says it is coming.
 - In it, too: fix/shared-files (controllers lost in all games) and fix/box64-choice (proven on the REDMAGIC 12 Pro: wowbox64.dll is loaded again).
 - On the Odin with this build (eefb951b, run 53147854525): DiRT Showdown and DiRT Rally 2.0 (added today), start and controller; the app unpacked its parts anew. Owner: "both launched fine", "release", 9:06 AM EST.
-- Open: docs/screenshots/servers.jpg shows the star on the right, it stands on the left now; the sound on a television without a question is not tried in a game yet.
+- Open: the sound on a television without a question is not tried in a game yet.
 
 ## 2027-01-01 — The guard of the shared files never worked; controllers lost in every game (fix/shared-files, in 0.8.9)
 - Seen: DiRT Showdown on the owner's Odin: started, sound, no controller. The app handed the buttons over (controller.txt), the game's log had no line of our XInput: pads/*/xinput1_1 to 1_3.dll were Microsoft's. Date: the minute Microsoft's DirectX installer ran in Counter-Strike: Global Offensive (12:53 AM).
