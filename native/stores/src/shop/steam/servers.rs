@@ -18,12 +18,16 @@ const GAMES: [(u32, u32, &str); 21] = [
 ];
 pub fn has(app: u32) -> bool { GAMES.iter().any(|g| g.0 == app) }
 
-/// What Steam is asked for. CS2 and the old Counter-Strike share a number: only servers of the installed version will do.
-fn wish(app: u32, folder: &Path) -> Option<(u32, String)> {
-    let &(own, by, dir) = GAMES.iter().find(|g| g.0 == app)?;
-    let mut filter = format!("\\gamedir\\{dir}");
-    if own != by { if let Some(v) = version(&folder.join(dir).join("steam.inf")) { filter += &format!("\\version_match\\{v}"); } }
-    Some((by, filter))
+/// What Steam is asked for: the number and the filter. The separate Counter-Strike's servers go by its own number or still
+/// by the old one, which CS2 has, too: of those only the ones of the installed version will do.
+fn wishes(app: u32, folder: &Path) -> Vec<(u32, String)> {
+    let Some(&(own, by, dir)) = GAMES.iter().find(|g| g.0 == app) else { return vec![] };
+    let mut all = vec![(own, format!("\\appid\\{own}"))];
+    if own != by {
+        let v = version(&folder.join(dir).join("steam.inf")).map(|v| format!("\\version_match\\{v}")).unwrap_or_default();
+        all.push((by, format!("\\appid\\{by}\\gamedir\\{dir}{v}")));
+    }
+    all
 }
 
 /// "PatchVersion=1.38.8.1"
@@ -32,11 +36,23 @@ fn version(inf: &Path) -> Option<String> {
     String::from_utf8_lossy(&t).lines().filter_map(|l| l.split_once('=')).find(|(k, _)| k.trim().eq_ignore_ascii_case("PatchVersion")).map(|(_, v)| v.trim().to_string()).filter(|v| !v.is_empty() && v.chars().all(|c| c.is_ascii_digit() || c == '.'))
 }
 
+/// "servers", and under "asked" how each question went, for the log.
 pub fn list(s: &Session, app: u32, folder: &Path) -> Res<Value> {
-    let (by, filter) = wish(app, folder).ok_or_else(|| says("This game has no such servers"))?;
-    let answer = s.service("GameServers.MasterServerQuery#1", question(by, &filter))?;
-    let all = read(&answer).ok_or_else(|| says("Steam's answer cannot be read"))?;
-    Ok(Value::Array(all.into_iter().filter(|o| !o.at.is_empty()).map(|o| json!({ "at": o.at, "join": o.join, "name": o.name, "map": o.map, "players": o.players, "bots": o.bots, "max": o.max, "ms": o.ms, "secure": o.flags & 2 != 0, "locked": o.flags & 16 != 0, "friends": o.friends })).collect()))
+    let wishes = wishes(app, folder);
+    if wishes.is_empty() { return Err(says("This game has no such servers")); }
+    let (mut out, mut asked, mut wrong): (Vec<One>, Vec<String>, _) = (vec![], vec![], None);
+    for (number, filter) in wishes {
+        match s.service("GameServers.MasterServerQuery#1", question(number, &filter)) {
+            Ok(a) => match read(&a) {
+                Some((all, said)) => { asked.push(format!("{number} {filter}: {} servers, {} bytes {said}", all.len(), a.len())); out.extend(all.into_iter().filter(|o| !o.at.is_empty())); }
+                None => asked.push(format!("{number} {filter}: {} bytes that cannot be read", a.len())),
+            },
+            Err(e) => { asked.push(format!("{number} {filter}: {}", e)); wrong = Some(e); }
+        }
+    }
+    if let (true, Some(e)) = (out.is_empty(), wrong) { return Err(e); }
+    let servers: Vec<Value> = out.into_iter().map(|o| json!({ "at": o.at, "join": o.join, "name": o.name, "map": o.map, "players": o.players, "bots": o.bots, "max": o.max, "ms": o.ms, "secure": o.flags & 2 != 0, "locked": o.flags & 16 != 0, "friends": o.friends })).collect();
+    Ok(json!({ "servers": servers, "asked": asked }))
 }
 
 fn question(app: u32, filter: &str) -> Vec<u8> {
@@ -53,19 +69,20 @@ fn question(app: u32, filter: &str) -> Vec<u8> {
 struct One { at: String, join: String, name: String, map: String, players: u32, bots: u32, max: u32, flags: u32, ms: u32, friends: u32 }
 
 /// Names and maps stand in one list of texts; a server only has their numbers. What a server does not say is as in `usual`.
-fn read(answer: &[u8]) -> Option<Vec<One>> {
+/// Beside them what Steam has to say, if it is not content.
+fn read(answer: &[u8]) -> Option<(Vec<One>, String)> {
     let mut r = Reader::new(answer);
     let mut inner: &[u8] = &[];
     while let Some(t) = r.next_tag() { if t.field_number == 1 { inner = r.bytes()?; } else if !r.skip(t.wire_type) { return None; } }
-    let (mut all, mut usual, mut texts) = (vec![], None, vec![]);
+    let (mut all, mut usual, mut texts, mut said) = (vec![], None, vec![], String::new());
     let mut r = Reader::new(inner);
     while let Some(t) = r.next_tag() {
-        match t.field_number { 1 => all.push(r.bytes()?), 3 => usual = Some(r.bytes()?), 4 => texts.push(r.string()?), _ => if !r.skip(t.wire_type) { return None; } }
+        match t.field_number { 1 => all.push(r.bytes()?), 2 => said = r.string()?, 3 => usual = Some(r.bytes()?), 4 => texts.push(r.string()?), _ => if !r.skip(t.wire_type) { return None; } }
     }
     if !r.ok() { return None; }
     let mut base = One::default();
     if let Some(u) = usual { one(u, &mut base, &texts)?; }
-    all.into_iter().map(|b| { let mut o = base.clone(); one(b, &mut o, &texts)?; Some(o) }).collect()
+    Some((all.into_iter().map(|b| { let mut o = base.clone(); one(b, &mut o, &texts)?; Some(o) }).collect::<Option<_>>()?, said))
 }
 
 fn one(b: &[u8], o: &mut One, texts: &[String]) -> Option<()> {
@@ -150,23 +167,25 @@ mod tests {
         let mut w = Writer::new(&mut u); w.uint32_field(13, 64); w.uint32_field(11, 2);
         let mut w = Writer::new(&mut inner); w.submessage_field(1, &a); w.submessage_field(1, &b); w.submessage_field(3, &u); w.string_field(4, "de_dust2"); w.string_field(4, "Optix-9");
         Writer::new(&mut out).submessage_field(1, &inner);
-        let all = read(&out).unwrap();
+        let (all, said) = read(&out).unwrap();
+        assert_eq!(said, "");
         assert_eq!((all[0].at.as_str(), all[0].join.as_str(), all[0].map.as_str(), all[0].name.as_str()), ("155.117.117.76:27215", "155.117.117.76:27216", "de_dust2", "Optix-9"));
         assert_eq!((all[0].players, all[0].max, all[0].flags, all[0].ms), (12, 64, 7, 38));
         assert_eq!((all[1].at.as_str(), all[1].join.as_str(), all[1].map.as_str(), all[1].max, all[1].bots, all[1].flags), ("1.2.3.4:27015", "1.2.3.4:27015", "de_nuke", 32, 2, 2));
-        assert!(read(&[]).unwrap().is_empty());
+        assert!(read(&[]).unwrap().0.is_empty());
         assert!(read(&out[..out.len() - 3]).is_none());
     }
 
     #[test]
     fn only_servers_of_the_installed_version() {
         let d = crate::shop::testing::folder("servers");
-        assert_eq!(wish(4465480, &d), Some((730, "\\gamedir\\csgo".into())));
+        let old = |v: &str| vec![(4465480, "\\appid\\4465480".to_string()), (730, format!("\\appid\\730\\gamedir\\csgo{v}"))];
+        assert_eq!(wishes(4465480, &d), old(""));
         std::fs::create_dir_all(d.join("csgo")).unwrap();
         std::fs::write(d.join("csgo/steam.inf"), "PatchVersion=1.38.8.1\r\nProductName=csgo\r\n").unwrap();
-        assert_eq!(wish(4465480, &d), Some((730, "\\gamedir\\csgo\\version_match\\1.38.8.1".into())));
-        assert_eq!(wish(240, &d), Some((240, "\\gamedir\\cstrike".into())));
-        assert_eq!(wish(1, &d), None);
+        assert_eq!(wishes(4465480, &d), old("\\version_match\\1.38.8.1"));
+        assert_eq!(wishes(240, &d), vec![(240, "\\appid\\240".to_string())]);
+        assert!(wishes(1, &d).is_empty());
         assert!(has(550) && !has(570));
     }
 

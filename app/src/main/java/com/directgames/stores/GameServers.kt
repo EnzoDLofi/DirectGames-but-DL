@@ -53,7 +53,9 @@ class ServerList(val game: GameEntry, private val ask: (String, JSONObject) -> A
         if (loading) return
         loading = true; wrong = null
         try {
-            val list = (ask("game_servers", JSONObject().put("app", game.origin!!.app).put("folder", Launch.place(game).path)) as JSONArray).objects()
+            val said = ask("game_servers", JSONObject().put("app", game.origin!!.app).put("folder", Launch.place(game).path)) as JSONObject
+            val list = said.optJSONArray("servers").objects()
+            android.util.Log.i("DirectGames", "servers of ${game.name}: ${said.optJSONArray("asked")}, the first: ${list.firstOrNull()}")
             // Nobody can type a password here.
             val open = list.filter { !it.optBoolean("locked") }.map(GameServer::of).distinctBy { it.at }
             invented = open.count { it.max > GameServer.MOST }
@@ -62,6 +64,9 @@ class ServerList(val game: GameEntry, private val ask: (String, JSONObject) -> A
                 if (!goOn()) return
                 val now = ask("servers_now", JSONObject().put("at", JSONArray(part.map { it.at }))) as JSONObject
                 val asked = part.map { it.at }.toSet()
+                android.util.Log.i("DirectGames", "servers: ${now.length()} of ${part.size} answer")
+                // Where no one answers the network lets no such questions through.
+                if (now.length() == 0) continue
                 all = all!!.mapNotNull { s -> if (s.at !in asked) s else now.optJSONObject(s.at)?.let { o -> s.copy(map = o.optString("map").ifEmpty { s.map }, players = o.optInt("players"), bots = o.optInt("bots"), max = o.optInt("max"), ms = o.optInt("ms").coerceAtLeast(1), secure = o.optBoolean("secure")) }?.takeIf { it.max <= GameServer.MOST && !now.getJSONObject(s.at).optBoolean("locked") } }
             }
         } catch (e: StoreProblem) { wrong = e.message } catch (e: Exception) { android.util.Log.w("DirectGames", "servers", e); wrong = "No connection" } finally { loading = false }
