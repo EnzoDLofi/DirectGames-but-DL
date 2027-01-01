@@ -71,7 +71,7 @@ Some phones give full speed only to games and test programs they know by name. T
 - A newer Wine, and one cause of crashes at random moments is gone
 - 32-bit games with WowBox64 no longer stand still after a while
 - Missing Windows components are found and kept for each game
-- New recommended graphics drivers arrive within minutes, not hours
+- New recommended graphics drivers are looked for after every game
 
 All of it: [release 0.9.0](https://github.com/The412Banner/DirectGames/releases/tag/v0.9.0). Earlier versions are under [Releases](https://github.com/The412Banner/DirectGames/releases).
 
