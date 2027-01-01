@@ -3,14 +3,15 @@
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
 
-## 2027-01-01 — 0.8.9 prepared (version code 49, branch release/0.8.9, NOT released)
+## 2027-01-01 — 0.8.9 (version code 49)
 - Text: docs/releases/0.8.9.md; README and CREDITS brought up to date. Parts: parts-021c8bea.
 - In it since 0.8.8: play on a television, servers that players run, Counter-Strike: Global Offensive, patience with slow phones.
 - Owner, 8:34 AM EST: the TV page stays visible, the app DirectGames-TV is not released yet. The text says it is coming.
 - In it, too: fix/shared-files (controllers lost in all games) and fix/box64-choice (proven on the REDMAGIC 12 Pro: wowbox64.dll is loaded again).
-- Before the release, with this build: a game that is there already and a fresh one (start, sound, controller), as both fixes change how Wine starts; a new picture of the server list (docs/screenshots/servers.jpg shows the star on the right, it stands on the left now).
+- On the Odin with this build (eefb951b, run 53147854525): DiRT Showdown and DiRT Rally 2.0 (added today), start and controller; the app unpacked its parts anew. Owner: "both launched fine", "release", 9:06 AM EST.
+- Open: docs/screenshots/servers.jpg shows the star on the right, it stands on the left now; the sound on a television without a question is not tried in a game yet.
 
-## 2027-01-01 — The guard of the shared files never worked; controllers lost in every game (fix/shared-files)
+## 2027-01-01 — The guard of the shared files never worked; controllers lost in every game (fix/shared-files, in 0.8.9)
 - Seen: DiRT Showdown on the owner's Odin: started, sound, no controller. The app handed the buttons over (controller.txt), the game's log had no line of our XInput: pads/*/xinput1_1 to 1_3.dll were Microsoft's. Date: the minute Microsoft's DirectX installer ran in Counter-Strike: Global Offensive (12:53 AM).
 - Cause: native/extra/share.c is to keep such writes in the game's own folder. With it Wine's server ended at once ("failed to load l_intl.nls"): our realpath took /proc/self/exe for a link to a shared file and gave back a path in /proc, so it did not find its tables. Wine then started a server of its own, without the guard. The same server and guard are in 0.8.8 and before.
 - Fix: names in /proc are left alone. The files for controllers are not replaced even in one game: what an installer writes goes beside them (".theirs"). The app says so in the log when the guarded server ends. Once after this update all parts that came with the app are unpacked anew (components/guarded), for phones where they were overwritten.
