@@ -3,6 +3,9 @@
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
 
+## 2027-01-01 — The app says twice that it is a game (2:16 PM EST, the owner's word; not released)
+`android:isGame` beside `appCategory="game"`, as in Bannerlator. Some phones keep their own gestures out of games only. A tester's OnePlus takes three fingers away from the on-screen keys (all held keys let go at once, most likely its three-finger screenshot) in the AnTuTu copy, not in Bannerlator. Not proven that this helps.
+
 ## 2027-01-01 — WowBox64 under its own name, MERGED (1:39 PM EST, the owner's word; not released)
 The translator for 32-bit programs is called WowBox64 in the app (tab, part, page for adding); Box64 is only the one a Wine of PC programs runs in. parts-0aea8047: the same files as parts-c75190e6, one name changed. App run 53181097286 green; on the Odin 3 Portal the old folder goes and the new one is there 1 s after the update. Main before: refs/backup/20270101/main-before-wowbox64.
 DiRT Showdown with WowBox64: found, nothing of ours. One protected library of the game jumps to a place WowBox64 has nothing for; FEX does it. Heaven, Left 4 Dead 2, GTA 4 and the AIO test run. Also seen: 0.4.4 calculated three old processor commands (daa, das, aas) wrong, 0.4.6 has them right.
