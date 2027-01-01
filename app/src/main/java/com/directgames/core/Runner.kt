@@ -24,6 +24,9 @@ class Runner private constructor(private val process: Process, private val env: 
     /** Whether a program that is not one of Wine's own helpers is running. */
     fun gameRuns(without: Set<String> = emptySet()): Boolean = programs().any { it !in helpers && it !in without }
 
+    /** Windows itself is still on its way: what it sets up first is at work, or its desktop is not there yet. */
+    fun starting(): Boolean = programs().let { "wineboot.exe" in it || "explorer.exe" !in it }
+
     /** The game gets its controller from Steam's client. */
     val asksSteam get() = env["WN_STEAM_INPUT"] == "1"
 
@@ -460,7 +463,7 @@ class Runner private constructor(private val process: Process, private val env: 
                 val p = ProcessBuilder(wine.program("wine") + Ea.sleeper).directory(prefix).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.appendTo(log))
                 p.environment().apply { clear(); putAll(env - "DG_SOCKET") }
                 p.start()
-                val until = System.currentTimeMillis() + 15_000
+                val until = System.currentTimeMillis() + 45_000
                 while (System.currentTimeMillis() < until && names(prefix.path).none { it == "origin.exe" }) Thread.sleep(100)
             }
             val b = ProcessBuilder(command).directory(store?.instead?.firstOrNull()?.takeIf { it.startsWith("C:\\") }?.let { File(prefix, "drive_c/" + it.substring(3).substringBeforeLast('\\').replace('\\', '/')) }?.takeIf { it.isDirectory } ?: (store?.dir ?: exe.parentFile)?.takeIf { it.isDirectory } ?: prefix).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.appendTo(log))

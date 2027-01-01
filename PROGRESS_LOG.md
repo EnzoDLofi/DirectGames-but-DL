@@ -3,6 +3,17 @@
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
 
+## 2027-01-01 — Patience with slow phones (fix/slow-start, merged at the owner's word, 8:05 AM EST; works for RiverNet)
+- Why: RiverNet (Xiaomi 2410CRP4CG, Snapdragon 7+ Gen 3, 0.8.7), Rocket League from Steam: five starts ended after 8 to 11 s without a picture, and neither Steam nor the game had been started. The app's own timer did it: 8 s after the tap it counted 5 s without a game and ended everything, while the Wine for Linux (Easy Anti-Cheat, translated by FEX) was still coming up. A Galaxy S25 has Steam there after 3 to 4 s. Seen from his log and the code, not reproduced.
+- Owner, 7:27 AM EST: be more patient with slower phones from now on.
+- core/StartWatch.kt: nothing is missed before Windows is up (120 s at most); then the game gets twice as long as Windows took, at least 10 s; a game that was there and is gone ends after 5 s as before. A Wine that has ended is noticed at once, as before. The log says "start: looks .., Windows up at .., game seen ..".
+- Also longer: the wait for the sound helper (2 -> 10 s) and for EA's stand-in (15 -> 45 s); both go on as soon as it is there.
+- Tests: StartWatchTest, seen failing with the old rule (branch tmp/slow-start-red).
+- RiverNet, 7:45 AM EST: it no longer gives up early. New there: Rocket League is then too heavy for the tablet (7.3 GB of memory), which froze; cause open, his log is asked for.
+
+## 2027-01-01 — Counter-Strike: Global Offensive is not asked about buttons as keys (fix/ask-keys-csgo)
+- Why: Steam's page says nothing about controllers, so new users were offered keyboard keys and would have missed the real controller support. User: "just fix it".
+- A Steam game with its own cfg/controller_config/steam_input_manifest.vdf is not asked, unless Steam Input is off for it (core/PadAsk.kt, test).
 
 ## 2027-01-01 — Servers that players run (on main; list, Join and a match by the user on the Odin)
 - Why: user: Counter-Strike: Global Offensive has no matchmaking any more and its own list stays empty; "yes build it please", then "a servers button to main library".

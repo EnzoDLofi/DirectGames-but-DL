@@ -586,6 +586,7 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
             val plain = File(Paths.files, "crew/plain/b.exe").apply { parentFile!!.mkdirs(); writeText("x") }
             Library.change("g1") { it.copy(exe = plain.path, account = false) }
             scene.moveToState(androidx.lifecycle.Lifecycle.State.STARTED); scene.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); rule.waitForIdle()
+            Thread.sleep(300); rule.waitForIdle()
             rule.onNodeWithText("Options").performClick(); rule.waitForIdle()
             rule.onNodeWithText("Start options").assertExists()
             for (s in listOf("EA", "Ubisoft")) rule.onNodeWithText("$s sign-in").assertDoesNotExist()
