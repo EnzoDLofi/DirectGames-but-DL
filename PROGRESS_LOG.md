@@ -3,6 +3,12 @@
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
 
+## 2027-01-01 — 0.8.9 prepared (version code 49, branch release/0.8.9, NOT released)
+- Text: docs/releases/0.8.9.md; README and CREDITS brought up to date. Parts: parts-0decaf02.
+- In it since 0.8.8: play on a television, servers that players run, Counter-Strike: Global Offensive, patience with slow phones.
+- Needs DirectGames-TV as a public download: the TV page is of no use without it, and the text links to it.
+- Before the release: a game without a television (start, sound, controller), DiRT Showdown on the television (no question, sound), an old console game, a Mac game or an Xbox stream sent to it; new pictures of the server list (docs/screenshots/servers.jpg shows the star on the right, it stands on the left now) and of the TV tab.
+
 ## 2027-01-01 — A game's sound goes to the TV without Android's question (merged at the owner's word, 8:26 AM EST; not tried in a game yet)
 - Why: the owner: "can the share screen not have to pop up also?" Android hands out an app's sound only after a question at each start.
 - native/extra/ears.c (libdgears.so) stands in front of AAudio's setDataCallback and copies what a game plays into a ring the app reads, while a television listens: LD_PRELOAD for Wine and for the Linux sound helper, the call table of the Mac engine, linked into the retro player, WebRTC's callback for Xbox streams (beam/Tap.kt). "On the TV" now silences the game, not the whole device.
