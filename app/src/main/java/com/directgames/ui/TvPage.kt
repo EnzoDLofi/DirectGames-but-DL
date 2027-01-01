@@ -138,12 +138,13 @@ internal fun TvSettings(t: Tvs.Tv, a: PlayScreen? = null) {
     var naming by remember { mutableStateOf(false) }
     fun set(again: Boolean = false, how: (Tvs.Tv) -> Tvs.Tv) { Tvs.change(t.id, how); if (again && ToTv.now == t.id) ToTv.again() }
     if (a == null) Line("Name", t.title) { naming = true }
+    Pick("The TV shows", listOf(Option("The game", false), Option("The same as this device", true)), t.same) { v -> set(true) { it.copy(same = v) } }
     Pick("Picture size", listOf(Option("720p", 720), Option("1080p", 1080)), t.size) { v -> set(true) { it.copy(size = v) } }
     Pick("Picture quality", listOf(Option("Automatic", 0)) + listOf(8, 15, 25, 40).map { Option("$it Mbit/s", it) }, t.most) { v -> set(true) { it.copy(most = v) } }
     Pick("Sound", listOf(Option("On the TV", "tv"), Option("On this device", "here"), Option("On both", "both")), t.sound) { v -> set { it.copy(sound = v) }; a?.let { ToTv.sound(it, v) } }
     if (a != null) PlayerLines(a)
     Pick("Controllers at the TV", listOf(Option("Same player as here", false), Option("Players of their own", true)), t.apart) { v -> set { it.copy(apart = v) } }
-    Pick("This device's screen", listOf(Option("Touch controller", "pad"), Option("Numbers", "numbers"), Option("Menu", "menu")), t.panel) { v -> set { it.copy(panel = v) }; a?.panelAt(v) }
+    if (!t.same) Pick("This device's screen", listOf(Option("Touch controller", "pad"), Option("Numbers", "numbers"), Option("Menu", "menu")), t.panel) { v -> set { it.copy(panel = v) }; a?.panelAt(v) }
     Line("Numbers on the TV", onOff(t.numbers)) { set { it.copy(numbers = !t.numbers) }; ToTv.numbers(!t.numbers) }
     Line("Stays connected", onOff(t.auto)) { set { it.copy(auto = !t.auto) } }
     if (naming) TextSheet("Name", t.title, { naming = false }) { n -> naming = false; set { it.copy(own = n.trim()) } }

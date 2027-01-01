@@ -10,11 +10,12 @@ object Tvs {
         val id: String, val name: String, val host: String, val own: String = "", val seen: Long = 0, val size: Int = 1080, val most: Int = 0,
         /** "tv", "here" or "both". */ val sound: String = "tv", /** The controllers there are players of their own; else the first one plays together with this device. */ val apart: Boolean = false,
         /** What this device shows meanwhile: "pad", "numbers" or "menu". */ val panel: String = "pad", val numbers: Boolean = false, /** It stays connected when the app is closed. */ val auto: Boolean = true,
+        /** All that this device shows, its menus too, and not only the game. */ val same: Boolean = false,
     ) {
         val title get() = own.ifEmpty { name }
-        fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("host", host).put("own", own).put("seen", seen).put("size", size).put("most", most).put("sound", sound).put("apart", apart).put("panel", panel).put("numbers", numbers).put("auto", auto)
+        fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("host", host).put("own", own).put("seen", seen).put("size", size).put("most", most).put("sound", sound).put("apart", apart).put("panel", panel).put("numbers", numbers).put("auto", auto).put("same", same)
         companion object {
-            fun from(o: JSONObject) = Tv(o.getString("id"), o.optString("name"), o.optString("host"), o.optString("own"), o.optLong("seen"), o.optInt("size", 1080), o.optInt("most"), o.optString("sound", "tv"), o.optBoolean("apart"), o.optString("panel", "pad"), o.optBoolean("numbers"), o.optBoolean("auto", true))
+            fun from(o: JSONObject) = Tv(o.getString("id"), o.optString("name"), o.optString("host"), o.optString("own"), o.optLong("seen"), o.optInt("size", 1080), o.optInt("most"), o.optString("sound", "tv"), o.optBoolean("apart"), o.optString("panel", "pad"), o.optBoolean("numbers"), o.optBoolean("auto", true), o.optBoolean("same"))
         }
     }
 

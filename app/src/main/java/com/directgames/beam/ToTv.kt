@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
+import android.view.KeyEvent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -123,7 +124,9 @@ object ToTv {
         val a = screen ?: return
         if (sender != null || now != null || System.currentTimeMillis() < restUntil) return
         val f = here(Tvs.chosen ?: return) ?: return
-        if (f.state == Wire.READY_FOR_MORE) show(a, f)
+        if (f.state != Wire.READY_FOR_MORE) return
+        // All of the screen needs Android's yes before anything is shown.
+        if (Tvs.of(f.id)?.same == true && Ears.screen == null) { restUntil = System.currentTimeMillis() + 60_000; a.askToHear() } else show(a, f)
     }
 
     fun connect(id: String) { if (now == id) return; stop(); Tvs.chosen = id; said = null; restUntil = 0; attend(); if (screen != null && now == null) said = if (here(id)?.state == Wire.PLAYS) "The TV is playing something else" else "The TV is not ready" }
@@ -135,12 +138,14 @@ object ToTv {
         val t = Tvs.of(f.id) ?: return
         now = f.id; said = null
         val (w, h) = if (t.size == 720) 1280 to 720 else 1920 to 1080
+        val mirror = Ears.screen.takeIf { t.same }; if (mirror != null) Ears.used()
         var mine: Sender? = null
         val told = object : Sender.Told {
             override fun ready() { ui.post { said = null; mine?.numbers(t.numbers); if (t.sound != "here" && sender === mine) hear(a) } }
             override fun asks() { ui.post { said = ALLOW } }
-            override fun pad(n: Int, buttons: Int, axes: FloatArray, directions: Int) { val p = PadState().also { it.buttons = buttons; it.cross = directions; axes.copyInto(it.axes) }; ui.post { if (sender === mine) there.firstOrNull { it.number == n }?.let { s -> a.pads()?.far(s.key, s.name, s.where, p, together(s)) { strong, weak, ms -> mine?.rumble(n, strong, weak, ms) } } } }
+            override fun pad(n: Int, buttons: Int, axes: FloatArray, directions: Int) { val p = PadState().also { it.buttons = buttons; it.cross = directions; axes.copyInto(it.axes) }; ui.post { if (sender === mine) if (mirror != null && a.menu) walk(a, n, p) else there.firstOrNull { it.number == n }?.let { s -> a.pads()?.far(s.key, s.name, s.where, p, together(s)) { strong, weak, ms -> mine?.rumble(n, strong, weak, ms) } } } }
             override fun seats(all: List<Seat>) { ui.post { if (sender === mine) { for (s in there) if (all.none { it.key == s.key }) a.pads()?.far(s.key, s.name, s.where, null); for (s in all) if (s.key != Seat.REMOTE && there.none { it.key == s.key }) a.pads()?.far(s.key, s.name, s.where, PadState(), together(s, all)) { strong, weak, ms -> mine?.rumble(s.number, strong, weak, ms) }; there = all; a.pads()?.let { mine?.players(it.seats()) } } } }
+            override fun menu() { ui.post { if (sender === mine) { if (mirror == null) mine?.noMenu() else for (k in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) a.dispatchKeyEvent(KeyEvent(k, KeyEvent.KEYCODE_BUTTON_MODE)) } } }
             override fun assign(key: String, player: Int) { ui.post { if (sender === mine) { a.pads()?.assign(key, player); a.pads()?.let { mine?.players(it.seats()) } } } }
             override fun times(t: String) { android.util.Log.i("DirectGames", "to the TV: $t"); ui.post { times = t.substringBefore(" (") } }
             override fun over(why: String?) { ui.post {
@@ -148,12 +153,22 @@ object ToTv {
                 if (sender === mine) { sender = null; now = null; times = ""; deaf(a); if (why != null) { android.util.Log.w("DirectGames", "to the TV: $why"); said = "The connection to the TV broke off"; restUntil = System.currentTimeMillis() + 8000 } else Tvs.chosen = null }
             } }
         }
-        val s = Sender(a, InetSocketAddress(f.host, Wire.PORT), w, h, 60, told, a.gameName, Settings.device, t.most * 1_000_000)
+        val s = Sender(a, InetSocketAddress(f.host, Wire.PORT), w, h, 60, told, a.gameName, Settings.device, mirror, t.most * 1_000_000)
         mine = s; sender = s
         thread(name = "to-tv") { try { s.start() } catch (e: Exception) { android.util.Log.w("DirectGames", "to the TV", e); s.close("$e") } }
     }
 
     private fun stop() { val s = sender ?: return; sender = null; now = null; times = ""; val a = screen; if (a != null) { empty(a); deaf(a) }; thread { s.close() } }
+
+    /** In a menu that is seen at the television its controllers do what this device's do. */
+    private val walked = HashMap<Int, Int>()
+    private val WAYS = listOf(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1, 0, 0, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT)
+    private fun walk(a: PlayScreen, n: Int, p: PadState) {
+        val x = p.axes[0]; val y = p.axes[1]
+        val now = (p.buttons and 0xff) or ((p.cross or (if (y < -0.6f) 1 else 0) or (if (x > 0.6f) 2 else 0) or (if (y > 0.6f) 4 else 0) or (if (x < -0.6f) 8 else 0)) shl 8)
+        val was = walked.put(n, now) ?: now
+        for (i in WAYS.indices) { val bit = 1 shl i; if (WAYS[i] != 0 && (now xor was) and bit != 0) a.dispatchKeyEvent(KeyEvent(if (now and bit != 0) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, WAYS[i])) }
+    }
 
     /** The controllers at the television. The first plays together with this device, unless the user wants it otherwise; its remote always. */
     private var there = emptyList<Seat>()
@@ -165,7 +180,7 @@ object ToTv {
     // ---- its sound
 
     /** The user has agreed that the app's sound is taken. */
-    fun hear(a: PlayScreen, result: Int, data: Intent) { runCatching { Ears.allow(a, result, data) }; if (Ears.allowed) hear(a) }
+    fun hear(a: PlayScreen, result: Int, data: Intent) { runCatching { Ears.allow(a, result, data) }; if (!Ears.allowed) return; if (sender != null) hear(a) else { restUntil = 0; attend() } }
     /** Android's question comes once; what was agreed holds until the app is closed. */
     private fun hear(a: PlayScreen) {
         val s = sender ?: return

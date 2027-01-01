@@ -18,9 +18,13 @@ class Ears(to: Sender) {
     companion object {
         private var right: MediaProjection? = null
         val allowed get() = right != null
+        /** To show all of this device; each yes of the user is good for one time. */
+        var screen: MediaProjection? = null; private set
+        fun used() { screen = null }
         /** The user has said yes to Android's question. It is kept, as Android asks anew for each other one. */
         fun allow(c: Context, result: Int, data: Intent) {
             right = c.applicationContext.getSystemService(MediaProjectionManager::class.java).getMediaProjection(result, data)?.also { r -> r.registerCallback(object : MediaProjection.Callback() { override fun onStop() { right = null } }, Handler(Looper.getMainLooper())) }
+            screen = right
         }
     }
     @Volatile private var open = true
