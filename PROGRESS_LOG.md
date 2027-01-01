@@ -3,6 +3,14 @@
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
 
+## 2027-01-01 — Pull requests #40 and #42 MERGED, #41 closed (12:49 PM EST, the owner's word; not released)
+Main before: refs/backup/20270101/main-before-prs-40-42. Tested together as test/prs-40-42 (app run 53165269957, all tests green), installed on the Odin 3 Portal.
+- **#40** (MGamer404): Microsoft's own xinput1_3.dll beside a game or in its bin folders is put aside as .own, so that the app's Direct controller is found. Seen here only to do no harm: Counter-Strike: Source, 35 min online with sticks and buttons, loads XInput1_4. That it helps Portal 2 is the author's finding.
+- **#42** (BJDB331): start options of our fixes reach games that SteamLite starts; Slay the Spire 2 has .NET from the start. Not tried here with that game.
+- **#41** closed: the Wine on main now finds missing files in 0.22 s by itself (3000 files), 0.54 s with #41's marks.
+- **#43** waits for its author: conflict with StartWatch, and the second try after a picture has to be seen on a device.
+- Counter-Strike: Source had no controller buttons bound in its config.cfg (sticks work without); the binds of its own 360controller.cfg in cfg/autoexec.cfg help. Idea: do that by itself for Source games.
+
 ## 2027-01-01 — Wine update 1, whole shader lists, newest picture MERGED (11:19 AM EST, the owner's word; not released)
 Merge dfa035f6 of test/wine-089-b (7121e89a, app run 53162217515, parts-69d48254), tree the same as the tested app. Main before: refs/backup/20270101/main-before-wine-update-1. Next version code 50.
 - **On the Odin 3 Portal, by the owner:** CS:GO (32-bit, Steam, server page) 8 min at ~120 fps, Horizon Zero Dawn ~120, then 43-52 fps as with 0.8.3; both on this Wine (build b9336d90, the same but for the short sleeps). Rocket League (online match, anti-cheat on, 62 fps) and Halo Infinite (14 min, 31-35 fps at 1080p) run on the anti-cheat Wine, which is not changed. No crash, no lock-up of the graphics chip.
