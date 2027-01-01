@@ -3,6 +3,13 @@
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
 
+## 2027-01-01 — A game's sound goes to the TV without Android's question (feat/tv-own-sound, NOT on main)
+- Why: the owner: "can the share screen not have to pop up also?" Android hands out an app's sound only after a question at each start.
+- native/extra/ears.c (libdgears.so) stands in front of AAudio's setDataCallback and copies what a game plays into a ring the app reads, while a television listens: LD_PRELOAD for Wine and for the Linux sound helper, the call table of the Mac engine, linked into the retro player, WebRTC's callback for Xbox streams (beam/Tap.kt). "On the TV" now silences the game, not the whole device.
+- Android's question stays for "The same as this device" (the whole screen) and for the x86-64 Wine (Box64 finds Android's sound by itself).
+- Proven only with test tones on the Odin 3 Portal: 16 bit, float, mono, six channels, 44.1 kHz, two at once; no gaps. Not in a game yet.
+- Mistake: app.yml copies a list of libraries, and the new one was not in it (21105c6e); no game would have started. The build now stops when one is missing, and a game starts without it.
+
 ## 2027-01-01 — Patience with slow phones (fix/slow-start, merged at the owner's word, 8:05 AM EST; works for RiverNet)
 - Why: RiverNet (Xiaomi 2410CRP4CG, Snapdragon 7+ Gen 3, 0.8.7), Rocket League from Steam: five starts ended after 8 to 11 s without a picture, and neither Steam nor the game had been started. The app's own timer did it: 8 s after the tap it counted 5 s without a game and ended everything, while the Wine for Linux (Easy Anti-Cheat, translated by FEX) was still coming up. A Galaxy S25 has Steam there after 3 to 4 s. Seen from his log and the code, not reproduced.
 - Owner, 7:27 AM EST: be more patient with slower phones from now on.
