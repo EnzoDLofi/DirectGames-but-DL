@@ -2,10 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
-## 2026-12-31 — Frame generation in very slow games (fix/slow-frame-generation, in work)
+## 2026-12-31 — Frame generation in very slow games (fix/slow-frame-generation, tried, not merged)
 - Why: Final Fantasy VII Rebirth runs on FYZ's POCO (Adreno 725, 0.8.7) at ~9 fps; "LSFG or WFG doesn't work with the driver". It does: 177-186 pictures in between in ten seconds, 118-128 of them left out as late.
 - Cause (ours, from Bannerlator): `TimelinePacer::schedule` lets the pictures of one game frame take no more than their number + 2.5 refreshes, 46 ms at x4 and 120 Hz. At 107 ms a frame they came 67, 25, 8 and 8 ms apart instead of 27 each, and squeezed together most were overdue before their turn.
 - Now the room is at least the game's own interval. Simulated: 25, 25, 33, 25 ms. From about 17 fps on (x4; x2 above 20) nothing changes. Two tests, the first seen failing before.
+- Measured on the Odin 3 Portal (hidden 60 Hz screen, AIO's cube held at 5 fps, LSFG x4; twice FYZ's refresh time, so the same shape as ~10 fps at 120 Hz; app run 53059287610, all green). How many refreshes 200 pictures stood: before 100 for 1, 50 for 3, 50 for 6 and more; now 200 for 3. Nothing was late there in either version: the graphics chip had time. On FYZ's phone it is full, and that part is not proven.
 - His crashes before were not the driver either: the four failed starts had Box64EC on Extreme, the good one FEX.
 
 ## 2026-12-31 — Patapon 1+2 Replay without Steam Input (fix/patapon-steam-input, merged)
