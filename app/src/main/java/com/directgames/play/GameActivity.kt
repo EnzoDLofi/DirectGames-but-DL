@@ -318,6 +318,7 @@ class GameActivity : PlayScreen() {
                 val early = System.currentTimeMillis() - began < 8_000
                 over = watch.over(s.windows || r.gameRuns(), r.starting(), early)
             }
+            android.util.Log.i("DirectGames", "start: $watch")
             val shown = frames > 0 && !again
             if (shown || ending) ui.post { closing() }
             val why = if (again) "it has hidden its window; once more with another DirectDraw" else refused ?: lacks?.takeIf { missing(r) } ?: r.reason(java.io.File(entry.exe).parentFile)

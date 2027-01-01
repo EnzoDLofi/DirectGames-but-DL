@@ -3,6 +3,13 @@
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
 
+## 2027-01-01 — Patience with slow phones (fix/slow-start, NOT on main, test app for RiverNet)
+- Why: RiverNet (Xiaomi 2410CRP4CG, Snapdragon 7+ Gen 3, 0.8.7), Rocket League from Steam: five starts ended after 8 to 11 s without a picture, and neither Steam nor the game had been started. The app's own timer did it: 8 s after the tap it counted 5 s without a game and ended everything, while the Wine for Linux (Easy Anti-Cheat, translated by FEX) was still coming up. A Galaxy S25 has Steam there after 3 to 4 s. Seen from his log and the code, not reproduced.
+- Owner, 7:27 AM EST: be more patient with slower phones from now on.
+- core/StartWatch.kt: nothing is missed before Windows is up (120 s at most); then the game gets twice as long as Windows took, at least 10 s; a game that was there and is gone ends after 5 s as before. A Wine that has ended is noticed at once, as before. The log says "start: looks .., Windows up at .., game seen ..".
+- Also longer: the wait for the sound helper (2 -> 10 s) and for EA's stand-in (15 -> 45 s); both go on as soon as it is there.
+- Tests: StartWatchTest, seen failing with the old rule (branch tmp/slow-start-red).
+
 ## 2026-12-31 — Play on TV (MERGED to main 4093b0ad, not released)
 - **Why:** the user wants games of the device on a television over Wi-Fi, with controllers on either side, a TV page and a tab in the game's menu, and to play along or watch from another device. The television runs the new app DirectGames-TV.
 - **Built (315f44cd):** beam/ (Wire, Sender, Receiver = the same files as in DirectGames-TV; ToTv = search + the running game on a television; Ears = the app's own sound through Android's playback capture; Guest = this device joins), core/Tvs (known televisions and what is wanted of each), ui/TvPage (page, settings, players, tab), play/GuestActivity, Pads by players instead of places, SecondScreen takes a television over the network without asking.

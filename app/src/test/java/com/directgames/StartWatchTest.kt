@@ -16,12 +16,12 @@ class StartWatchTest {
         // Rocket League on a Snapdragon 7+ Gen 3: Windows after 7 to 9 seconds, Steam some seconds later.
         assertNull(ends(up = 8, from = 13))
         assertNull(ends(up = 9, from = 16))
-        assertNull(ends(up = 25, from = 45))
+        assertNull(ends(up = 25, from = 70))
     }
 
     @Test fun `a game that never comes is noticed soon`() {
-        assertEquals(9, ends(up = 2))
-        assertEquals(18, ends(up = 9))
+        assertEquals(14, ends(up = 2))
+        assertEquals(26, ends(up = 9))
     }
 
     @Test fun `a game that was there and is gone ends after five seconds`() {
@@ -35,6 +35,6 @@ class StartWatchTest {
     }
 
     @Test fun `it does not wait for ever for Windows`() {
-        assertEquals(StartWatch.MOST + 4, ends(up = Int.MAX_VALUE))
+        assertEquals(StartWatch.MOST + 9, ends(up = Int.MAX_VALUE))
     }
 }
