@@ -3,6 +3,12 @@
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
 
+## 2027-01-01 — Xbox downloads and random crashes, MERGED (3:26 PM EST, the owner's word; not released)
+fix/xbox-locks + fix/wine-certs, joined as test/next (0605589, app run 53188415259, all tests green), on the Odin 3 Portal. Main before: refs/backup/20270101/main-before-xbox-certs.
+- **Xbox games could not be installed** ("This game is already being loaded", "Download stopped"): the Xbox part locks a game's folder with flock(), which Android's shared storage and the card answer with "Function not implemented". native/extra/flock.c, loaded into that part, makes the lock in its other form. Proven by the owner: A Game About Digging A Hole Together, 896 MB to the SD card, starts, signed in, ~60 fps.
+- **Random crashes when a game first uses a secure connection**: Wine's crypt32 closed each of the phone's 145 certificate files twice, and so now and then a file another thread had just opened (proton-wine f423dfe; parts-d822c5d8). Shown with a program of our own that opens files in 8 threads meanwhile: before, 1 of 3 runs ended with "fdsan: attempted to close file descriptor 77 ... owned by FILE*" and another lost an event; now 5 of 5 runs without an error. The same message as in six Tomb Raider logs (Mali G57) and in Forza Horizon 4's (#47); not yet confirmed by those testers.
+- With esync an object's fd is put in Wine's list while handles cannot be closed (proton-wine f3100df), found by reading.
+
 ## 2027-01-01 — The app says twice that it is a game (2:16 PM EST, the owner's word; not released)
 `android:isGame` beside `appCategory="game"`, as in Bannerlator. Some phones keep their own gestures out of games only. A tester's OnePlus takes three fingers away from the on-screen keys (all held keys let go at once, most likely its three-finger screenshot) in the AnTuTu copy, not in Bannerlator. Not proven that this helps.
 
