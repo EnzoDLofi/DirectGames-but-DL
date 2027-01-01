@@ -311,13 +311,13 @@ object Settings {
         get() = data.optJSONArray("servers").let { a -> if (a == null) emptySet() else (0 until a.length()).map(a::getString).toSet() }
         set(v) = set("servers", v.takeIf { it.isNotEmpty() }?.let { org.json.JSONArray(it) })
 
-    /** Full servers, and those without people, are left out of the list. */
+    /** Full servers, and those without people, are left out of the list; only when the user says so. */
     var serverRoom: Boolean
         get() = data.optBoolean("serverRoom", false)
         set(v) = set("serverRoom", v.takeIf { it })
     var serverPeople: Boolean
-        get() = data.optBoolean("serverPeople", true)
-        set(v) = set("serverPeople", v.takeIf { !it })
+        get() = data.optBoolean("serverPeople", false)
+        set(v) = set("serverPeople", v.takeIf { it })
 
     /** Where the in-game menu was left: its tab, and the line used last in each tab. */
     var menuTab: Int

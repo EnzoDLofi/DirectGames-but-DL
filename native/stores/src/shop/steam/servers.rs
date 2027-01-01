@@ -121,43 +121,27 @@ fn one(b: &[u8], o: &mut One, texts: &[String]) -> Option<()> {
 
 const ASK: &[u8] = b"\xff\xff\xff\xffTSource Engine Query\0";
 
-const WHO: &[u8] = b"\xff\xff\xff\xffU";
-
-/// Time and players of these servers, as they say it now. Who does not answer is not in it. Servers that claim many
-/// players are asked for their names, too: "listed" is how many there are, missing where they do not say.
+/// Time and players of these servers, as they say it now. Who does not answer is not in it.
 pub fn now(at: &[String], wait: Duration) -> Value {
     let there: Vec<SocketAddr> = at.iter().filter_map(|a| a.parse().ok()).collect();
     let Ok(socket) = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)) else { return json!({}) };
-    // When it was asked last, and whether for its players.
-    let (mut asked, mut out, mut b): (HashMap<SocketAddr, (Instant, bool)>, Map<String, Value>, _) = (HashMap::new(), Map::new(), [0u8; 4096]);
+    let (mut asked, mut out, mut b): (HashMap<SocketAddr, Instant>, Map<String, Value>, _) = (HashMap::new(), Map::new(), [0u8; 4096]);
     let began = Instant::now();
     let mut next = 0;
     let mut last = Instant::now();
-    while (next < there.len() || !asked.is_empty()) && last.elapsed() < wait && began.elapsed() < wait * 4 {
+    while out.len() < there.len() && last.elapsed() < wait && began.elapsed() < wait * 4 {
         // A few at a time: a flood would make the times worse than they are.
-        for a in there.iter().skip(next).take(4) { asked.insert(*a, (Instant::now(), false)); let _ = socket.send_to(ASK, a); last = Instant::now(); }
+        for a in there.iter().skip(next).take(4) { asked.insert(*a, Instant::now()); let _ = socket.send_to(ASK, a); last = Instant::now(); }
         next += 4;
         let _ = socket.set_read_timeout(Some(Duration::from_millis(if next < there.len() { 4 } else { 50 })));
         while let Ok((n, from)) = socket.recv_from(&mut b) {
-            let (b, Some((sent, who))) = (&b[..n], asked.get(&from).copied()) else { continue };
-            let mut ask = |q: &[u8], more: &[u8], who: bool| { asked.insert(from, (Instant::now(), who)); let _ = socket.send_to(&[q, more].concat(), from); last = Instant::now(); };
+            let (b, Some(sent)) = (&b[..n], asked.get(&from).copied()) else { continue };
             // First it wants its own number back, to see that we are where we say.
-            if b.len() >= 9 && b[4] == b'A' { ask(if who { WHO } else { ASK }, &b[5..9], who); }
-            else if who { if let Some(n) = listed(b) { if let Some(o) = out.get_mut(&from.to_string()) { o["listed"] = json!(n); } asked.remove(&from); } }
-            else if let Some(mut v) = said(b) {
-                v["ms"] = json!(sent.elapsed().as_millis() as u64);
-                if v["players"].as_u64().unwrap_or(0) >= 8 { ask(WHO, &[0xff; 4], true); } else { asked.remove(&from); }
-                out.insert(from.to_string(), v);
-            }
+            if b.len() >= 9 && b[4] == b'A' { let mut q = ASK.to_vec(); q.extend(&b[5..9]); asked.insert(from, Instant::now()); let _ = socket.send_to(&q, from); last = Instant::now(); }
+            else if let Some(mut v) = said(b) { v["ms"] = json!(sent.elapsed().as_millis() as u64); out.insert(from.to_string(), v); asked.remove(&from); }
         }
     }
     Value::Object(out)
-}
-
-/// How many players are named; long answers come in parts, and the first one says it.
-fn listed(b: &[u8]) -> Option<u8> {
-    let b = if b.starts_with(b"\xfe\xff\xff\xff") { if *b.get(9)? != 0 { return None; } b.get(12..)? } else { b };
-    if b.get(..5)? == b"\xff\xff\xff\xffD" { b.get(5).copied() } else { None }
 }
 
 /// The answer of Source servers ("I") and of the older ones ("m" is not used any more).
@@ -210,15 +194,12 @@ mod tests {
         let u = UdpSocket::bind("127.0.0.1:0").unwrap();
         let at = u.local_addr().unwrap().to_string();
         std::thread::spawn(move || { let mut b = [0u8; 200]; while let Ok((n, from)) = u.recv_from(&mut b) {
-            let a: Vec<u8> = if b[4] == b'U' { if b[5] == 0xff { b"\xff\xff\xff\xffA\x05\x06\x07\x08".to_vec() } else { assert_eq!(&b[5..n], [5, 6, 7, 8]); b"\xff\xff\xff\xffD\x03".to_vec() } } else if n == ASK.len() { b"\xff\xff\xff\xffA\x01\x02\x03\x04".to_vec() } else { assert_eq!(&b[n - 4..n], [1, 2, 3, 4]); b"\xff\xff\xff\xffI\x11A name\0de_dust2\0csgo\0CS\0\xda\x02\x0c\x40\x02dl\x00\x011.38.8.1\0".to_vec() };
+            let a: Vec<u8> = if n == ASK.len() { b"\xff\xff\xff\xffA\x01\x02\x03\x04".to_vec() } else { assert_eq!(&b[n - 4..n], [1, 2, 3, 4]); b"\xff\xff\xff\xffI\x11A name\0de_dust2\0csgo\0CS\0\xda\x02\x0c\x40\x02dl\x00\x011.38.8.1\0".to_vec() };
             let _ = u.send_to(&a, from);
         } });
         let silent = UdpSocket::bind("127.0.0.1:0").unwrap();
         let r = now(&[at.clone(), silent.local_addr().unwrap().to_string(), "nonsense".into()], Duration::from_millis(300));
         assert_eq!(r.as_object().unwrap().len(), 1);
-        assert_eq!(r[&at]["listed"], json!(3), "fewer are named than it claims");
-        assert_eq!(listed(b"\xfe\xff\xff\xff\x01\0\0\0\x02\0\xe0\x04\xff\xff\xff\xffD\x28"), Some(40));
-        assert_eq!(listed(b"\xfe\xff\xff\xff\x01\0\0\0\x02\x01\xe0\x04abcdef"), None);
         assert_eq!((&r[&at]["name"], &r[&at]["map"], &r[&at]["players"], &r[&at]["max"], &r[&at]["bots"], &r[&at]["secure"], &r[&at]["locked"]), (&json!("A name"), &json!("de_dust2"), &json!(12), &json!(64), &json!(2), &json!(true), &json!(false)));
     }
 }

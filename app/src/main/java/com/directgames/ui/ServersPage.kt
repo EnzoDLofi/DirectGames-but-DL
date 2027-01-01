@@ -3,13 +3,13 @@ package com.directgames.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -25,7 +25,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.*
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
@@ -68,6 +67,8 @@ fun ServersPage(game: GameEntry, onClose: () -> Unit, list: ServerList = remembe
     val all = list.all
     val shown = remember(all, filter, own, map, room, people) { ServerList.order(all.orEmpty(), filter, own, map, room, people) }
     var at by remember { mutableStateOf<String?>(null) }
+    // The controller is on its star, not on the server itself.
+    var onStar by remember { mutableStateOf(false) }
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { SameSize {
         val view = LocalView.current
         SideEffect { (view.parent as? DialogWindowProvider)?.window?.whole() }
@@ -103,8 +104,8 @@ fun ServersPage(game: GameEntry, onClose: () -> Unit, list: ServerList = remembe
                         all == null && list.wrong == null -> {}
                         all == null -> Column(Modifier.align(Alignment.Center).padding(24.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) { Text(list.wrong!!, color = Color.White); PillButton("Try again", focus = first) { turn++ } }
                         shown.isEmpty() -> Text(if (filter == ServerFilter.STARRED && own.isEmpty()) "No favorites yet" else "No servers found", Modifier.align(Alignment.Center).padding(24.dp), color = Color.White)
-                        else -> LazyColumn(Modifier.fillMaxSize(), rows, PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                            itemsIndexed(shown, key = { _, s -> s.at }) { i, s -> Server(game, s, wide, s.join in own, s.at == at, if (i == 0) first else null, { at = s.at }, { star(s) }) { onJoin(s) } }
+                        else -> LazyColumn(Modifier.fillMaxSize(), rows, PaddingValues(start = 10.dp, end = 16.dp, top = 2.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            itemsIndexed(shown, key = { _, s -> s.at }) { i, s -> Server(game, s, wide, s.join in own, s.at == at && !onStar, if (i == 0) first else null, { at = s.at; onStar = it }, { star(s) }) { onJoin(s) } }
                         }
                     }
                 }
@@ -140,12 +141,14 @@ private fun MapsSheet(all: List<GameServer>, now: String?, onClose: () -> Unit, 
     for ((m, n) in remember(all) { all.groupingBy { it.map }.eachCount().filterKeys { it.isNotEmpty() }.entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }).take(60).map { it.key to it.value } }) Line(ServerList.mapName(m), "$n", now == m, id = m) { onPick(m) }
 }
 
+/** The star stands left of the server, so that left and right of a controller go from one to the other. */
 @Composable
-private fun Server(game: GameEntry, s: GameServer, wide: Boolean, star: Boolean, on: Boolean, focus: FocusRequester?, onFocus: () -> Unit, onStar: () -> Unit, onJoin: () -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
+private fun Server(game: GameEntry, s: GameServer, wide: Boolean, star: Boolean, on: Boolean, focus: FocusRequester?, onFocus: (Boolean) -> Unit, onStar: () -> Unit, onJoin: () -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
     val small = MaterialTheme.typography.labelMedium
+    val name = Words.of("Favorites")
+    Box(Modifier.size(42.dp).choice(CircleShape, 1.08f, onFocus = { onFocus(true) }, onClick = onStar).semantics { contentDescription = name }, contentAlignment = Alignment.Center) { Name(if (star) "★" else "☆", color = if (star) AMBER else Color.White.copy(alpha = 0.45f), style = MaterialTheme.typography.titleLarge) }
     Row(
-        Modifier.fillMaxWidth().choice(shape, 1.01f, focus, onFocus, onLong = onStar, onClick = onJoin).background(Color.White.copy(alpha = 0.08f)).padding(start = 8.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
+        Modifier.weight(1f).choice(RoundedCornerShape(16.dp), 1.01f, focus, { onFocus(false) }, onLong = onStar, onClick = onJoin).background(Color.White.copy(alpha = 0.08f)).padding(start = 8.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
     ) {
         val picture = rememberPicture(remember(s.map) { ServerList.picture(Launch.place(game), s.map) }, 320)
@@ -158,7 +161,6 @@ private fun Server(game: GameEntry, s: GameServer, wide: Boolean, star: Boolean,
             }
             if (!wide) Row(Modifier.padding(top = 2.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { People(s, Modifier.width(96.dp)); Time(s) }
         }
-        Box(Modifier.size(34.dp).pointerInput(s.at) { detectTapGestures { onStar() } }.semantics { contentDescription = Words.of("Favorites") }, contentAlignment = Alignment.Center) { Text(if (star) "★" else "☆", color = if (star) AMBER else Color.White.copy(alpha = 0.35f), style = MaterialTheme.typography.titleMedium) }
         if (wide) {
             People(s, Modifier.width(112.dp))
             Box(Modifier.width(92.dp)) { Time(s) }

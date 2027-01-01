@@ -1981,14 +1981,14 @@ class CoreTest {
     }
 
     @Test fun `servers are kept apart by people and room`() {
-        fun s(at: String, players: Int, max: Int, ms: Int, listed: Int? = null, bots: Int = 0) = com.directgames.stores.GameServer(at, at, at, "de_dust2", players, bots, max, ms, true, listed)
-        // January 1, 2027: says 63, names 7.
-        val stand = s("stand", 63, 64, 21, 7); val full = s("full", 32, 32, 60); val bots = s("bots", 8, 64, 38, null, 8); val far = s("far", 20, 40, 150)
+        fun s(at: String, players: Int, max: Int, ms: Int, bots: Int = 0) = com.directgames.stores.GameServer(at, at, at, "de_dust2", players, bots, max, ms, true)
+        // Says 63 and names 7 of them: it stays where its own number puts it ("stop filtering").
+        val stand = s("stand", 63, 64, 21); val full = s("full", 32, 32, 60); val bots = s("bots", 8, 64, 38, 8); val far = s("far", 20, 40, 150)
         val all = listOf(bots, full, far, stand)
         fun names(l: List<com.directgames.stores.GameServer>) = l.map { it.name }
         val list = com.directgames.stores.ServerList
-        assertEquals(7, stand.people); assertEquals(8, s("a", 9, 20, 30, 8, 1).people)
-        assertEquals(listOf("full", "stand", "far", "bots"), names(list.order(all)))
+        assertEquals(63, stand.people); assertEquals(8, s("a", 9, 20, 30, 1).people)
+        assertEquals(listOf("stand", "full", "far", "bots"), names(list.order(all)))
         assertEquals(setOf("stand", "far", "bots"), names(list.order(all, room = true)).toSet())
         assertEquals(setOf("stand", "far", "full"), names(list.order(all, people = true)).toSet())
         assertEquals(listOf("stand", "full"), names(list.order(all, com.directgames.stores.ServerFilter.NEAR, people = true)))

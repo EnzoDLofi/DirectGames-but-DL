@@ -306,16 +306,23 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         val times = mapOf(1 to 109, 2 to 38, 3 to 144, 6 to 71)
         val list = ServerList(g) { what, a -> if (what == "game_servers") { assertEquals(dir.path, a.getString("folder")); JSONObject().put("servers", org.json.JSONArray(all)) } else JSONObject().apply { a.getJSONArray("at").let { l -> (0 until l.length()).map(l::getString) }.forEach { at -> val n = at.substringAfter("1.2.3.").substringBefore(':').toInt(); times[n]?.let { ms -> put(at, all.first { it.getString("at") == at }.let { o -> JSONObject(o.toString()).put("ms", ms) }) } } } }
         var joined: GameServer? = null
-        Settings.servers = emptySet(); Settings.serverRoom = false; Settings.serverPeople = true
+        Settings.servers = emptySet(); Settings.serverRoom = false; Settings.serverPeople = false
         scene.onActivity { a -> a.setContent { com.directgames.ui.AppTheme { com.directgames.ui.ServersPage(g, {}, list) { joined = it } } } }
         rule.waitUntil(10_000) { !list.loading && list.all != null && rule.onAllNodesWithText("109 ms").fetchSemanticsNodes().isNotEmpty() }
         rule.waitForIdle()
         shot("servers")
         // No passwords, nothing impossible; who does not answer stays as Steam has it. Without the signs that are to draw the eye.
         rule.onNodeWithText("Elite.LeagueCs.Ro").assertExists(); rule.onNodeWithText("Invented").assertDoesNotExist(); rule.onNodeWithText("With a password").assertDoesNotExist(); rule.onNodeWithText("Silent").assertExists()
+        rule.onNodeWithText("Optix-9 Deathmatch").assertExists()
+        rule.onNodeWithText("Not empty").performScrollTo().performClick(); rule.waitForIdle()
+        assertTrue(Settings.serverPeople)
         rule.onNodeWithText("Optix-9 Deathmatch").assertDoesNotExist()
         rule.onNodeWithText("Not empty").performScrollTo().performClick(); rule.waitForIdle()
-        assertFalse(Settings.serverPeople)
+        // Left of a server is its star.
+        rule.onNodeWithText("BLACKDOLPHIN.NET #3").requestFocus(); rule.waitForIdle()
+        press(android.view.KeyEvent.KEYCODE_DPAD_LEFT); shot("servers-star"); press(android.view.KeyEvent.KEYCODE_ENTER)
+        assertEquals(setOf("own-steam-4465480|1.2.3.6:27015"), Settings.servers)
+        press(android.view.KeyEvent.KEYCODE_ENTER); assertEquals(emptySet<String>(), Settings.servers)
         rule.onNodeWithText("Not full").performScrollTo().performClick(); rule.waitForIdle()
         assertTrue(Settings.serverRoom)
         rule.onNodeWithText("Near me").performScrollTo().performClick(); rule.waitForIdle()

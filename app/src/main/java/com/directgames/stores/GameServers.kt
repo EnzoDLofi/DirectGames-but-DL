@@ -11,9 +11,9 @@ import org.json.JSONObject
 import java.io.File
 
 /** A server that players run. [join]: where the game connects to, [at]: where it answers questions. */
-data class GameServer(val at: String, val join: String, val name: String, val map: String, val players: Int, val bots: Int, val max: Int, /** Its time in milliseconds, 0 = not known. */ val ms: Int, val secure: Boolean, /** So many players it names when asked for them; null = it does not say, or was not asked. */ val listed: Int? = null) {
-    /** Without bots; those it cannot name do not count. */
-    val people get() = (players - bots).coerceAtLeast(0).let { n -> if (listed != null && listed * 2 < n) listed else n }
+data class GameServer(val at: String, val join: String, val name: String, val map: String, val players: Int, val bots: Int, val max: Int, /** Its time in milliseconds, 0 = not known. */ val ms: Int, val secure: Boolean) {
+    /** Without bots, as the server says. What it says may be made up; that is the user's to judge, nothing is hidden for it. */
+    val people get() = (players - bots).coerceAtLeast(0)
     val full get() = max in 1..players
 
     companion object {
@@ -63,7 +63,7 @@ class ServerList(val game: GameEntry, private val ask: (String, JSONObject) -> A
                 val said = ask("servers_now", JSONObject().put("at", JSONArray(part.map { it.at }))) as JSONObject
                 android.util.Log.w("DirectGames", "servers: ${said.length()} of ${part.size} answer")
                 // Who does not answer stays as Steam has it: the question may have got lost.
-                now = now.mapNotNull { s -> val o = said.optJSONObject(s.at); if (o == null) s else if (o.optBoolean("locked")) null else s.copy(map = o.optString("map").ifEmpty { s.map }, players = o.optInt("players"), bots = o.optInt("bots"), max = o.optInt("max"), ms = o.optInt("ms").coerceAtLeast(1), secure = o.optBoolean("secure"), listed = if (o.has("listed")) o.optInt("listed") else null) }
+                now = now.mapNotNull { s -> val o = said.optJSONObject(s.at); if (o == null) s else if (o.optBoolean("locked")) null else s.copy(map = o.optString("map").ifEmpty { s.map }, players = o.optInt("players"), bots = o.optInt("bots"), max = o.optInt("max"), ms = o.optInt("ms").coerceAtLeast(1), secure = o.optBoolean("secure")) }
                 all = now
             }
         } catch (e: StoreProblem) { wrong = e.message } catch (e: Exception) { android.util.Log.w("DirectGames", "servers", e); wrong = "No connection" } finally { loading = false }
