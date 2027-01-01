@@ -41,15 +41,17 @@ object ToTv {
     private val ui = Handler(Looper.getMainLooper())
     @Volatile private var search: DatagramSocket? = null
     private var users = 0
+    /** Those of them who want all televisions, and not only the known ones. */
+    @Volatile private var curious = 0
     private var sender: Sender? = null
     private var ears: Ears? = null
     /** The game on the screen. */
     private var screen: PlayScreen? = null
     private var restUntil = 0L
 
-    /** Looks for televisions, as long as somebody wants to know: each call needs its [rest]. */
-    fun look() {
-        users++
+    /** Looks for televisions, as long as somebody wants to know: each call needs its [rest]. [all]: also for new ones. */
+    fun look(all: Boolean = true) {
+        users++; if (all) curious++
         if (search != null) return
         val socket = runCatching {
             DatagramSocket().apply {
@@ -68,24 +70,30 @@ object ToTv {
             while (search === socket) {
                 // Those we know first; all the others less often.
                 for (t in Tvs.all) runCatching { ask(InetAddress.getByName(t.host)) }
-                if (round++ % 3 == 0) neighbours().forEach(::ask)
+                if (curious > 0 && round++ % 3 == 0) neighbours().forEach(::ask)
+                // The television says that we are connected, and asks its user the first time.
+                if (now == null) Tvs.of(Tvs.chosen)?.let { t -> runCatching { val b = Wire.packet(Wire.LINK, 420).text(Settings.device).text(android.os.Build.MODEL); socket.send(DatagramPacket(b.array(), b.position(), InetAddress.getByName(t.host), Wire.PORT)) } }
+                var asks = false
                 val end = System.currentTimeMillis() + 1500
                 while (search === socket && System.currentTimeMillis() < end) {
                     p.length = 1000
                     runCatching { socket.receive(p) }.onSuccess {
                         runCatching {
-                            val b = ByteBuffer.wrap(p.data, 0, p.length)
-                            if (b.get().toInt() == Wire.HERE) { val state = b.get().toInt(); val name = b.text(); val id = b.text(); val f = Found(id, name, p.address.hostAddress!!, state, b.text()); seen[id] = f to System.currentTimeMillis(); Tvs.meet(id, name, f.host) }
+                            val b = ByteBuffer.wrap(p.data, 0, p.length); val kind = b.get().toInt()
+                            if (kind == Wire.ASKS) asks = true
+                            if (kind == Wire.HERE) { val state = b.get().toInt(); val name = b.text(); val id = b.text(); val f = Found(id, name, p.address.hostAddress!!, state, b.text()); seen[id] = f to System.currentTimeMillis(); Tvs.meet(id, name, f.host) }
                         }
                     }
                     val all = seen.values.filter { System.currentTimeMillis() - it.second < 6000 }.map { it.first }.sortedBy { it.name }
                     ui.post { if (search === socket) { if (all != found) found = all; attend() } }
                 }
+                val a = asks; ui.post { if (now == null) { if (a) said = ALLOW else if (said == ALLOW) said = null } }
             }
             socket.close()
         }
     }
-    fun rest() { if (--users <= 0) { users = 0; search = null } }
+    fun rest(all: Boolean = true) { if (all) curious--; if (--users <= 0) { users = 0; curious = 0; search = null } }
+    const val ALLOW = "Allow it on the TV"
 
     /** Every address in the home networks this device is in; of a large one only those near its own. */
     private fun neighbours(): List<InetAddress> = NetworkInterface.getNetworkInterfaces().toList().filter { runCatching { it.isUp && !it.isLoopback && !it.isPointToPoint }.getOrDefault(false) }.flatMap { it.interfaceAddresses }
@@ -116,7 +124,7 @@ object ToTv {
         var mine: Sender? = null
         val told = object : Sender.Told {
             override fun ready() { ui.post { said = null; mine?.numbers(t.numbers); if (t.sound != "here" && sender === mine) a.askToHear() } }
-            override fun asks() { ui.post { said = "Allow it on the TV" } }
+            override fun asks() { ui.post { said = ALLOW } }
             override fun pad(n: Int, buttons: Int, axes: FloatArray, directions: Int) { val p = PadState().also { it.buttons = buttons; it.cross = directions; axes.copyInto(it.axes) }; ui.post { if (sender === mine) a.pads()?.far(n, p, Tvs.of(f.id)?.apart == true) { strong, weak, ms -> mine?.rumble(n, strong, weak, ms) } } }
             override fun times(t: String) { android.util.Log.i("DirectGames", "to the TV: $t"); ui.post { times = t.substringBefore(" (") } }
             override fun over(why: String?) { ui.post {

@@ -22,16 +22,22 @@ class Guest(private val context: Context, host: String, private val id: String, 
         fun over()
     }
 
-    private val socket = DatagramSocket().apply { runCatching { receiveBufferSize = 4 shl 20; trafficClass = 0xb8 }; connect(InetSocketAddress(host, Wire.PORT)) }
+    /** Made on its own thread: Android lets nobody near the network on the main one. */
+    @Volatile private var socket: DatagramSocket? = null
     @Volatile private var open = true
     @Volatile private var heardAt = System.currentTimeMillis()
     private var receiver: Receiver? = null
     private var surface: Surface? = null
     private var count = 0
 
-    init { thread(name = "guest-hears", priority = Thread.MAX_PRIORITY) { hear() }; thread(name = "guest-asks") { ask() } }
+    init {
+        thread(name = "guest-hears", priority = Thread.MAX_PRIORITY) {
+            val s = runCatching { DatagramSocket().apply { runCatching { receiveBufferSize = 4 shl 20; trafficClass = 0xb8 }; connect(InetSocketAddress(host, Wire.PORT)) } }.getOrNull()
+            if (s == null) told.over() else { socket = s; thread(name = "guest-asks") { ask() }; hear(s) }
+        }
+    }
 
-    private fun send(b: ByteArray, n: Int = b.size) { runCatching { socket.send(DatagramPacket(b, n)) } }
+    private fun send(b: ByteArray, n: Int = b.size) { runCatching { socket?.send(DatagramPacket(b, n)) } }
 
     private fun ask() {
         while (open) {
@@ -41,7 +47,7 @@ class Guest(private val context: Context, host: String, private val id: String, 
         }
     }
 
-    private fun hear() {
+    private fun hear(socket: DatagramSocket) {
         val a = ByteArray(2048); val p = DatagramPacket(a, a.size)
         while (open) {
             p.length = a.size
@@ -91,6 +97,6 @@ class Guest(private val context: Context, host: String, private val id: String, 
     fun close() {
         if (!open) return
         open = false
-        thread { repeat(3) { send(byteArrayOf(Wire.BYE.toByte())) }; synchronized(this) { receiver }?.close(); outbox.shutdown(); socket.close() }
+        thread { repeat(3) { send(byteArrayOf(Wire.BYE.toByte())) }; synchronized(this) { receiver }?.close(); outbox.shutdown(); socket?.close() }
     }
 }

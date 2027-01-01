@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.directgames.MainActivity
+import com.directgames.beam.ToTv
+import com.directgames.core.Tvs
 import com.directgames.core.*
 import com.directgames.play.GameActivity
 import com.directgames.stores.Downloads
@@ -139,6 +141,9 @@ fun Home(activity: MainActivity) {
     var looks by remember { mutableIntStateOf(0) }
     var layouts by remember { mutableStateOf(false) }
     var back by remember { mutableIntStateOf(0) }
+    // The chosen television knows that this device is there while the app is in front.
+    val tv = remember(Settings.changes) { Tvs.chosen }
+    LaunchedEffect(tv, visits) { if (tv != null) activity.repeatOnLifecycle(Lifecycle.State.RESUMED) { ToTv.look(all = false); try { kotlinx.coroutines.awaitCancellation() } finally { ToTv.rest(all = false) } } }
     var installing by remember { mutableStateOf<Owned?>(null) }
     var loading by remember { mutableStateOf(false) }
     var updating by remember { mutableStateOf(false) }

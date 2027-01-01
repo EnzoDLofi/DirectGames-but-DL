@@ -87,7 +87,7 @@ internal fun TvPage(activity: MainActivity, games: List<GameEntry>, onPlay: () -
 
 @Composable
 private fun TvCard(t: Tvs.Tv, here: ToTv.Found?, chosen: Boolean, games: List<GameEntry>, first: FocusRequester?, onConnect: () -> Unit, onDisconnect: () -> Unit, onWatch: () -> Unit, onSettings: () -> Unit, onForget: () -> Unit) {
-    val (word, colour) = state(t, here, chosen)
+    val (word, colour) = if (chosen && here != null && ToTv.said == ToTv.ALLOW) ToTv.ALLOW to Color(0xFFF7B955) else state(t, here, chosen)
     val shape = RoundedCornerShape(22.dp)
     val game = here?.game?.ifEmpty { null }
     val art = remember(game, games) { game?.let { n -> games.firstOrNull { it.name == n } }?.let { g -> g.art.takeIf { it.isFile } ?: g.picture() } }
