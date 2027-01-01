@@ -273,11 +273,12 @@ change("dlls/advapi32/cred.c", "*Credentials = NULL;  /* DirectGames */",
 
 # The layers' win32u.so keeps one more thing in this structure (dlls_win32u_vulkan_c_other_process_readback.patch),
 # and our display part asks it for room by the structure's size: eight bytes too little. They were written past its
-# end when a program draws into the window of another one.
-change("include/wine/gdi_driver.h", "readback_hdc",
-       ("    LONG                               offscreen;      /* client window is offscreen */\n};\n",
-        "    LONG                               offscreen;      /* client window is offscreen */\n#ifdef __ANDROID__\n"
-        "    HDC                                readback_hdc;   /* DC holding the frame being presented, read back by win32u */\n#endif\n};\n"))
+# end when a program draws into the window of another one. The Linux Wine for Easy Anti-Cheat has no such thing.
+if (wine / "android/patches/dlls_win32u_vulkan_c_other_process_readback.patch").is_file():
+    change("include/wine/gdi_driver.h", "readback_hdc",
+           ("    LONG                               offscreen;      /* client window is offscreen */\n};\n",
+            "    LONG                               offscreen;      /* client window is offscreen */\n#ifdef __ANDROID__\n"
+            "    HDC                                readback_hdc;   /* DC holding the frame being presented, read back by win32u */\n#endif\n};\n"))
 
 # What runs a game's 32-bit code is chosen by the app through HODLL (FEX or Box64). Wine itself only knows an entry of
 # the registry. From the layers' dlls_wow64_syscall.c.patch (Hangover), which our own build of this file had lost:
