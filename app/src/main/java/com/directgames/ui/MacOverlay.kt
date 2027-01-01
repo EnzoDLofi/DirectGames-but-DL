@@ -130,6 +130,7 @@ fun MacMenu(a: MacScreen, modifier: Modifier, beside: Boolean) {
                 3 -> HudLines(a.hudSize, { a.chooseHud(it) }) { a.redrawHud(); version++ }
                 else -> {
                     MacPadPick(Handling.now) { version++ }
+                    PlayerLines(a)
                     ControlLines(Handling.now, a.layout, true, version, { version++ }, { a.redrawButtons() }, { a.editLayout() }) { a.layout(it) }
                 }
             }

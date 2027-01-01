@@ -23,7 +23,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.nativeKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -137,11 +138,26 @@ internal fun TvSettings(t: Tvs.Tv, a: PlayScreen? = null) {
     Pick("Picture size", listOf(Option("720p", 720), Option("1080p", 1080)), t.size) { v -> set(true) { it.copy(size = v) } }
     Pick("Picture quality", listOf(Option("Automatic", 0)) + listOf(8, 15, 25, 40).map { Option("$it Mbit/s", it) }, t.most) { v -> set(true) { it.copy(most = v) } }
     Pick("Sound", listOf(Option("On the TV", "tv"), Option("On this device", "here"), Option("On both", "both")), t.sound) { v -> set { it.copy(sound = v) }; a?.let { ToTv.sound(it, v) } }
+    if (a != null) PlayerLines(a)
     Pick("Controllers at the TV", listOf(Option("Same player as here", false), Option("Players of their own", true)), t.apart) { v -> set { it.copy(apart = v) } }
     Pick("This device's screen", listOf(Option("Touch controller", "pad"), Option("Numbers", "numbers"), Option("Menu", "menu")), t.panel) { v -> set { it.copy(panel = v) }; a?.panelAt(v) }
     Line("Numbers on the TV", onOff(t.numbers)) { set { it.copy(numbers = !t.numbers) }; ToTv.numbers(!t.numbers) }
     Line("Stays connected", onOff(t.auto)) { set { it.copy(auto = !t.auto) } }
     if (naming) TextSheet("Name", t.title, { naming = false }) { n -> naming = false; set { it.copy(own = n.trim()) } }
+}
+
+/** Who plays as whom: every controller here and at a television, and every device that has joined. */
+@Composable
+internal fun PlayerLines(a: PlayScreen) {
+    var seats by remember { mutableStateOf(a.pads()?.seats().orEmpty()) }
+    LaunchedEffect(Unit) { while (true) { seats = a.pads()?.seats().orEmpty(); kotlinx.coroutines.delay(150) } }
+    if (seats.isEmpty()) return
+    val playing = seats.map { it.player }.filter { it >= 0 }.distinct().size
+    Fold("Players", "$playing") {
+        Column(Modifier.onPreviewKeyEvent { e -> a.pads()?.note(e.nativeKeyEvent.deviceId); false }, Arrangement.spacedBy(6.dp)) {
+            for (s in seats) Pick(s.name, (0..3).map { Option(Words.of("Player {#}", "${it + 1}"), it) } + Option(Words.of("Off"), -1), s.player, (if (s.busy) "●  " else "") + if (s.player < 0) Words.of("Off") else Words.of("Player {#}", "${s.player + 1}"), note = s.where.ifEmpty { null }.takeIf { it != s.name }) { a.pads()?.assign(s.key, it) }
+        }
+    }
 }
 
 /** The tab in a game's menu. */

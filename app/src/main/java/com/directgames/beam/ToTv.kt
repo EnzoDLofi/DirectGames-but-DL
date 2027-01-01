@@ -123,12 +123,14 @@ object ToTv {
         val (w, h) = if (t.size == 720) 1280 to 720 else 1920 to 1080
         var mine: Sender? = null
         val told = object : Sender.Told {
-            override fun ready() { ui.post { said = null; mine?.numbers(t.numbers); if (t.sound != "here" && sender === mine) a.askToHear() } }
+            override fun ready() { ui.post { said = null; mine?.numbers(t.numbers); if (t.sound != "here" && sender === mine) hear(a) } }
             override fun asks() { ui.post { said = ALLOW } }
-            override fun pad(n: Int, buttons: Int, axes: FloatArray, directions: Int) { val p = PadState().also { it.buttons = buttons; it.cross = directions; axes.copyInto(it.axes) }; ui.post { if (sender === mine) a.pads()?.far(n, p, Tvs.of(f.id)?.apart == true) { strong, weak, ms -> mine?.rumble(n, strong, weak, ms) } } }
+            override fun pad(n: Int, buttons: Int, axes: FloatArray, directions: Int) { val p = PadState().also { it.buttons = buttons; it.cross = directions; axes.copyInto(it.axes) }; ui.post { if (sender === mine) there.firstOrNull { it.number == n }?.let { s -> a.pads()?.far(s.key, s.name, s.where, p, together(s)) { strong, weak, ms -> mine?.rumble(n, strong, weak, ms) } } } }
+            override fun seats(all: List<Seat>) { ui.post { if (sender === mine) { for (s in there) if (all.none { it.key == s.key }) a.pads()?.far(s.key, s.name, s.where, null); for (s in all) if (s.key != Seat.REMOTE && there.none { it.key == s.key }) a.pads()?.far(s.key, s.name, s.where, PadState(), together(s, all)) { strong, weak, ms -> mine?.rumble(s.number, strong, weak, ms) }; there = all; a.pads()?.let { mine?.players(it.seats()) } } } }
+            override fun assign(key: String, player: Int) { ui.post { if (sender === mine) { a.pads()?.assign(key, player); a.pads()?.let { mine?.players(it.seats()) } } } }
             override fun times(t: String) { android.util.Log.i("DirectGames", "to the TV: $t"); ui.post { times = t.substringBefore(" (") } }
             override fun over(why: String?) { ui.post {
-                for (n in 0 until 4) a.pads()?.far(n, null)
+                empty(a)
                 if (sender === mine) { sender = null; now = null; times = ""; deaf(a); if (why != null) { android.util.Log.w("DirectGames", "to the TV: $why"); said = "The connection to the TV broke off"; restUntil = System.currentTimeMillis() + 8000 } else Tvs.chosen = null }
             } }
         }
@@ -137,21 +139,29 @@ object ToTv {
         thread(name = "to-tv") { try { s.start() } catch (e: Exception) { android.util.Log.w("DirectGames", "to the TV", e); s.close("$e") } }
     }
 
-    private fun stop() { val s = sender ?: return; sender = null; now = null; times = ""; val a = screen; if (a != null) { for (n in 0 until 4) a.pads()?.far(n, null); deaf(a) }; thread { s.close() } }
+    private fun stop() { val s = sender ?: return; sender = null; now = null; times = ""; val a = screen; if (a != null) { empty(a); deaf(a) }; thread { s.close() } }
+
+    /** The controllers at the television. The first plays together with this device, unless the user wants it otherwise; its remote always. */
+    private var there = emptyList<Seat>()
+    private fun together(s: Seat, all: List<Seat> = there) = s.key == Seat.REMOTE || Tvs.of(now)?.apart != true && all.filter { it.key != Seat.REMOTE }.minByOrNull { it.number }?.key == s.key
+    private fun empty(a: PlayScreen) { for (s in there) a.pads()?.far(s.key, s.name, s.where, null); there = emptyList() }
 
     fun numbers(on: Boolean) { val s = sender ?: return; thread { s.numbers(on) } }
 
     // ---- its sound
 
     /** The user has agreed that the app's sound is taken. */
-    fun hear(a: PlayScreen, result: Int, data: Intent) {
+    fun hear(a: PlayScreen, result: Int, data: Intent) { runCatching { Ears.allow(a, result, data) }; if (Ears.allowed) hear(a) }
+    /** Android's question comes once; what was agreed holds until the app is closed. */
+    private fun hear(a: PlayScreen) {
         val s = sender ?: return
         if (ears != null) return
-        ears = runCatching { Ears(a, result, data, s) }.onFailure { android.util.Log.w("DirectGames", "the sound stays here", it) }.getOrNull() ?: return
+        if (!Ears.allowed) { a.askToHear(); return }
+        ears = runCatching { Ears(s) }.onFailure { android.util.Log.w("DirectGames", "the sound stays here", it) }.getOrNull() ?: return
         quiet(a, Tvs.of(now)?.sound == "tv")
     }
     private var muted = false
     private fun quiet(a: PlayScreen, on: Boolean) { if (on == muted) return; muted = on; runCatching { a.getSystemService(AudioManager::class.java).adjustStreamVolume(AudioManager.STREAM_MUSIC, if (on) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE, 0) } }
     private fun deaf(a: PlayScreen) { ears?.close(); ears = null; quiet(a, false) }
-    fun sound(a: PlayScreen, how: String) { when { how == "here" -> deaf(a); ears == null -> if (sender != null) a.askToHear(); else -> quiet(a, how == "tv") } }
+    fun sound(a: PlayScreen, how: String) { when { how == "here" -> deaf(a); ears == null -> if (sender != null) hear(a); else -> quiet(a, how == "tv") } }
 }

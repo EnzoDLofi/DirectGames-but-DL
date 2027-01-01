@@ -13,18 +13,23 @@ import android.os.Looper
 import android.os.Process
 import kotlin.concurrent.thread
 
-/** Takes what this app plays, and nothing else, and sends it to the television. Android asks the user for it each time. */
-class Ears(c: Context, result: Int, data: Intent, to: Sender) {
-    private val right: MediaProjection = c.getSystemService(MediaProjectionManager::class.java).getMediaProjection(result, data)!!
+/** Takes what this app plays, and nothing else, and sends it to the television. */
+class Ears(to: Sender) {
+    companion object {
+        private var right: MediaProjection? = null
+        val allowed get() = right != null
+        /** The user has said yes to Android's question. It is kept, as Android asks anew for each other one. */
+        fun allow(c: Context, result: Int, data: Intent) {
+            right = c.applicationContext.getSystemService(MediaProjectionManager::class.java).getMediaProjection(result, data)?.also { r -> r.registerCallback(object : MediaProjection.Callback() { override fun onStop() { right = null } }, Handler(Looper.getMainLooper())) }
+        }
+    }
     @Volatile private var open = true
     private val record: AudioRecord
 
     init {
-        // Android wants to be able to say that it is over.
-        right.registerCallback(object : MediaProjection.Callback() { override fun onStop() { open = false } }, Handler(Looper.getMainLooper()))
         val f = AudioFormat.Builder().setSampleRate(48_000).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_IN_STEREO).build()
         record = AudioRecord.Builder().setAudioFormat(f).setBufferSizeInBytes(maxOf(AudioRecord.getMinBufferSize(48_000, AudioFormat.CHANNEL_IN_STEREO, AudioFormat.ENCODING_PCM_16BIT), 48 * 4 * 20))
-            .setAudioPlaybackCaptureConfig(AudioPlaybackCaptureConfiguration.Builder(right).addMatchingUsage(AudioAttributes.USAGE_GAME).addMatchingUsage(AudioAttributes.USAGE_MEDIA).addMatchingUsage(AudioAttributes.USAGE_UNKNOWN).addMatchingUid(Process.myUid()).build()).build()
+            .setAudioPlaybackCaptureConfig(AudioPlaybackCaptureConfiguration.Builder(right!!).addMatchingUsage(AudioAttributes.USAGE_GAME).addMatchingUsage(AudioAttributes.USAGE_MEDIA).addMatchingUsage(AudioAttributes.USAGE_UNKNOWN).addMatchingUid(Process.myUid()).build()).build()
         record.startRecording()
         thread(name = "ears", priority = Thread.MAX_PRIORITY) {
             Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
@@ -36,7 +41,7 @@ class Ears(c: Context, result: Int, data: Intent, to: Sender) {
                 for (i in 0 until n step 16) loud = maxOf(loud, kotlin.math.abs(s[i].toInt()))
                 if (++packets % 2000 == 200) { android.util.Log.i("DirectGames", "sound to the TV: loudest $loud of 32767"); loud = 0 }
             }
-            runCatching { record.stop() }; record.release(); runCatching { right.stop() }
+            runCatching { record.stop() }; record.release()
         }
     }
     fun close() { open = false }

@@ -106,6 +106,7 @@ fun RetroMenu(a: RetroScreen, modifier: Modifier, beside: Boolean) {
                 }
                 2 -> {
                     RetroPadLines(game.system, a.about, { a.device(it) }, { keys = true }, { n, v -> a.value(n, v); version++ }) { port, id -> a.device(port, id); version++ }
+                    PlayerLines(a)
                     ControlLines(Handling.now, a.layout, true, version, { version++ }, { a.redrawButtons() }, { a.editLayout() }, keys = false) { a.layout(it) }
                 }
                 3 -> {

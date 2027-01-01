@@ -203,6 +203,7 @@ fun MenuBody(a: GameActivity, modifier: Modifier, beside: Boolean) {
                     if (a.openGl) Line("OpenGL FPS graph", onOff(game?.graph == true)) { a.graph(game?.graph != true) }
                 }
                 4 -> {
+                    PlayerLines(a)
                     ControlLines(com.directgames.core.Handling.now, a.layout, true, version, { version++ }, { a.redrawButtons() }, { a.editLayout() }, { a.measureGyro() }) { a.layout(it) }
                 }
                 5 -> {

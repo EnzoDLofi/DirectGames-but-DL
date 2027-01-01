@@ -41,6 +41,9 @@ object Settings {
     var tv: String?
         get() = data.optString("tv").ifEmpty { null }
         set(v) = set("tv", v)
+    /** Which player a controller is, where the user has said so; -1 = none. */
+    fun player(key: String): Int? = data.optJSONObject("players")?.takeIf { it.has(key) }?.optInt(key)
+    fun player(key: String, n: Int) = set("players", (data.optJSONObject("players")?.let { JSONObject(it.toString()) } ?: JSONObject()).put(key, n))
     val device: String get() = data.optString("device").ifEmpty { java.util.UUID.randomUUID().toString().take(8).also { set("device", it) } }
 
     fun part(type: PartType): String? = data.optString("part_${type.name}").ifEmpty { null }
