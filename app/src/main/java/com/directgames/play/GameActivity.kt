@@ -92,6 +92,7 @@ class GameActivity : PlayScreen() {
 
     private lateinit var view: GameView
     override val gameView: View get() = view
+    override val sounds get() = runner?.sounds
     @Volatile private var engine: String? = null
     private lateinit var buttons: OnScreen
     private var pads: Pads? = null

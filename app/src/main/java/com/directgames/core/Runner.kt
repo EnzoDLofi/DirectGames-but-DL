@@ -13,6 +13,8 @@ import java.util.concurrent.TimeUnit
 
 /** Starts a game and cleans up after it. */
 class Runner private constructor(private val process: Process, private val env: Map<String, String>, private val wine: Part, val record: Logs.Run, /** What tells Wine the desktop, see [start]. */ private val desk: String, /** What the game runs with. */ val facts: List<Pair<String, String>>, private val game: String) {
+    /** Where its sound can be taken for a television. */
+    val sounds get() = env["DG_EARS"]?.let(::File)
     private val log get() = record.wine
     /** Easy Anti-Cheat's starter ends when the game runs, and Wine's desktop with it. */
     fun isAlive() = process.isAlive || wine.kind == Kind.LINUX && gameRuns()
@@ -403,6 +405,9 @@ class Runner private constructor(private val process: Process, private val env: 
             val mine = variables(Settings.variables, game.variables) + typed
             env += mine - "WINEDLLOVERRIDES"
             if (wine.kind != Kind.LINUX) env += Net.preload(env)
+            // Its sound for a television. Box64 finds Android's sound by itself, so there it has no hold.
+            if (wine.kind != Kind.X86) env["DG_EARS"] = com.directgames.beam.Tap.place.path
+            if (wine.kind == Kind.ARM) env += com.directgames.beam.Tap.preload(env)
             env["WINEDLLOVERRIDES"] = overrides(env["WINEDLLOVERRIDES"], exe.name, mine["WINEDLLOVERRIDES"])
 
             val record = Logs.begin(

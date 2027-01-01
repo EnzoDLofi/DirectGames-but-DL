@@ -1359,6 +1359,10 @@ class CoreTest {
         assertNull(of("512.676.53", "OpenGL ES 3.2 V@0762.10")); assertNull(of("512.762.24", model = 750)); assertNull(of("512.676.53", samsung = true, model = 830))
     }
 
+    @Test fun `a game gives its sound to our library besides what it loads already`() {
+        assertEquals("/lib/libdgears.so", com.directgames.beam.Tap.preload(emptyMap()) { File("/lib") }["LD_PRELOAD"])
+        assertEquals("/a.so:/lib/libdgears.so", com.directgames.beam.Tap.preload(mapOf("LD_PRELOAD" to "/a.so")) { File("/lib") }["LD_PRELOAD"])
+    }
     @Test fun `a network with dead IPv6 is noticed and only its games lose it`() {
         val here = java.net.ServerSocket(0, 5, java.net.InetAddress.getByName("127.0.0.1"))
         val open = java.net.InetSocketAddress("127.0.0.1", here.localPort)

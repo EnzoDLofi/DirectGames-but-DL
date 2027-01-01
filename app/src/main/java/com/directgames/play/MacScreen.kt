@@ -203,6 +203,7 @@ class MacScreen : PlayScreen() {
                 val b = app?.let { MacBundles.inspect(it) } ?: throw java.io.IOException("The game's files are missing")
                 val intel = Mac.intel(b)
                 MachlatorJni.load(Mac.dir, intel)
+                runCatching { com.directgames.beam.Tap.offer("libmachlator.so") }.onFailure { android.util.Log.w("DirectGames", "sound for a TV", it) }
                 loaded = true
                 if (intel) MachlatorJni.nativeSetIntelLibraries(Mac.old.path)
                 ui.post { focus(); hide() }
@@ -380,6 +381,7 @@ class MacScreen : PlayScreen() {
     // ---- the other screen (PlayScreen.kt)
 
     override val gameView: View get() = view
+    override val sounds get() = com.directgames.beam.Tap.place
     override fun closeMenu() = close()
     override val deck get() = Deck.of(game?.deck)
     override fun deck(all: List<Big>) = keep { it.copy(deck = Deck.text(all)) }

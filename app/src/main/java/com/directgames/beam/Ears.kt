@@ -13,8 +13,8 @@ import android.os.Looper
 import android.os.Process
 import kotlin.concurrent.thread
 
-/** Takes what this app plays, and nothing else, and sends it to the television. */
-class Ears(to: Sender) {
+/** Takes what this app plays from Android, after its question, for games whose sound we cannot take ourselves ([Tap]). */
+class Ears(to: Sender) : Hearing {
     companion object {
         private var right: MediaProjection? = null
         val allowed get() = right != null
@@ -48,5 +48,6 @@ class Ears(to: Sender) {
             runCatching { record.stop() }; record.release()
         }
     }
-    fun close() { open = false }
+    override fun quiet(on: Boolean) = false
+    override fun close() { open = false }
 }

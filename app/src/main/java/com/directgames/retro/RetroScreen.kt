@@ -204,6 +204,7 @@ class RetroScreen : PlayScreen() {
             Paths.run.mkdirs(); running.writeText(g.name)
             began = System.currentTimeMillis(); RetroGames.played(g.id)
             Retro.load()
+            runCatching { com.directgames.beam.Tap.offer() }.onFailure { android.util.Log.w("DirectGames", "sound for a TV", it) }
             run.dir?.let { d -> Retro.log(File(d, "engine.log").path); Screen.log(File(d, "screen.log").path) }
             val set = chosen()
             PackedPictures.here()
@@ -505,6 +506,7 @@ class RetroScreen : PlayScreen() {
     // ---- the other screen (PlayScreen.kt)
 
     override val gameView: View get() = view
+    override val sounds get() = com.directgames.beam.Tap.place
     override fun closeMenu() = close()
     override fun pads() = pads
     override val gameName get() = if (::game.isInitialized) game.name else ""

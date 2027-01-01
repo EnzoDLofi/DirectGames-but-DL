@@ -43,9 +43,13 @@ abstract class PlayScreen : ComponentActivity(), Beside {
 
     private val heard = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> r.data?.let { if (r.resultCode == RESULT_OK) ToTv.hear(this, r.resultCode, it) } }
     private val mayRecord = registerForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) askToHear() }
+    /** Where the game's sound comes by (beam/Tap.kt); null: only Android can hand it over, and asks first. */
+    open val sounds: java.io.File? get() = null
+    /** The same place can also keep this device silent. */
+    open val silences get() = true
     /** Taking along the app's own sound needs Android's permission and, each time, the user's yes. */
     fun askToHear() {
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) mayRecord.launch(Manifest.permission.RECORD_AUDIO)
+        if (sounds == null && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) mayRecord.launch(Manifest.permission.RECORD_AUDIO)
         else heard.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
     }
     /** What this screen shows while the game is on the television. */

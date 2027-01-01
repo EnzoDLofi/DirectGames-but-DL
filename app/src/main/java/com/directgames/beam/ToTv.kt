@@ -49,7 +49,7 @@ object ToTv {
     /** Those of them who want all televisions, and not only the known ones. */
     @Volatile private var curious = 0
     private var sender: Sender? = null
-    private var ears: Ears? = null
+    private var ears: Hearing? = null
     /** The game on the screen. */
     private var screen: PlayScreen? = null
     private var restUntil = 0L
@@ -182,16 +182,17 @@ object ToTv {
 
     /** The user has agreed that the app's sound is taken. */
     fun hear(a: PlayScreen, result: Int, data: Intent) { runCatching { Ears.allow(a, result, data) }; if (!Ears.allowed) return; if (sender != null) hear(a) else { restUntil = 0; attend() } }
-    /** Android's question comes once; what was agreed holds until the app is closed. */
+    /** Where we cannot take it ourselves, Android asks once; what was agreed holds until the app is closed. */
     private fun hear(a: PlayScreen) {
         val s = sender ?: return
         if (ears != null) return
-        if (!Ears.allowed) { a.askToHear(); return }
-        ears = runCatching { Ears(s) }.onFailure { android.util.Log.w("DirectGames", "the sound stays here", it) }.getOrNull() ?: return
+        val at = a.sounds
+        if (at == null && !Ears.allowed) { a.askToHear(); return }
+        ears = runCatching { if (at != null) Tap(at, s) else Ears(s) }.onFailure { android.util.Log.w("DirectGames", "the sound stays here", it) }.getOrNull() ?: return
         quiet(a, Tvs.of(now)?.sound == "tv")
     }
     private var muted = false
-    private fun quiet(a: PlayScreen, on: Boolean) { if (on == muted) return; muted = on; runCatching { a.getSystemService(AudioManager::class.java).adjustStreamVolume(AudioManager.STREAM_MUSIC, if (on) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE, 0) } }
+    private fun quiet(a: PlayScreen, on: Boolean) { if (a.silences && ears?.quiet(on) == true || on == muted) return; muted = on; runCatching { a.getSystemService(AudioManager::class.java).adjustStreamVolume(AudioManager.STREAM_MUSIC, if (on) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE, 0) } }
     private fun deaf(a: PlayScreen) { ears?.close(); ears = null; quiet(a, false) }
     fun sound(a: PlayScreen, how: String) { when { how == "here" -> deaf(a); ears == null -> if (sender != null) hear(a); else -> quiet(a, how == "tv") } }
 }
