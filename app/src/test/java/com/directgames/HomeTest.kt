@@ -320,11 +320,6 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         assertTrue(Settings.serverPeople)
         rule.onNodeWithText("Optix-9 Deathmatch").assertDoesNotExist()
         rule.onNodeWithText("Not empty").performScrollTo().performClick(); rule.waitForIdle()
-        // Left of a server is its star.
-        rule.onNodeWithText("BLACKDOLPHIN.NET #3").requestFocus(); rule.waitForIdle()
-        press(android.view.KeyEvent.KEYCODE_DPAD_LEFT); shot("servers-star"); press(android.view.KeyEvent.KEYCODE_ENTER)
-        assertEquals(setOf("own-steam-4465480|1.2.3.6:27015"), Settings.servers)
-        press(android.view.KeyEvent.KEYCODE_ENTER); assertEquals(emptySet<String>(), Settings.servers)
         rule.onNodeWithText("Not full").performScrollTo().performClick(); rule.waitForIdle()
         assertTrue(Settings.serverRoom)
         rule.onNodeWithText("Near me").performScrollTo().performClick(); rule.waitForIdle()
@@ -343,6 +338,29 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         assertEquals("1.2.3.2:27015", joined?.join)
         assertEquals(setOf("1.2.3.2:27015", "9.9.9.9:27015"), KeptServers.played(g.id).keys)
         Settings.servers = emptySet(); Settings.keptServers = org.json.JSONArray()
+    }
+
+    @Test fun `a server's star is left of it for a controller`() {
+        val touch = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+        touch.setInTouchMode(false)
+        try {
+            scene.close(); scene = ActivityScenario.launch(MainActivity::class.java); rule.waitForIdle()
+            val g = GameEntry("own-steam-4465480", "Counter-Strike: Global Offensive", File(Paths.files, "csgo/csgo.exe").path, origin = Origin(StoreId.STEAM, "4465480", options = mapOf("place" to File(Paths.files, "csgo").path)))
+            fun s(n: Int, name: String) = JSONObject().put("at", "1.2.3.$n:27015").put("name", name).put("map", "de_dust2").put("players", 30 - n).put("max", 40).put("ms", 40)
+            val list = ServerList(g) { what, _ -> if (what == "game_servers") JSONObject().put("servers", org.json.JSONArray(listOf(s(1, "First"), s(2, "Second"), s(3, "Third")))) else JSONObject() }
+            Settings.servers = emptySet(); Settings.keptServers = org.json.JSONArray(); Settings.serverRoom = false; Settings.serverPeople = false
+            var joined: GameServer? = null
+            scene.onActivity { a -> a.setContent { com.directgames.ui.AppTheme { com.directgames.ui.ServersPage(g, {}, list) { joined = it } } } }
+            fun on(m: SemanticsMatcher) = runCatching { rule.waitUntil(5_000) { rule.onAllNodes(isFocused() and m).fetchSemanticsNodes().isNotEmpty() } }.onFailure { shot("servers-lost"); throw AssertionError("the focus is not there") }
+            on(hasText("First"))
+            press(android.view.KeyEvent.KEYCODE_DPAD_DOWN); on(hasText("Second"))
+            press(android.view.KeyEvent.KEYCODE_DPAD_LEFT); on(hasContentDescription("Favorites")); shot("servers-star")
+            press(android.view.KeyEvent.KEYCODE_DPAD_CENTER); assertEquals(setOf("own-steam-4465480|1.2.3.2:27015"), Settings.servers); assertEquals(null, joined)
+            // From star to star, and back to the server beside it.
+            press(android.view.KeyEvent.KEYCODE_DPAD_DOWN); on(hasContentDescription("Favorites"))
+            press(android.view.KeyEvent.KEYCODE_DPAD_RIGHT); on(hasText("Third"))
+            press(android.view.KeyEvent.KEYCODE_DPAD_CENTER); assertEquals("1.2.3.3:27015", joined?.join)
+        } finally { touch.setInTouchMode(true); Settings.servers = emptySet(); Settings.keptServers = org.json.JSONArray() }
     }
 
     @Test fun `servers are remembered for their star or for having been played on`() {
