@@ -22,6 +22,9 @@ class Runner private constructor(private val process: Process, private val env: 
     /** Whether a program that is not one of Wine's own helpers is running. */
     fun gameRuns(without: Set<String> = emptySet()): Boolean = programs().any { it !in helpers && it !in without }
 
+    /** Windows itself is still on its way: what it sets up first is at work, or its desktop is not there yet. */
+    fun starting(): Boolean = programs().let { "wineboot.exe" in it || "explorer.exe" !in it }
+
     /** The game gets its controller from Steam's client. */
     val asksSteam get() = env["WN_STEAM_INPUT"] == "1"
 

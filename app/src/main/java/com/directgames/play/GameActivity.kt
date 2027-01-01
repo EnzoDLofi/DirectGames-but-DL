@@ -299,12 +299,13 @@ class GameActivity : PlayScreen() {
             ui.post { pads = Pads(this, trace = trace, keys = PadKeys.ToGame { if (inGame) keyboard() }).apply { connect(first = r.asksSteam || buttons.layout.pad && touchButtons()) } }
             if (ending) r.stop()
             // Wine's desktop stays open when the game is gone, so the game itself is watched.
-            var quiet = 0
+            val watch = com.directgames.core.StartWatch()
+            var over = false
             var again = false
             // Kept here: the count goes with the game's window.
             var frames = 0L
             var unseen = 0L; var hides = 0
-            while (r.isAlive() && quiet < 5) {
+            while (r.isAlive() && !over) {
                 Thread.sleep(1000)
                 if (still) continue
                 val s = Screen.stats()
@@ -315,7 +316,7 @@ class GameActivity : PlayScreen() {
                 if (hides == 4 && !ending && !desktop && program == null && com.directgames.core.DirectX.hides(entry)) { again = true; break }
                 frames = maxOf(frames, s.frames)
                 val early = System.currentTimeMillis() - began < 8_000
-                quiet = if (early || s.windows || r.gameRuns()) 0 else quiet + 1
+                over = watch.over(s.windows || r.gameRuns(), r.starting(), early)
             }
             val shown = frames > 0 && !again
             if (shown || ending) ui.post { closing() }
