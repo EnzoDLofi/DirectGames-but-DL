@@ -106,7 +106,7 @@ object ServerJoin {
         if (!address.matches(server)) return g
         tidy(g)
         // Without protection these servers would refuse.
-        val own = g.arguments.replace(Regex("(^|\\s)-insecure(?=\\s|$)"), " ").trim()
+        val own = g.arguments.replace(Regex("(^|\\s)-insecure(?=\\s|$)"), "").trim()
         if (!shy(g)) return g.copy(arguments = "$own +connect $server".trim())
         File(home(g), "cfg/$FILE.cfg").writeText("con_enable 1\nbind \"`\" \"toggleconsole\"\nalias dg \"echo DGJOINED; con_logfile \\\"\\\"; toggleconsole; connect $server\"\ncon_logfile \"$FILE.log\"\n")
         return g.copy(arguments = "$own +exec $FILE".trim())
