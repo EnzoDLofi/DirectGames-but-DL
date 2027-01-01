@@ -4,13 +4,22 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 
 
 
+## 2027-01-01 — Servers that players run (feat/servers, on top of fix/csgo; list and Join used by the user on the Odin)
+- Why: user: Counter-Strike: Global Offensive has no matchmaking any more and its own list stays empty; "yes build it please", then "a servers button to main library".
+- Steam's own question: `GameServers.MasterServerQuery#1` (format read off steamclient64, build 11157027); guests are refused, the account's sign-in gets the list (native/stores steam/servers.rs). Asks for the game's own number and, for the separate CS:GO, also 730 with the installed version. Times, players and the names of players come from each server itself.
+- Join: most games take `+connect`. CS:GO throws that away before its first picture ("Deferring connect command!") and its menu only hears the console's key: an own file csgo/cfg/directgames_join.cfg lies ready, and the app opens the console and types two letters until the game has noted it. Both files are removed after.
+- Advertisers fill the list: "63 of 64" with 0 to 12 players named, one server 53 times behind stand-ins near the player. Liars are hidden, each server stands once, a stand-in's time is not shown (GameServer.honest, test with the real numbers).
+- Builds: 92a5a658 (empty list: asked only for 730), b5fb53d8 (user: list works, in a match "from the server list, feels good"), 7a0c3732 (library button, filter; CI 53136078023 green).
+- Not tried: the other games in the table (CS: Source, 1.6, Left 4 Dead 2 ...).
+- Needs SteamLite v17 (live since today 7:15 AM EST).
+
 ## 2027-01-01 — Counter-Strike: Global Offensive: controller (fix/csgo, final build proven on the Odin)
 - Why: buttons reached the game, sticks did not. Its last version reads the sticks only from Steam's controller service, with its own list of actions.
 - Two causes. 1) SteamLite's agent never loaded a layout: the client wants a block of 28 bytes of options last and leaves without it (agent fix in Bannerlator fix/steamlite-directx 34f72318, to become SteamLite v17; older agents crash in this game). 2) The game's list names layouts for PlayStation, Steam Deck and Steam Controller only: the PlayStation one is now made into one for an Xbox 360 controller (steam_start.rs listed/as_xbox). No file of the game is changed.
 - Proven: online on a VAC server, left stick walks, right stick looks, right trigger throws.
 - Final build 08be4646 (app run 53100441490, sha 035fac37) with nothing by hand but the agent: online, team chosen with A, left stick, right stick, trigger, also with the game's own default settings; 100-150 fps.
 - Known: `+connect` in the start options is ignored by this version (console: connect IP:PORT); the pointer is not drawn while the stick moves it in menus; pictures of controller buttons are missing in SteamLite's package (controller_base/images/api/light).
-- Open: needs SteamLite v17 published; Patapon 1+2 Replay may work with Steam Input now (NO_INPUT).
+- SteamLite v17 is live. Open: Patapon 1+2 Replay may work with Steam Input now (NO_INPUT).
 
 ## 2027-01-01 - Counter-Strike: Global Offensive (Steam 4465480) plays online (branch fix/csgo, device-proven with swapped files)
 - Its start program hooks three functions of Windows before it loads the game, and said "Kernel open file call failed". Two causes, both needed (each taken out again on the Odin): FEX keeps the page write-protected (wow64.dll now tells it, wine/fixes.py), and our 32-bit functions begin with other bytes than those of Windows (pack/starts.py).
