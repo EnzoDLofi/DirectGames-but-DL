@@ -49,7 +49,7 @@ Some phones give full speed only to games and test programs they know by name. T
 ## 📖 Contents
 
 - [📌 About](#-about)
-- [🆕 What's new in 0.8.7](#-whats-new-in-087)
+- [🆕 What's new in 0.8.8](#-whats-new-in-088)
 - [📸 Screenshots](#-screenshots)
 - [✨ Highlights](#-highlights)
 - [📋 What it can do](#-what-it-can-do)
@@ -64,16 +64,16 @@ Some phones give full speed only to games and test programs they know by name. T
 
 ---
 
-## 🆕 What's new in 0.8.7
+## 🆕 What's new in 0.8.8
 
-- Hollow Knight: Silksong no longer stays black
-- Snapdragon 8 Gen 2: flicker with frame generation and effects repaired
-- Small old games fill the display by themselves
-- Old consoles have their own buttons: triangle and square, or Nintendo's colours
-- On-screen buttons stay when a mouse or keyboard comes and goes
-- Share log brings the game's own log along, for every game
+- Screen recordings have the game's sound
+- Patapon 1+2 Replay no longer closes right after the start with SteamLite
+- Silksong: saves from another store's version are found
+- Import puts a save into the game at once, without a second tap
+- Frame generation stays even in games below about 17 pictures a second
+- Share log says where a game crashed
 
-All of it, with pictures: [release 0.8.7](https://github.com/The412Banner/DirectGames/releases/tag/v0.8.7). Earlier versions are under [Releases](https://github.com/The412Banner/DirectGames/releases).
+All of it: [release 0.8.8](https://github.com/The412Banner/DirectGames/releases/tag/v0.8.8). Earlier versions are under [Releases](https://github.com/The412Banner/DirectGames/releases).
 
 ---
 
@@ -168,9 +168,9 @@ Tap a line to open it.
 - A BattlEye switch for games that bring it (a game's options > System); it is on by itself for Unturned
 - Games with Easy Anti-Cheat ask once before the first start, then everything is set up by itself (Snapdragon with Adreno 600 and newer, signed in to Steam). Halo Infinite then shows Microsoft's sign-in page for your Xbox account
 - Games added by hand never ask for an Ubisoft or EA login; those that have such files get a switch for it (Options > Game)
-- Steam Input for games that ask Steam for the controller, such as Left 4 Dead 2; it switches on by itself
+- Steam Input for games that ask Steam for the controller, such as Left 4 Dead 2; it switches on by itself, except for Patapon 1+2 Replay, which crashes with it
 - A cog beside Steam: pick a server, see how fast each of 27 places answers, and test whether your network lets online games through
-- Cloud saves, also EA's own for its games from Steam, the last two automatic backups of each game and any you make yourself, and save backups brought over from Bannerlator. Saves for Mac games come in from a Mac, from Machlator and for some games from the Windows version
+- Cloud saves, also EA's own for its games from Steam, the last two automatic backups of each game and any you make yourself, and saves brought over from Bannerlator and similar apps, which go into the game at once. Saves for Mac games come in from a Mac, from Machlator and for some games from the Windows version
 - Achievements that EA's games report are shown and unlocked at Steam
 - Recomps (experimental): Android ports of PC games from the catalogs of Recompa and Decomp Buddy, with what is known to work in each; the files come from a game you have installed or from your store
 - Mac games stand in the same library, with the same menu, HUD, controls, upscaling and backups (Android 12 and newer, Adreno 7xx and 8xx). A game's page says whether there is a Mac version, and you choose Windows or Mac when installing; games for 32-bit Macs cannot run. A .dmg is unpacked with percentage and pause, and a game that is unpacked already is added from its folder
@@ -203,7 +203,7 @@ Tap a line to open it.
 - Shape while playing: the whole picture, filling the display, 4:3 or 16:9
 - DirectX 7 to 12, OpenGL and Vulkan games, with HDR10 on displays that have it
 - Upscaling (SGSR, FSR, NIS), screen effects and colours
-- Frame generation: LSFG with your own Lossless.dll, or the built-in WFG
+- Frame generation: LSFG with your own Lossless.dll, or the built-in WFG, evenly spaced in slow games too
 - Upscaling, effects and frame generation also for games streamed from Xbox
 - With frame generation on, the game prepares fewer pictures ahead, so that controls stay quick
 - Frame limit, the usual ones or any number, and refresh rate made to fit each other, and a HUD in several styles, on Snapdragon and on newer Mali phones with the use of the graphics chip
@@ -225,6 +225,7 @@ Tap a line to open it.
 - A task manager in that menu: end, start and switch to Windows programs, use of each processor core, the graphics chip and the memory, and what the game runs with
 - Leaving the app pauses the game completely, so it uses no power in the background. The app's icon brings you back to it, with a Resume button
 - Closing a game gives it time to finish writing its settings and saves
+- Screen recorders can take the game's sound along
 
 </details>
 
@@ -256,7 +257,7 @@ Tap a line to open it.
 
 ## ⚡ Speed
 
-AIO Graphics Test's cube at 1280x720 on an AYN Odin 3 Portal, frames a second, the same driver and DirectX parts in both versions. The way to the display is the same from 0.7 to 0.8.7:
+AIO Graphics Test's cube at 1280x720 on an AYN Odin 3 Portal, frames a second, the same driver and DirectX parts in both versions. The way to the display is the same from 0.7 to 0.8.8:
 
 | | 0.6 | 0.7 and later |
 |---|---|---|
@@ -295,9 +296,10 @@ What is only for Mali is not shown on other phones.
 | Played on an AYN Odin 3 Portal (Snapdragon) | Cyberpunk 2077, Horizon Zero Dawn, Star Wars: Knights of the Old Republic, Grand Theft Auto IV, Grand Theft Auto V (from Steam: Story Mode with and without Steam, and GTA Online), Rocket League (Epic Games, online), DiRT Showdown, The Crew 2, Titanfall 2, DOOM + DOOM II, Saints Row: The Third Remastered, Noita, Brawlhalla, Balatro, Ninja Gaiden Sigma, Streets of Rage Remake, Trackmania (Ubisoft), STAR WARS Jedi: Survivor (EA, from Steam, with its save from EA's cloud); Sekiro, Mewgenics and Hades (Steam) started and ran, Left 4 Dead 2 started offline; Assassin's Creed Origins streamed from Xbox; the Android port of Streets of Rage Remake played with a controller |
 | Seen running on a REDMAGIC 12 Pro (Snapdragon) | Brawlhalla, Left 4 Dead 2 and Counter-Strike: Source, all three online; Need for Speed Most Wanted (EA), Timespinner (.NET), Crypt of the NecroDancer, Dead Frontier 2 up to its login; a game streamed from Xbox; as Mac games Control and DEFCON |
 | Pocket FIT (Snapdragon), from a tester | Hollow Knight: Silksong from GOG |
+| motorola signature 27 (Snapdragon, Adreno 850), from a tester | Patapon 1+2 Replay from Steam |
 | OnePlus phones (Snapdragon), from testers | Shadow of the Tomb Raider and the Windows version of Control ran |
 | Retroid Pocket Duo (Snapdragon), from a tester | Brutal Legend ran; Castle Crashers started offline |
-| Phone with Adreno 725 (Snapdragon), from a tester | Crysis 3 with gyro and frame generation |
+| Phone with Adreno 725 (Snapdragon), from a tester | Crysis 3 with gyro and frame generation; Final Fantasy VII Rebirth for about 20 minutes, at 8 to 9 pictures a second in the open |
 | Mali, from testers' logs | Mali-G720: Bleak Sword DX at 71 to 96 pictures a second, FlatOut: Ultimate Carnage at 54 to 57. Mali-G57: Black (PC recompilation) at 30 to 45, Tomb Raider in DirectX 11 at 44 to 56, Crysis 2 ran, Call of Duty: Modern Warfare 3 at 53 to 55 in play. Mali-G68: Assassin's Creed Brotherhood ran |
 | Stores | signing in and the game lists work for all five. Installing and playing is confirmed for Steam and GOG, playing also for Epic Games, streaming for Xbox; installing from Epic Games, Amazon and Xbox is still to be confirmed |
 | Easy Anti-Cheat | Rocket League without root on the Odin 3 Portal: online matches against real players, at about 60 pictures a second. Halo Infinite's multiplayer (Steam) with the Xbox sign-in: a whole Firefight match with other players at about 30 pictures a second in 1080p; its first start takes three to five minutes longer, and it can still freeze or close at random, mostly while joining a match (being looked into). Dead by Daylight (Steam) comes up to its title screen on a tester's Galaxy S25 |
@@ -317,7 +319,7 @@ What is only for Mali is not shown on other phones.
 
 Logs are on by default and stay on the device, under Documents > DirectGames, until you share them yourself. The app sends nothing on its own. Settings > Device > Logs switches them off or moves them. The last five starts of each game are kept.
 
-One tap packs them for a bug report, in a game's options (Game > Share log), in its menu for old consoles, or under Settings > Device > Logs: the device's details, the game's choices, what Wine or the Mac part, the graphics parts and the game were doing, what the controller sent, and what the game itself has written down. If the very first setup fails, its own screen has a Share log button.
+One tap packs them for a bug report, in a game's options (Game > Share log), in its menu for old consoles, or under Settings > Device > Logs: the device's details, the game's choices, what Wine or the Mac part, the graphics parts and the game were doing, what the controller sent, and what the game itself has written down. If a game made with Unity or Unreal crashes, the log says in which part and where, read from the crash file the game leaves; that file itself stays on the device. If the very first setup fails, its own screen has a Share log button.
 
 <details>
 <summary><b>🔒 What is taken out before you share them</b></summary>
@@ -377,7 +379,7 @@ Like Winlator, Bannerlator, GameNative and other apps of its kind, DirectGames b
 
 [Wine](https://www.winehq.org) and [Proton](https://github.com/ValveSoftware/Proton) · [FEX](https://github.com/FEX-Emu/FEX) · [Box64](https://github.com/ptitSeb/box64) · [cross86](https://github.com/asLody/cross86) · [DXVK](https://github.com/doitsujin/dxvk) · [VKD3D-Proton](https://github.com/HansKristian-Work/vkd3d-proton) · [Mesa](https://gitlab.freedesktop.org/mesa/mesa) · [Bannerlator](https://github.com/The412Banner/Bannerlator) · [WinNative](https://github.com/The412Banner/WinNative) · [GameNative](https://github.com/utkarshdalal/GameNative) · [Winlator](https://github.com/brunodev85/winlator) · [Winlator Ludashi](https://github.com/StevenMXZ/Winlator-Ludashi) · [MaliBridge](https://github.com/ASEbrahim/MaliBridge) · [comet](https://github.com/imLinguin/comet) · [DroidDeck](https://gitlab.com/droiddeck/DroidDeck) · [Recompa](https://recompa.app) and [Decomp Buddy](https://decompbuddy.com) · [Wine Mono](https://github.com/wine-mono/wine-mono) · [Machlator](https://github.com/K1rAQu/Machlator)
 
-Thanks to everyone who sends logs and tries test versions, for 0.7 to 0.8.7 above all IIIap, Alejandro Hernández, Andy Tran, Babizi Games, BigBlackClark0318, Breezyboy, Delta, chryss, Dan300087, Dante, diaodawusuowei, dx, FYZ, GosuC4tch3r, iamtooshaar, K2BP, KRN, lgc2935, nash333, Odonic, Pro Rat, REF4IK, Rithy-T, s0j0urn3r4, Tolya, Void and Xav. Code from outside: [poyrazmuhasebe](https://github.com/poyrazmuhasebe) (buttons as keys, sound of videos, sizes before an installation, the on-screen controller from the start, fixes for copies from other stores, a list of games that survives a restart, Slay the Spire 2, games on the home screen).
+Thanks to everyone who sends logs and tries test versions, for 0.7 to 0.8.8 above all IIIap, Alejandro Hernández, Andy Tran, Babizi Games, BigBlackClark0318, Breezyboy, Delta, chryss, Dan300087, Dante, diaodawusuowei, dx, FYZ, GosuC4tch3r, iamtooshaar, K2BP, KRN, lgc2935, nash333, nepnep, Odonic, Pro Rat, REF4IK, Rithy-T, s0j0urn3r4, Tolya, Void and Xav. Code from outside: [poyrazmuhasebe](https://github.com/poyrazmuhasebe) (buttons as keys, sound of videos, sizes before an installation, the on-screen controller from the start, fixes for copies from other stores, a list of games that survives a restart, Slay the Spire 2, games on the home screen).
 
 The idea of giving frames straight to Android's display was first shown by Pipetto's [DisplayX](https://github.com/Pipetto-crypto/DisplayX); none of its code is used. The idea of telling a game which processor cores it has comes from StevenMXZ's Winlator Ludashi, first seen [here](https://github.com/StevenMXZ/Winlator-Ludashi/commit/cd656172adf893e77ce2d2c83eff9dcf7667e187). The full list with licences is in [docs/CREDITS.md](docs/CREDITS.md).
 

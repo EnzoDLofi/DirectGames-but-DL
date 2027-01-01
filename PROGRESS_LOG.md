@@ -2,6 +2,11 @@
 
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
+## 2026-12-31 — 0.8.8 (version code 48)
+- App build 73f759bd, run 53063090757; parts-a479345c as in 0.8.7. Text: docs/releases/0.8.8.md; README brought up to date.
+- In it since 0.8.7: recordings with sound, Patapon without Steam Input, Silksong saves of other stores and Import in one step, even frame generation in slow games, crash reports in Share log.
+- Open: why Patapon's actions fail to bind with Steam Input; whether slow games on a full graphics chip (FYZ) gain from the new timing; Xav's own save.
+
 ## 2026-12-31 — Frame generation in very slow games (fix/slow-frame-generation, merged)
 - Why: Final Fantasy VII Rebirth runs on FYZ's POCO (Adreno 725, 0.8.7) at ~9 fps; "LSFG or WFG doesn't work with the driver". It does: 177-186 pictures in between in ten seconds, 118-128 of them left out as late.
 - Cause (ours, from Bannerlator): `TimelinePacer::schedule` lets the pictures of one game frame take no more than their number + 2.5 refreshes, 46 ms at x4 and 120 Hz. At 107 ms a frame they came 67, 25, 8 and 8 ms apart instead of 27 each, and squeezed together most were overdue before their turn.
