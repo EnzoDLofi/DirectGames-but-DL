@@ -57,6 +57,10 @@ own = direct / "11.0-19.1"
 for p in own.rglob("*"):
     if p.is_file() and p.name != "wine.txt":
         shutil.copy2(p, new / "lib/wine" / p.relative_to(own))
+# The layers as Bannerlator has them carry this note: DirectAudio is in them already.
+note = "lib/wine/aarch64-unix/.directaudio_bundled"
+if (old / note).is_file():
+    shutil.copy2(old / note, new / note)
 subprocess.run(["llvm-strip", new / "bin/wineserver"], check=True)
 subprocess.run([sys.executable, "-I", here / "label.py", new / "lib/wine/i386-windows"], check=True)
 listed = lambda d: {str(p.relative_to(d)) for p in d.rglob("*") if not p.is_dir()}
