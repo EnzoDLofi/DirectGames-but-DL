@@ -835,6 +835,16 @@ class CoreTest {
         assertEquals("at 100,100; press; by 10,0; lift", d.said())
     }
 
+    @Test fun `the shortest touch still presses long enough for a game to see it`() {
+        val d = Hand(false)
+        d.down(100, 100); d.up(); assertEquals("at 100,100; press", d.said())
+        d.rest(40); assertEquals("lift", d.said())
+        // The next one does not wait for it, and is not let go by it.
+        d.rest(1000); d.down(100, 100); d.up(); d.rest(10); d.down(500, 100)
+        assertEquals("at 100,100; press; lift; at 500,100; press", d.said())
+        d.rest(60); assertEquals("", d.said()); d.up(); assertEquals("lift", d.said()); d.rest(100); assertEquals("", d.said())
+    }
+
     @Test fun `after a long press a second finger drags from anywhere`() {
         val h = Hand(true)
         h.down(100, 100); h.rest(500); h.second(200, 100); h.both(100, 100, 230, 100); h.both(100, 100, 240, 105); h.fewer(); h.up()

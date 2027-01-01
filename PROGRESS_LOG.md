@@ -3,6 +3,12 @@
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
 
+
+## 2027-01-01 - Counter-Strike: Global Offensive (Steam 4465480) plays online (branch fix/csgo, device-proven with swapped files)
+- Its start program hooks three functions of Windows before it loads the game, and said "Kernel open file call failed". Two causes, both needed (each taken out again on the Odin): FEX keeps the page write-protected (wow64.dll now tells it, wine/fixes.py), and our 32-bit functions begin with other bytes than those of Windows (pack/starts.py).
+- Touch: the shortest tap is held for 40 ms; the game did not see it.
+- In the Steam helper (Bannerlator fix/steamlite-directx, SteamLite v17): the packed DirectX installer no longer stops with an error box; Steam Input's layout is loaded with all seven values (the seventh was whatever lay on the stack: Steam broke down, 6 of 6 starts).
+- Proven by hand on the Odin: protected start, VAC community server, team, round, about 108 fps. Open: the game's own server browser stays empty.
 ## 2026-12-31 — Play on TV (MERGED to main 4093b0ad, not released)
 - **Why:** the user wants games of the device on a television over Wi-Fi, with controllers on either side, a TV page and a tab in the game's menu, and to play along or watch from another device. The television runs the new app DirectGames-TV.
 - **Built (315f44cd):** beam/ (Wire, Sender, Receiver = the same files as in DirectGames-TV; ToTv = search + the running game on a television; Ears = the app's own sound through Android's playback capture; Guest = this device joins), core/Tvs (known televisions and what is wanted of each), ui/TvPage (page, settings, players, tab), play/GuestActivity, Pads by players instead of places, SecondScreen takes a television over the network without asking.

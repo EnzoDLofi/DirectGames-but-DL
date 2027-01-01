@@ -270,3 +270,23 @@ change("dlls/advapi32/cred.c", "*Credentials = NULL;  /* DirectGames */",
     *Count = 0;
     *Credentials = NULL;
 """))
+
+# FEX keeps pages it has translated code from write-protected, to notice changes. A program that writes into
+# its own code through Windows then failed where the page also held the call it writes with. FEX has a function
+# to be told of such a write (BTCpuNotifyMemoryWrite); newer Wines of DroidDeck call it, and so does this one:
+# the start program of Counter-Strike: Global Offensive says "Kernel open file call failed" without it.
+change("dlls/wow64/syscall.c", "pBTCpuNotifyMemoryWrite",
+       ("void     (WINAPI *pBTCpuNotifyMemoryProtect)( void *, SIZE_T, ULONG, BOOL, NTSTATUS ) = NULL;\n",
+        "void     (WINAPI *pBTCpuNotifyMemoryProtect)( void *, SIZE_T, ULONG, BOOL, NTSTATUS ) = NULL;\n"
+        "void     (WINAPI *pBTCpuNotifyMemoryWrite)( void *, SIZE_T, BOOL, NTSTATUS ) = NULL;\n"),
+       ("    GET_PTR( BTCpuNotifyMemoryProtect );\n", "    GET_PTR( BTCpuNotifyMemoryProtect );\n    GET_PTR( BTCpuNotifyMemoryWrite );\n"))
+change("dlls/wow64/wow64_private.h", "pBTCpuNotifyMemoryWrite",
+       ("extern void     (WINAPI *pBTCpuNotifyMemoryProtect)( void *, SIZE_T, ULONG, BOOL, NTSTATUS );\n",
+        "extern void     (WINAPI *pBTCpuNotifyMemoryProtect)( void *, SIZE_T, ULONG, BOOL, NTSTATUS );\n"
+        "extern void     (WINAPI *pBTCpuNotifyMemoryWrite)( void *, SIZE_T, BOOL, NTSTATUS );\n"))
+change("dlls/wow64/virtual.c", "pBTCpuNotifyMemoryWrite",
+       ("    SIZE_T ret_size;\n    NTSTATUS status;\n\n    status = NtWriteVirtualMemory( process, addr, buffer, size, &ret_size );\n",
+        "    SIZE_T ret_size;\n    NTSTATUS status;\n    BOOL tell = pBTCpuNotifyMemoryWrite && RtlIsCurrentProcess( process );\n\n"
+        "    if (tell) pBTCpuNotifyMemoryWrite( addr, size, FALSE, 0 );\n"
+        "    status = NtWriteVirtualMemory( process, addr, buffer, size, &ret_size );\n"
+        "    if (tell) pBTCpuNotifyMemoryWrite( addr, size, TRUE, status );\n"))
