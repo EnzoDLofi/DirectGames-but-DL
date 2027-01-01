@@ -506,6 +506,9 @@ impl FrameGen {
         if let Some(l) = line {
             fglog!("{}", l);
         }
+        // The timeline was scheduled for this many generated frames. If generation fails partway
+        // through, the real frame takes the first unused target and the pacer must follow it.
+        let scheduled = n_gen;
         self.planned = n_gen;
         controls::publish_planned(n_gen);
 
@@ -600,6 +603,9 @@ impl FrameGen {
                     if fmt == FP16 { ", FP16: the HDR picture" } else { "" }
                 );
             }
+        }
+        if n_gen < scheduled {
+            self.timeline.rebase_after_partial(n_gen, &out.targets);
         }
         out.generated = n_gen;
         if let Some(t) = self.timer.as_mut() {
