@@ -40,6 +40,7 @@ import com.directgames.core.Settings
 import com.directgames.core.Words
 import com.directgames.play.whole
 import com.directgames.stores.GameServer
+import com.directgames.stores.KeptServers
 import com.directgames.stores.Launch
 import com.directgames.stores.ServerFilter
 import com.directgames.stores.ServerList
@@ -62,10 +63,11 @@ fun ServersPage(game: GameEntry, onClose: () -> Unit, list: ServerList = remembe
     var turn by remember { mutableIntStateOf(0) }
     var starred by remember { mutableStateOf(Settings.servers) }
     val own = remember(starred) { starred.filter { it.startsWith("${game.id}|") }.map { it.substringAfter('|') }.toSet() }
-    fun star(s: GameServer) { val k = "${game.id}|${s.join}"; starred = starred.let { if (k in it) it - k else it + k }; Settings.servers = starred }
+    fun star(s: GameServer) { val k = "${game.id}|${s.join}"; starred = starred.let { if (k in it) it - k else it + k }; Settings.servers = starred; KeptServers.keep(game.id, s) }
+    val played = remember { KeptServers.played(game.id) }
     LaunchedEffect(game.id, turn) { withContext(Dispatchers.IO) { list.load { isActive } } }
     val all = list.all
-    val shown = remember(all, filter, own, map, room, people) { ServerList.order(all.orEmpty(), filter, own, map, room, people) }
+    val shown = remember(all, filter, own, map, room, people) { ServerList.order(all.orEmpty(), filter, own, map, room, people, played) }
     var at by remember { mutableStateOf<String?>(null) }
     // The controller is on its star, not on the server itself.
     var onStar by remember { mutableStateOf(false) }
@@ -105,34 +107,35 @@ fun ServersPage(game: GameEntry, onClose: () -> Unit, list: ServerList = remembe
                         all == null -> Column(Modifier.align(Alignment.Center).padding(24.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) { Text(list.wrong!!, color = Color.White); PillButton("Try again", focus = first) { turn++ } }
                         shown.isEmpty() -> Text(if (filter == ServerFilter.STARRED && own.isEmpty()) "No favorites yet" else "No servers found", Modifier.align(Alignment.Center).padding(24.dp), color = Color.White)
                         else -> LazyColumn(Modifier.fillMaxSize(), rows, PaddingValues(start = 10.dp, end = 16.dp, top = 2.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                            itemsIndexed(shown, key = { _, s -> s.at }) { i, s -> Server(game, s, wide, s.join in own, s.at == at && !onStar, if (i == 0) first else null, { at = s.at; onStar = it }, { star(s) }) { onJoin(s) } }
+                            itemsIndexed(shown, key = { _, s -> s.at }) { i, s -> Server(game, s, wide, s.join in own, s.at == at && !onStar, if (i == 0) first else null, { at = s.at; onStar = it }, { star(s) }) { KeptServers.keep(game.id, s, System.currentTimeMillis()); onJoin(s) } }
                         }
                     }
                 }
             }
         }
-        if (maps) MapsSheet(ServerList.order(all.orEmpty(), filter, own, null, room, people), map, { maps = false }) { map = it; maps = false }
+        if (maps) MapsSheet(ServerList.order(all.orEmpty(), filter, own, null, room, people, played), map, { maps = false }) { map = it; maps = false }
     } }
 }
 
 @Composable
 private fun Chips(filter: ServerFilter, map: String?, list: ServerList, onFilter: (ServerFilter) -> Unit, onMaps: () -> Unit, onAgain: () -> Unit, room: Boolean, people: Boolean, onRoom: () -> Unit, onPeople: () -> Unit) =
-    LazyRow(contentPadding = PaddingValues(vertical = 4.dp, horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        items(ServerFilter.entries, key = { it.name }) { f -> PortChip(f.title, null, f == filter) { onFilter(f) } }
-        item(key = "room") { Switch("Not full", room, onRoom) }
-        item(key = "people") { Switch("Not empty", people, onPeople) }
-        item(key = "map") { PortChip(map?.let { ServerList.mapName(it) } ?: "Map", null, map != null) { onMaps() } }
-        item(key = "again") { PortChip("Refresh", null, false) { if (!list.loading) onAgain() } }
+    LazyRow(contentPadding = PaddingValues(vertical = 3.dp, horizontal = 3.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        items(ServerFilter.entries, key = { it.name }) { f -> Chip(f.title, f == filter) { onFilter(f) } }
+        item(key = "room") { Chip("Not full", mark = room, onClick = onRoom) }
+        item(key = "people") { Chip("Not empty", mark = people, onClick = onPeople) }
+        item(key = "map") { Chip(map?.let { ServerList.mapName(it) } ?: "Map", map != null, onClick = onMaps) }
+        item(key = "again") { Chip("Refresh") { if (!list.loading) onAgain() } }
     }
 
-/** On or off beside the others, not instead of them. */
+/** [on]: chosen instead of the others. [mark]: switched on or off beside them. */
 @Composable
-private fun Switch(name: String, on: Boolean, onClick: () -> Unit) = Row(
-    Modifier.choice(RoundedCornerShape(50), onClick = onClick).background(if (on) Cyan.copy(alpha = 0.22f) else Color(0xA8101A2C)).height(38.dp).padding(horizontal = 13.dp),
-    Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+private fun Chip(name: String, on: Boolean = false, mark: Boolean? = null, onClick: () -> Unit) = Row(
+    Modifier.choice(RoundedCornerShape(50), onClick = onClick).background(if (on) Cyan else if (mark == true) Cyan.copy(alpha = 0.22f) else Color(0xA8101A2C)).height(31.dp).padding(horizontal = 10.dp),
+    Arrangement.spacedBy(5.dp), Alignment.CenterVertically,
 ) {
-    Name(if (on) "✓" else "○", color = if (on) Cyan else Color.White.copy(alpha = 0.45f), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
-    Text(name, color = if (on) Cyan else Color.White, fontWeight = FontWeight.Medium, maxLines = 1, style = MaterialTheme.typography.labelLarge)
+    val style = MaterialTheme.typography.labelMedium
+    if (mark != null) Name(if (mark) "✓" else "○", color = if (mark) Cyan else Color.White.copy(alpha = 0.45f), fontWeight = FontWeight.Bold, style = style)
+    Text(name, color = if (on) Color(0xFF00252C) else if (mark == true) Cyan else Color.White, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1, style = style)
 }
 
 @Composable

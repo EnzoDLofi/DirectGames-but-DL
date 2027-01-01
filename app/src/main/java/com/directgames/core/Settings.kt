@@ -311,6 +311,11 @@ object Settings {
         get() = data.optJSONArray("servers").let { a -> if (a == null) emptySet() else (0 until a.length()).map(a::getString).toSet() }
         set(v) = set("servers", v.takeIf { it.isNotEmpty() }?.let { org.json.JSONArray(it) })
 
+    /** What is known of starred servers and of those that were played on, see stores/GameServers.kt. */
+    var keptServers: org.json.JSONArray
+        get() = data.optJSONArray("keptServers") ?: org.json.JSONArray()
+        set(v) = set("keptServers", v.takeIf { it.length() > 0 })
+
     /** Full servers, and those without people, are left out of the list; only when the user says so. */
     var serverRoom: Boolean
         get() = data.optBoolean("serverRoom", false)

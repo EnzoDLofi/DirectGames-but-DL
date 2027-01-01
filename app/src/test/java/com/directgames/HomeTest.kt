@@ -307,6 +307,8 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         val list = ServerList(g) { what, a -> if (what == "game_servers") { assertEquals(dir.path, a.getString("folder")); JSONObject().put("servers", org.json.JSONArray(all)) } else JSONObject().apply { a.getJSONArray("at").let { l -> (0 until l.length()).map(l::getString) }.forEach { at -> val n = at.substringAfter("1.2.3.").substringBefore(':').toInt(); times[n]?.let { ms -> put(at, all.first { it.getString("at") == at }.let { o -> JSONObject(o.toString()).put("ms", ms) }) } } } }
         var joined: GameServer? = null
         Settings.servers = emptySet(); Settings.serverRoom = false; Settings.serverPeople = false
+        // Played on yesterday, and not in Steam's list today.
+        Settings.keptServers = org.json.JSONArray(); KeptServers.keep(g.id, GameServer("9.9.9.9:27015", "9.9.9.9:27015", "Yesterday's", "de_dust2", 12, 0, 32, 40, true), 1000)
         scene.onActivity { a -> a.setContent { com.directgames.ui.AppTheme { com.directgames.ui.ServersPage(g, {}, list) { joined = it } } } }
         rule.waitUntil(10_000) { !list.loading && list.all != null && rule.onAllNodesWithText("109 ms").fetchSemanticsNodes().isNotEmpty() }
         rule.waitForIdle()
@@ -331,12 +333,31 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         assertEquals(setOf("own-steam-4465480|1.2.3.2:27015"), Settings.servers)
         rule.onNodeWithText("All").performScrollTo().performClick(); rule.waitForIdle()
         shot("servers-all")
+        rule.onNodeWithText("History").performScrollTo().performClick(); rule.waitForIdle(); shot("servers-history")
+        rule.onNodeWithText("Yesterday's").assertExists(); rule.onNodeWithText("Elite.LeagueCs.Ro").assertDoesNotExist()
+        rule.onNodeWithText("All").performScrollTo().performClick(); rule.waitForIdle()
         rule.onNodeWithText("Map").performScrollTo().performClick(); rule.waitForIdle(); shot("servers-maps")
         rule.onAllNodesWithText("Dust II").onLast().performClick(); rule.waitForIdle()
         rule.onNodeWithText("ArcaneGame #1 Public").assertDoesNotExist()
         rule.onNodeWithText("Optix-9 Deathmatch").performClick(); rule.waitForIdle()
         assertEquals("1.2.3.2:27015", joined?.join)
-        Settings.servers = emptySet()
+        assertEquals(setOf("1.2.3.2:27015", "9.9.9.9:27015"), KeptServers.played(g.id).keys)
+        Settings.servers = emptySet(); Settings.keptServers = org.json.JSONArray()
+    }
+
+    @Test fun `servers are remembered for their star or for having been played on`() {
+        Settings.servers = emptySet(); Settings.keptServers = org.json.JSONArray()
+        val kept = KeptServers
+        fun s(n: Int) = GameServer("1.1.1.$n:1", "1.1.1.$n:1", "S$n", "de_dust2", 5, 0, 32, 20, true)
+        kept.keep("g", s(0), 5); kept.keep("other", s(0), 7)
+        for (n in 1..45) kept.keep("g", s(n), 100L + n)
+        assertEquals(40, kept.of("g").size); assertEquals(1, kept.of("other").size)
+        assertFalse("the oldest went", s(0).join in kept.played("g"))
+        Settings.servers = setOf("g|1.1.1.50:1"); kept.keep("g", s(50)); assertEquals(41, kept.of("g").size); assertFalse("starred, not played", "1.1.1.50:1" in kept.played("g"))
+        kept.keep("g", s(50), 900); assertEquals(900L, kept.played("g")["1.1.1.50:1"])
+        kept.keep("g", s(50)); assertEquals("its star does not change when it was played on", 900L, kept.played("g")["1.1.1.50:1"])
+        Settings.servers = emptySet(); kept.keep("g", s(51)); assertFalse(kept.of("g").any { it.first.join == "1.1.1.51:1" })
+        Settings.keptServers = org.json.JSONArray()
     }
 
     @Test fun `the language and the phone's details`() {

@@ -1992,6 +1992,7 @@ class CoreTest {
         assertEquals(setOf("stand", "far", "bots"), names(list.order(all, room = true)).toSet())
         assertEquals(setOf("stand", "far", "full"), names(list.order(all, people = true)).toSet())
         assertEquals(listOf("stand", "full"), names(list.order(all, com.directgames.stores.ServerFilter.NEAR, people = true)))
+        assertEquals("the last one first", listOf("bots", "far"), names(list.order(all, com.directgames.stores.ServerFilter.HISTORY, people = true, played = mapOf("far" to 1L, "bots" to 2L))))
         assertEquals("favorites are always there", listOf("full", "bots"), names(list.order(all, com.directgames.stores.ServerFilter.STARRED, setOf("full", "bots"), room = true, people = true)))
     }
 

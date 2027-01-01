@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.directgames.core.GameEntry
+import com.directgames.core.Settings
 import com.directgames.play.Inputs
 import com.directgames.play.Screen
 import org.json.JSONArray
@@ -38,7 +39,27 @@ data class GameServer(val at: String, val join: String, val name: String, val ma
     }
 }
 
-enum class ServerFilter(val title: String) { ALL("All"), NEAR("Near me"), STARRED("Favorites") }
+enum class ServerFilter(val title: String) { ALL("All"), NEAR("Near me"), STARRED("Favorites"), HISTORY("History") }
+
+/** Servers to come back to: they are there even when Steam's list does not have them at the moment. */
+object KeptServers {
+    private const val MOST = 40
+
+    /** A game's kept servers, and when each was played on last (0 = only starred). */
+    fun of(game: String): List<Pair<GameServer, Long>> = Settings.keptServers.objects().filter { it.optString("game") == game }.map { GameServer.of(it) to it.optLong("played") }
+    fun played(game: String): Map<String, Long> = of(game).filter { it.second > 0 }.associate { it.first.join to it.second }
+
+    /** Remembers it, as played on [now] or only for its star. */
+    fun keep(game: String, s: GameServer, now: Long = 0) {
+        val (same, others) = Settings.keptServers.objects().partition { it.optString("game") == game && it.optString("join") == s.join }
+        val o = JSONObject().put("game", game).put("at", s.at).put("join", s.join).put("name", s.name).put("map", s.map).put("max", s.max).put("secure", s.secure).put("played", maxOf(now, same.firstOrNull()?.optLong("played") ?: 0))
+        // The oldest go first; starred ones stay.
+        val (own, rest) = (others + o).partition { it.optString("game") == game }
+        val stars = Settings.servers
+        val (starred, plain) = own.partition { "$game|${it.optString("join")}" in stars }
+        Settings.keptServers = JSONArray(rest + starred + plain.filter { it.optLong("played") > 0 }.sortedByDescending { it.optLong("played") }.take(MOST))
+    }
+}
 
 /** What is known of a game's servers while its page is open. */
 class ServerList(val game: GameEntry, private val ask: (String, JSONObject) -> Any? = { w, a -> Shelf.store(StoreId.STEAM).ask(w, a, "") }) {
@@ -56,9 +77,11 @@ class ServerList(val game: GameEntry, private val ask: (String, JSONObject) -> A
             android.util.Log.w("DirectGames", "servers of ${game.name}: ${answer.optJSONArray("asked")}, the first: ${list.firstOrNull()}")
             // Nobody can type a password here.
             val open = list.filter { !it.optBoolean("locked") }.map(GameServer::of).distinctBy { it.at }
-            var now = open.filter { it.max <= GameServer.MOST }
+            val there = open.map { it.at }.toSet()
+            val kept = KeptServers.of(game.id).map { it.first }.filter { it.at !in there }
+            var now = open.filter { it.max <= GameServer.MOST } + kept
             all = now
-            for (part in order(now).take(360).chunked(60)) {
+            for (part in (kept + order(now - kept.toSet())).take(360).chunked(60)) {
                 if (!goOn()) return
                 val said = ask("servers_now", JSONObject().put("at", JSONArray(part.map { it.at }))) as JSONObject
                 android.util.Log.w("DirectGames", "servers: ${said.length()} of ${part.size} answer")
@@ -73,10 +96,18 @@ class ServerList(val game: GameEntry, private val ask: (String, JSONObject) -> A
         /** Whether players of this game meet on servers of their own; then its page has a button for them. */
         fun has(g: GameEntry) = g.origin?.store == StoreId.STEAM && g.exe.isNotEmpty() && !g.mac && runCatching { Shelf.store(StoreId.STEAM).ask("has_servers", JSONObject().put("app", g.origin.app)) as? Boolean }.getOrNull() == true
 
-        /** The best ones first: many people, and not far away. [room]: none that is full; [people]: none without people. The user's favorites are shown whatever they are. */
-        fun order(all: List<GameServer>, filter: ServerFilter = ServerFilter.ALL, starred: Set<String> = emptySet(), map: String? = null, room: Boolean = false, people: Boolean = false): List<GameServer> = all.filter { s ->
-            (map == null || s.map == map) && if (filter == ServerFilter.STARRED) s.join in starred else (filter != ServerFilter.NEAR || s.ms in 1..90) && !(room && s.full) && !(people && s.people == 0)
-        }.sortedWith(if (filter == ServerFilter.NEAR) compareBy<GameServer> { it.ms }.thenByDescending { it.people } else compareByDescending<GameServer> { it.people > 0 }.thenByDescending { it.people - (if (it.ms > 0) it.ms else 150) / 5 }.thenBy { it.name })
+        /** The best ones first: many people, and not far away. [room]: none that is full; [people]: none without people. Favorites and the history are shown whatever they are. */
+        fun order(all: List<GameServer>, filter: ServerFilter = ServerFilter.ALL, starred: Set<String> = emptySet(), map: String? = null, room: Boolean = false, people: Boolean = false, /** When each was played on. */ played: Map<String, Long> = emptyMap()): List<GameServer> = all.filter { s ->
+            (map == null || s.map == map) && when (filter) {
+                ServerFilter.STARRED -> s.join in starred
+                ServerFilter.HISTORY -> s.join in played
+                else -> (filter != ServerFilter.NEAR || s.ms in 1..90) && !(room && s.full) && !(people && s.people == 0)
+            }
+        }.sortedWith(when (filter) {
+            ServerFilter.HISTORY -> compareByDescending { played[it.join] }
+            ServerFilter.NEAR -> compareBy<GameServer> { it.ms }.thenByDescending { it.people }
+            else -> compareByDescending<GameServer> { it.people > 0 }.thenByDescending { it.people - (if (it.ms > 0) it.ms else 150) / 5 }.thenBy { it.name }
+        })
 
         /** "workshop/125438255/de_dust2_xmas" -> "de_dust2_xmas", and the maps everyone knows by their names. */
         fun mapName(map: String): String = map.substringAfterLast('/').substringAfterLast('\\').let { known[it] ?: it }
