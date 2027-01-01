@@ -3,13 +3,14 @@
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
 
-## 2027-01-01 — 0.9.0 made ready on release/0.9.0 (4:51 PM EST; not on main, not released)
+## 2027-01-01 — Release 0.9.0 (owner, 5:00 PM EST: "good, then release")
 - Owner, 4:45 PM: "prep 0.9.0", "dont forget photos". Version code 50; release text with five pictures, README gone through (Xbox installs confirmed, F1 2020, WowBox64, pull requests' authors).
 - New pictures: xbox-game.jpg (the owner's own), f1.jpg and wowbox64.jpg (Odin 3 Portal, hidden screen, 4878c174's app).
 - F1 2020 with that app and nothing set by hand: 88 s, built-in driver 20270101-r3, opening film at 60 a second.
 - Seen: Settings > Components names a driver that was chosen once and is no longer there (20261216-r2), while games rightly use the recommended one. Only the label.
 - Owner, 4:53 PM, "1 yes, 2 yes": the pause between two looks at online/recommended.json is gone (each time the app comes to the front, also after a game), and that label is right now (Components.there).
 - Owner, 4:56 PM: "like a downloading game, can you show a driver updated notification in the app for 7 seconds?": DriverPill, beside the download notice, on every page, 33 languages; only for a driver that was just fetched and that games use.
+- App run 53205822171 (6669cf53), all green; that app on the Odin 3 Portal (sha 98c773c2): first start fine; with the built-in driver put aside it fetched it from the list by itself, the same file, and said so for 7.0 s.
 ## 2027-01-01 — Newest driver built in, new recommended drivers found sooner, MERGED (4:22 PM EST, the owner's word; not released)
 - Owner: "can it be included in dg main? so it goes out on next release?" and "can it be faster?": yes to both.
 - Built-in driver: Banners-Turnip AIO 20270101-r3 (parts-da1b810f). It fixes F1 2020, which stopped at its start on every Adreno; tried on the Odin with F1 2020 and DiRT Showdown.
