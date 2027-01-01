@@ -80,7 +80,8 @@ object ToTv {
                 // The television says that we are connected, and asks its user the first time.
                 if (now == null) Tvs.of(Tvs.chosen)?.let { t -> runCatching { val b = Wire.packet(Wire.LINK, 420).text(Settings.device).text(android.os.Build.MODEL); socket.send(DatagramPacket(b.array(), b.position(), InetAddress.getByName(t.host), Wire.PORT)) } }
                 var asks = false
-                val busy = seen.values.filter { it.first.state != Wire.READY_FOR_MORE }.map { it.first }
+                val live = Tvs.all.filter { it.live }.map { it.id }.toSet()
+                val busy = seen.values.filter { it.first.state != Wire.READY_FOR_MORE && it.first.id in live }.map { it.first }
                 if (curious > 0 && now == null) for (f in busy) runCatching { val b = Wire.packet(Wire.LOOK, 220).text(Settings.device); socket.send(DatagramPacket(b.array(), b.position(), InetAddress.getByName(f.host), Wire.PORT)) }
                 if (looks.keys.any { k -> busy.none { it.id == k } }) ui.post { looks = looks.filterKeys { k -> busy.any { it.id == k } } }
                 val end = System.currentTimeMillis() + 1500

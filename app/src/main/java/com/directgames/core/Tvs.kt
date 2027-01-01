@@ -11,11 +11,12 @@ object Tvs {
         /** "tv", "here" or "both". */ val sound: String = "tv", /** The controllers there are players of their own; else the first one plays together with this device. */ val apart: Boolean = false,
         /** What this device shows meanwhile: "pad", "numbers" or "menu". */ val panel: String = "pad", val numbers: Boolean = false, /** It stays connected when the app is closed. */ val auto: Boolean = true,
         /** All that this device shows, its menus too, and not only the game. */ val same: Boolean = false,
+        /** The TV page shows small and live what runs there. */ val live: Boolean = true,
     ) {
         val title get() = own.ifEmpty { name }
-        fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("host", host).put("own", own).put("seen", seen).put("size", size).put("most", most).put("sound", sound).put("apart", apart).put("panel", panel).put("numbers", numbers).put("auto", auto).put("same", same)
+        fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("host", host).put("own", own).put("seen", seen).put("size", size).put("most", most).put("sound", sound).put("apart", apart).put("panel", panel).put("numbers", numbers).put("auto", auto).put("same", same).put("live", live)
         companion object {
-            fun from(o: JSONObject) = Tv(o.getString("id"), o.optString("name"), o.optString("host"), o.optString("own"), o.optLong("seen"), o.optInt("size", 1080), o.optInt("most"), o.optString("sound", "tv"), o.optBoolean("apart"), o.optString("panel", "pad"), o.optBoolean("numbers"), o.optBoolean("auto", true), o.optBoolean("same"))
+            fun from(o: JSONObject) = Tv(o.getString("id"), o.optString("name"), o.optString("host"), o.optString("own"), o.optLong("seen"), o.optInt("size", 1080), o.optInt("most"), o.optString("sound", "tv"), o.optBoolean("apart"), o.optString("panel", "pad"), o.optBoolean("numbers"), o.optBoolean("auto", true), o.optBoolean("same"), o.optBoolean("live", true))
         }
     }
 

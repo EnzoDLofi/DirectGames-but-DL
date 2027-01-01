@@ -97,7 +97,7 @@ class Pads(private val context: Context, private val way: Way = Direct, private 
         val d = InputDevice.getDevice(device)
         // Two of the same kind are told apart by Android's number.
         val key = (d?.descriptor ?: "$device").let { k -> if (all.any { it.key == k }) "$k#$device" else k }
-        return take(State(key, d?.name ?: "Controller", null, device))
+        return take(State(key, d?.name?.removeSuffix(" Touchpad")?.removeSuffix(" Motion Sensors") ?: "Controller", null, device))
     }
     /** What was chosen for it once; else [wish], else the first player nobody is. Null: there is no room. */
     private fun take(s: State, wish: Int? = null): State? {
