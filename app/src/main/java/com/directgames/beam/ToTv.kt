@@ -1,13 +1,15 @@
 package com.directgames.beam
 
+import android.content.Intent
+import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
-import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.directgames.beam.Wire.text
-import com.directgames.core.Words
+import com.directgames.core.Settings
+import com.directgames.core.Tvs
 import com.directgames.play.PadState
 import com.directgames.play.PlayScreen
 import java.net.DatagramPacket
@@ -20,66 +22,128 @@ import java.nio.ByteBuffer
 import kotlin.concurrent.thread
 
 /**
- * A running game on a television with DirectGames-TV, over the home network. The television becomes one more
- * display; play/SecondScreen.kt moves the game there, and the menu stays here.
+ * Televisions with DirectGames-TV in the home network, and the running game on one of them. The television becomes
+ * one more display; play/SecondScreen.kt moves the game there, and the menu stays here. Each process with a game
+ * has one of these of its own.
  */
 object ToTv {
-    data class Tv(val name: String, val host: String, val port: Int)
-    var found by mutableStateOf<List<Tv>>(emptyList()); private set
-    /** Where the game is shown, or will be in a moment. */
+    /** One that answers now. [state] as in [Wire.HERE]. */
+    data class Found(val id: String, val name: String, val host: String, val state: Int, val game: String)
+    var found by mutableStateOf<List<Found>>(emptyList()); private set
+    /** The number of the one that shows our game, or will in a moment. */
     var now by mutableStateOf<String?>(null); private set
+    /** What the user should know; one of our texts. */
+    var said by mutableStateOf<String?>(null); private set
+    /** Frames and delay, as the television measures them. */
+    var times by mutableStateOf(""); private set
+    fun here(id: String) = found.firstOrNull { it.id == id }
 
     private val ui = Handler(Looper.getMainLooper())
     @Volatile private var search: DatagramSocket? = null
+    private var users = 0
     private var sender: Sender? = null
+    private var ears: Ears? = null
+    /** The game on the screen. */
+    private var screen: PlayScreen? = null
+    private var restUntil = 0L
 
-    /** Looks for televisions that wait, until [rest]. */
+    /** Looks for televisions, as long as somebody wants to know: each call needs its [rest]. */
     fun look() {
+        users++
         if (search != null) return
-        val socket = runCatching { DatagramSocket().apply {
-            broadcast = true; soTimeout = 400
-            // Questions to addresses nobody has wait in here for seconds; with the usual size the last ones are thrown away.
-            sendBufferSize = 1 shl 20
-        } }.getOrNull() ?: return
-        search = socket; found = emptyList()
+        val socket = runCatching {
+            DatagramSocket().apply {
+                broadcast = true; soTimeout = 300
+                // Questions to addresses nobody has wait in here for seconds; with the usual size the last ones are thrown away.
+                sendBufferSize = 1 shl 20
+            }
+        }.getOrNull() ?: return
+        search = socket
         thread(name = "tv-search") {
             val question = Wire.packet(Wire.WHO, 5).putInt(Wire.VERSION).array()
-            val seen = HashMap<String, Pair<Tv, Long>>()
-            val p = DatagramPacket(ByteArray(300), 300)
+            fun ask(a: InetAddress) { runCatching { socket.send(DatagramPacket(question, question.size, a, Wire.PORT)) } }
+            val seen = HashMap<String, Pair<Found, Long>>()
+            val p = DatagramPacket(ByteArray(1000), 1000)
+            var round = 0
             while (search === socket) {
-                for (a in neighbours()) runCatching { socket.send(DatagramPacket(question, question.size, a, Wire.PORT)) }
-                val end = System.currentTimeMillis() + 2000
+                // Those we know first; all the others less often.
+                for (t in Tvs.all) runCatching { ask(InetAddress.getByName(t.host)) }
+                if (round++ % 3 == 0) neighbours().forEach(::ask)
+                val end = System.currentTimeMillis() + 1500
                 while (search === socket && System.currentTimeMillis() < end) {
-                    p.length = 300
-                    runCatching { socket.receive(p) }.onSuccess { runCatching { ByteBuffer.wrap(p.data, 0, p.length).let { b -> if (b.get().toInt() == Wire.HERE) { val busy = b.get().toInt() == 1; val t = Tv(b.text(), p.address.hostAddress!!, p.port); if (!busy || t.name == now) seen[t.host] = t to System.currentTimeMillis() else seen -= t.host } } } }
-                    val all = seen.values.filter { System.currentTimeMillis() - it.second < 7000 }.map { it.first }.sortedBy { it.name }
-                    if (all != found) ui.post { if (search === socket) found = all }
+                    p.length = 1000
+                    runCatching { socket.receive(p) }.onSuccess {
+                        runCatching {
+                            val b = ByteBuffer.wrap(p.data, 0, p.length)
+                            if (b.get().toInt() == Wire.HERE) { val state = b.get().toInt(); val name = b.text(); val id = b.text(); val f = Found(id, name, p.address.hostAddress!!, state, b.text()); seen[id] = f to System.currentTimeMillis(); Tvs.meet(id, name, f.host) }
+                        }
+                    }
+                    val all = seen.values.filter { System.currentTimeMillis() - it.second < 6000 }.map { it.first }.sortedBy { it.name }
+                    ui.post { if (search === socket) { if (all != found) found = all; attend() } }
                 }
             }
             socket.close()
         }
     }
-    fun rest() { search = null }
+    fun rest() { if (--users <= 0) { users = 0; search = null } }
 
     /** Every address in the home networks this device is in; of a large one only those near its own. */
     private fun neighbours(): List<InetAddress> = NetworkInterface.getNetworkInterfaces().toList().filter { runCatching { it.isUp && !it.isLoopback && !it.isPointToPoint }.getOrDefault(false) }.flatMap { it.interfaceAddresses }
         .filter { it.address is Inet4Address && it.address.isSiteLocalAddress }.flatMap { i -> val own = i.address.address; (1..254).filter { it != own[3].toInt() and 0xff }.map { InetAddress.getByAddress(byteArrayOf(own[0], own[1], own[2], it.toByte())) } + listOfNotNull(i.broadcast) }
 
-    fun show(a: PlayScreen, tv: Tv) {
-        stop()
-        now = tv.name
-        thread(name = "to-tv") {
-            var mine: Sender? = null
-            val s = Sender(a, InetSocketAddress(tv.host, tv.port), 1920, 1080, 60, object : Sender.Told {
-                override fun ready() {}
-                override fun pad(n: Int, buttons: Int, axes: FloatArray, directions: Int) { val p = PadState().also { it.buttons = buttons; it.cross = directions; axes.copyInto(it.axes) }; ui.post { a.pads()?.far(n, p) { strong, weak, ms -> mine?.rumble(n, strong, weak, ms) } } }
-                override fun times(t: String) { android.util.Log.i("DirectGames", "to the TV: $t") }
-                override fun over(why: String?) { ui.post { if (sender === mine) { sender = null; now = null }; for (n in 0 until 4) a.pads()?.far(n, null); if (why != null) { android.util.Log.w("DirectGames", "to the TV: $why"); Toast.makeText(a, Words.of("That did not work"), Toast.LENGTH_LONG).show() } } }
-            })
-            mine = s
-            ui.post { sender = s }
-            try { s.start() } catch (e: Exception) { android.util.Log.w("DirectGames", "to the TV", e); s.close(e.message ?: "$e") }
-        }
+    // ---- the running game
+
+    /** A game is in front: it goes to the chosen television as soon as that is there. */
+    fun begin(a: PlayScreen) { screen = a; restUntil = 0; look() }
+    fun end(a: PlayScreen) { if (screen !== a) return; stop(); screen = null; rest() }
+
+    private fun attend() {
+        val a = screen ?: return
+        if (sender != null || now != null || System.currentTimeMillis() < restUntil) return
+        val f = here(Tvs.chosen ?: return) ?: return
+        if (f.state == Wire.READY_FOR_MORE) show(a, f)
     }
-    fun stop() { val s = sender ?: return; sender = null; now = null; thread { s.close() } }
+
+    fun connect(id: String) { if (now == id) return; stop(); Tvs.chosen = id; said = null; restUntil = 0; attend(); if (screen != null && now == null) said = if (here(id)?.state == Wire.PLAYS) "The TV is playing something else" else "The TV is not ready" }
+    fun disconnect() { Tvs.chosen = null; said = null; stop() }
+    /** A choice that needs a new start of the picture. */
+    fun again() { val id = now ?: return; stop(); ui.postDelayed({ if (Tvs.chosen == id) restUntil = 0 }, 3200); restUntil = Long.MAX_VALUE }
+
+    private fun show(a: PlayScreen, f: Found) {
+        val t = Tvs.of(f.id) ?: return
+        now = f.id; said = null
+        val (w, h) = if (t.size == 720) 1280 to 720 else 1920 to 1080
+        var mine: Sender? = null
+        val told = object : Sender.Told {
+            override fun ready() { ui.post { said = null; mine?.numbers(t.numbers); if (t.sound != "here" && sender === mine) a.askToHear() } }
+            override fun asks() { ui.post { said = "Allow it on the TV" } }
+            override fun pad(n: Int, buttons: Int, axes: FloatArray, directions: Int) { val p = PadState().also { it.buttons = buttons; it.cross = directions; axes.copyInto(it.axes) }; ui.post { if (sender === mine) a.pads()?.far(n, p, Tvs.of(f.id)?.apart == true) { strong, weak, ms -> mine?.rumble(n, strong, weak, ms) } } }
+            override fun times(t: String) { android.util.Log.i("DirectGames", "to the TV: $t"); ui.post { times = t.substringBefore(" (") } }
+            override fun over(why: String?) { ui.post {
+                for (n in 0 until 4) a.pads()?.far(n, null)
+                if (sender === mine) { sender = null; now = null; times = ""; deaf(a); if (why != null) { android.util.Log.w("DirectGames", "to the TV: $why"); said = "The connection to the TV broke off"; restUntil = System.currentTimeMillis() + 8000 } else Tvs.chosen = null }
+            } }
+        }
+        val s = Sender(a, InetSocketAddress(f.host, Wire.PORT), w, h, 60, told, a.gameName, Settings.device, t.most * 1_000_000)
+        mine = s; sender = s
+        thread(name = "to-tv") { try { s.start() } catch (e: Exception) { android.util.Log.w("DirectGames", "to the TV", e); s.close("$e") } }
+    }
+
+    private fun stop() { val s = sender ?: return; sender = null; now = null; times = ""; val a = screen; if (a != null) { for (n in 0 until 4) a.pads()?.far(n, null); deaf(a) }; thread { s.close() } }
+
+    fun numbers(on: Boolean) { val s = sender ?: return; thread { s.numbers(on) } }
+
+    // ---- its sound
+
+    /** The user has agreed that the app's sound is taken. */
+    fun hear(a: PlayScreen, result: Int, data: Intent) {
+        val s = sender ?: return
+        if (ears != null) return
+        ears = runCatching { Ears(a, result, data, s) }.onFailure { android.util.Log.w("DirectGames", "the sound stays here", it) }.getOrNull() ?: return
+        quiet(a, Tvs.of(now)?.sound == "tv")
+    }
+    private var muted = false
+    private fun quiet(a: PlayScreen, on: Boolean) { if (on == muted) return; muted = on; runCatching { a.getSystemService(AudioManager::class.java).adjustStreamVolume(AudioManager.STREAM_MUSIC, if (on) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE, 0) } }
+    private fun deaf(a: PlayScreen) { ears?.close(); ears = null; quiet(a, false) }
+    fun sound(a: PlayScreen, how: String) { when { how == "here" -> deaf(a); ears == null -> if (sender != null) a.askToHear(); else -> quiet(a, how == "tv") } }
 }

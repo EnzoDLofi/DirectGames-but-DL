@@ -173,10 +173,11 @@ class Pads(private val context: Context, private val way: Way = Direct, private 
         for (at in 4..5) o.axes[at] = maxOf(a.axes[at], b.axes[at])
     }
 
-    /** Controller [n] at the television, null when it is gone. The first plays together with the first one here, the others are players of their own. */
-    @Synchronized fun far(n: Int, s: PadState?, shake: (Int, Int, Int) -> Unit = { _, _, _ -> }) {
+    /** Controller [n] at the television, null when it is gone. The first plays together with the first one here unless [apart], the others are players of their own. */
+    @Synchronized fun far(n: Int, s: PadState?, apart: Boolean = false, shake: (Int, Int, Int) -> Unit = { _, _, _ -> }) {
         if (closed) return
-        if (n == 0) { if (s == null && distant == null) return; distant = s; shakeThere = shake.takeIf { s != null }; open(0); publish(0); return }
+        if (n == 0 && (s == null || apart) && distant != null) { distant = null; shakeThere = null; publish(0) }
+        if (n == 0 && s != null && !apart) { places.indexOfFirst { it.far == 0 }.let { if (it >= 0) { places[it] = State(); publish(it) } }; distant = s; shakeThere = shake.takeIf { s != null }; open(0); publish(0); return }
         var at = places.indexOfFirst { it.far == n }
         if (s == null) { if (at >= 0) { places[at] = State(); publish(at) }; return }
         if (at < 0) {

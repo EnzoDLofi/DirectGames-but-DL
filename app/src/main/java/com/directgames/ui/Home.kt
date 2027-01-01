@@ -50,10 +50,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val pages = listOf("Games", "Stores", "Recomps", "Retro", "Saves", "Settings")
-internal const val PAGES = 6
+private val pages = listOf("Games", "Stores", "Recomps", "Retro", "TV", "Saves", "Settings")
+internal const val PAGES = 7
 internal const val RECOMPS = 2
 internal const val RETRO = 3
+internal const val TV = 4
 
 /** What the shelf shows. */
 private const val ALL = "All"
@@ -239,8 +240,9 @@ fun Home(activity: MainActivity) {
                         1 -> StoresPage(activity) { s -> page = 0; filter(s.name) }
                         RECOMPS -> RecompsPage(portView, ports, { ports = "" }, { searching = true }) { port = it }
                         RETRO -> RetroPage(activity, retro, retros, { retros = "" }, { searching = true }) { files(it) }
-                        4 -> SavesPage(activity, games.filter { it.app == null }, { files(it) }) { reload() }
-                        5 -> SettingsPage(activity) { files(it) }
+                        TV -> TvPage(activity, games) { page = 0 }
+                        5 -> SavesPage(activity, games.filter { it.app == null }, { files(it) }) { reload() }
+                        6 -> SettingsPage(activity) { files(it) }
                     }
                 }
                 if (!wide) TabRow(pages, page, Modifier.padding(12.dp)) { page = it }

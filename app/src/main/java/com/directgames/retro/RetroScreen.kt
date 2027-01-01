@@ -80,7 +80,7 @@ class RetroScreen : PlayScreen() {
         private val SOCKET get() = Paths.name + ".retro"
         /** Lies there while a game runs; one that is left over tells of a crash. */
         val running get() = File(Paths.run, "retro")
-        const val TABS = 6
+        const val TABS = 7
         const val SLOTS = 5
         val LOOKS = listOf("Sharp", "Smooth", "Plain pixels", "Tube TV", "Handheld screen", "TV cable")
         val SHAPES = listOf("Console's", "Stretched", "Fill screen", "4:3", "16:9", "Whole pixels")
@@ -507,6 +507,7 @@ class RetroScreen : PlayScreen() {
     override val gameView: View get() = view
     override fun closeMenu() = close()
     override fun pads() = pads
+    override val gameName get() = if (::game.isInitialized) game.name else ""
     override fun pad(s: com.directgames.play.PadState?) { if (inGame || s == null) pads?.screen(s) }
     override val busy get() = loading || leaving || problem != null || editor != null
     override val art get() = game.cover.takeIf { it.isFile }

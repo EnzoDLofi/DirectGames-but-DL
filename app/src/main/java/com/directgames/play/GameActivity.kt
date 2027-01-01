@@ -81,8 +81,8 @@ class GameActivity : PlayScreen() {
     override val picks = Picks()
     /** Of the Tasks tab: programs, performance or details. */
     var taskPage by mutableIntStateOf(0)
-    override val lines = List(7) { t -> LineMemory(Settings.menuLine(t)) }
-    override val places = List(7) { ListPlace() }
+    override val lines = List(8) { t -> LineMemory(Settings.menuLine(t)) }
+    override val places = List(8) { ListPlace() }
     var problem by mutableStateOf<String?>(null); private set
     var hudSize by mutableStateOf(Settings.hud); private set
     var limit by mutableStateOf(0); private set
@@ -442,6 +442,7 @@ class GameActivity : PlayScreen() {
         get() = game?.second
         set(v) = keep { it.copy(second = v) }
     override fun pads() = pads
+    override val gameName get() = game?.name.orEmpty()
     override fun pad(s: PadState?) { if (inGame || s == null) pads?.screen(s) }
     override fun typeHere() = keyboard()
     override val busy get() = loading || problem != null || editor != null || tuner != null

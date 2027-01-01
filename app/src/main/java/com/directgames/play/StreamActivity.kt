@@ -96,8 +96,8 @@ class StreamActivity : PlayScreen(), Stream.Told {
         }
     }
 
-    override val lines = List(5) { t -> LineMemory(Settings.menuLine(t)) }
-    override val places = List(5) { ListPlace() }
+    override val lines = List(6) { t -> LineMemory(Settings.menuLine(t)) }
+    override val places = List(6) { ListPlace() }
 
     private lateinit var view: Picture
     private lateinit var buttons: OnScreen
@@ -343,6 +343,7 @@ class StreamActivity : PlayScreen(), Stream.Told {
     override val gameView: View get() = view
     override fun closeMenu() = close()
     override fun pads() = pads
+    override val gameName get() = if (::game.isInitialized) game.name else ""
     override fun pad(s: PadState?) { if (inGame || s == null) pads?.screen(s) }
     override val busy get() = !playing || problem != null
     override val art get() = game.art.takeIf { it.isFile } ?: game.picture()

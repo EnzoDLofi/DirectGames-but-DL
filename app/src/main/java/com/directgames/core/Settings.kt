@@ -34,6 +34,15 @@ object Settings {
         changes++
     }
 
+    /** The televisions (core/Tvs.kt), the one that shows the games, and what televisions know this device by. */
+    var tvs: String
+        get() = data.optString("tvs")
+        set(v) = set("tvs", v)
+    var tv: String?
+        get() = data.optString("tv").ifEmpty { null }
+        set(v) = set("tv", v)
+    val device: String get() = data.optString("device").ifEmpty { java.util.UUID.randomUUID().toString().take(8).also { set("device", it) } }
+
     fun part(type: PartType): String? = data.optString("part_${type.name}").ifEmpty { null }
     fun setPart(type: PartType, name: String?) = set("part_${type.name}", name)
 

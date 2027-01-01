@@ -1,6 +1,9 @@
 package com.directgames.play
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.Color
+import android.media.projection.MediaProjectionManager
 import android.os.Handler
 import android.os.Looper
 import android.view.Display
@@ -10,10 +13,12 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ComposeView
 import com.directgames.beam.ToTv
 import com.directgames.core.Settings
+import com.directgames.core.Tvs
 import com.directgames.ui.AppTheme
 import com.directgames.ui.Beside
 import com.directgames.ui.SecondPage
@@ -32,6 +37,19 @@ abstract class PlayScreen : ComponentActivity(), Beside {
 
     /** The controllers of the running game. */
     open fun pads(): Pads? = null
+    open val gameName: String get() = ""
+
+    // ---- on a television (beam/ToTv.kt)
+
+    private val heard = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> r.data?.let { if (r.resultCode == RESULT_OK) ToTv.hear(this, r.resultCode, it) } }
+    private val mayRecord = registerForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) askToHear() }
+    /** Taking along the app's own sound needs Android's permission and, each time, the user's yes. */
+    fun askToHear() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) mayRecord.launch(Manifest.permission.RECORD_AUDIO)
+        else heard.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
+    }
+    /** What this screen shows while the game is on the television. */
+    fun panelAt(how: String) { page = when (how) { "numbers" -> SecondPage.NUMBERS; "menu" -> SecondPage.MENU; else -> SecondPage.PAD } }
 
     /** What has the keys while the game is played. */
     protected abstract val gameView: View
@@ -63,7 +81,8 @@ abstract class PlayScreen : ComponentActivity(), Beside {
         dress()
         writes?.let { if (it.typing) it.typing = false }
         // Where nobody can touch the game, and with nothing else to play with, the controller comes by itself.
-        if (second.far && noPad && !twin) page = SecondPage.PAD
+        val tv = Tvs.of(ToTv.now)
+        if (tv != null && second.far) panelAt(tv.panel) else if (second.far && noPad && !twin) page = SecondPage.PAD
     }
 
     // ---- what is played with on the other screen
@@ -82,9 +101,9 @@ abstract class PlayScreen : ComponentActivity(), Beside {
     /** Moves the pointer from over there. */
     protected open fun point(flags: Int, x: Float, y: Float, wheel: Int) = Inputs.pointer(flags, x, y, wheel)
 
-    override fun onStart() { super.onStart(); if (laid) second.start() }
-    override fun onStop() { super.onStop(); if (laid) second.stop() }
-    override fun onDestroy() { if (laid) { ToTv.stop(); second.close() }; super.onDestroy() }
+    override fun onStart() { super.onStart(); if (laid) { second.start(); ToTv.begin(this) } }
+    override fun onStop() { super.onStop(); if (laid) { ToTv.end(this); second.stop() } }
+    override fun onDestroy() { if (laid) second.close(); super.onDestroy() }
 
     // ---- the HUD
 
