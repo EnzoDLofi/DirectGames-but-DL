@@ -3,12 +3,12 @@
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
 
-## 2026-12-31 — Play on TV (feat/play-on-tv, NOT on main, not released)
+## 2026-12-31 — Play on TV (MERGED to main 4093b0ad, not released)
 - **Why:** the user wants games of the device on a television over Wi-Fi, with controllers on either side, a TV page and a tab in the game's menu, and to play along or watch from another device. The television runs the new app DirectGames-TV.
 - **Built (315f44cd):** beam/ (Wire, Sender, Receiver = the same files as in DirectGames-TV; ToTv = search + the running game on a television; Ears = the app's own sound through Android's playback capture; Guest = this device joins), core/Tvs (known televisions and what is wanted of each), ui/TvPage (page, settings, players, tab), play/GuestActivity, Pads by players instead of places, SecondScreen takes a television over the network without asking.
 - **CI:** run 53088793665, all five green. Test build DirectGames-tv-tab-315f44cd.apk.
 - **Device test (Odin 3 Portal to an Android TV box):** DiRT Showdown at 720p for 336 s, 63 ms median from the picture made to the picture shown, 52 pictures a second, network 6 ms; the user: works, stuttered at times. After that: smoothing, an encoder that catches up by itself, players, mirror mode, live picture; of these only the live picture and watching were tried (work).
-- **Open:** DiRT with the smoothing, its sound on the television, mirror mode and the menu from there, players in a game; about 45 texts are still English in every language; merge only after these and on the user's word.
+- **Open:** DiRT with the smoothing, its sound on the television, mirror mode and the menu from there, players in a game; the texts are translated since the merge (32 languages); release only after these and on the user's word.
 - **Lessons:** UDP `connect` and `send` on the main thread end the app (NetworkOnMainThreadException at the first game start); asking a whole network at once needs a large send buffer, or the last addresses are never asked.
 
 ## 2026-12-31 — 0.8.8 (version code 48)
