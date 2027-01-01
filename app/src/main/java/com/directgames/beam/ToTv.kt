@@ -1,18 +1,22 @@
 package com.directgames.beam
 
-import android.content.Context
-import android.net.nsd.NsdManager
-import android.net.nsd.NsdServiceInfo
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.directgames.beam.Wire.text
 import com.directgames.core.Words
 import com.directgames.play.PadState
 import com.directgames.play.PlayScreen
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.Inet4Address
+import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.NetworkInterface
+import java.nio.ByteBuffer
 import kotlin.concurrent.thread
 
 /**
@@ -26,36 +30,36 @@ object ToTv {
     var now by mutableStateOf<String?>(null); private set
 
     private val ui = Handler(Looper.getMainLooper())
-    private var search: NsdManager.DiscoveryListener? = null
+    @Volatile private var search: DatagramSocket? = null
     private var sender: Sender? = null
 
     /** Looks for televisions that wait, until [rest]. */
-    fun look(c: Context) {
+    fun look() {
         if (search != null) return
-        val nsd = c.applicationContext.getSystemService(NsdManager::class.java)
-        val waiting = ArrayDeque<NsdServiceInfo>(); var busy = false
-        // Android asks for one address at a time.
-        fun next() {
-            if (busy) return
-            val s = waiting.removeFirstOrNull() ?: return; busy = true
-            @Suppress("DEPRECATION")
-            nsd.resolveService(s, object : NsdManager.ResolveListener {
-                override fun onResolveFailed(i: NsdServiceInfo, e: Int) { ui.post { busy = false; next() } }
-                override fun onServiceResolved(i: NsdServiceInfo) { ui.post { busy = false; i.host?.hostAddress?.let { h -> found = found.filter { it.name != i.serviceName } + Tv(i.serviceName, h, i.port) }; next() } }
-            })
+        val socket = runCatching { DatagramSocket().apply { broadcast = true; soTimeout = 400 } }.getOrNull() ?: return
+        search = socket; found = emptyList()
+        thread(name = "tv-search") {
+            val question = Wire.packet(Wire.WHO, 5).putInt(Wire.VERSION).array()
+            val seen = HashMap<String, Pair<Tv, Long>>()
+            val p = DatagramPacket(ByteArray(300), 300)
+            while (search === socket) {
+                for (a in neighbours()) runCatching { socket.send(DatagramPacket(question, question.size, a, Wire.PORT)) }
+                val end = System.currentTimeMillis() + 2000
+                while (search === socket && System.currentTimeMillis() < end) {
+                    p.length = 300
+                    runCatching { socket.receive(p) }.onSuccess { runCatching { ByteBuffer.wrap(p.data, 0, p.length).let { b -> if (b.get().toInt() == Wire.HERE) { val busy = b.get().toInt() == 1; val t = Tv(b.text(), p.address.hostAddress!!, p.port); if (!busy || t.name == now) seen[t.host] = t to System.currentTimeMillis() else seen -= t.host } } } }
+                    val all = seen.values.filter { System.currentTimeMillis() - it.second < 7000 }.map { it.first }.sortedBy { it.name }
+                    if (all != found) ui.post { if (search === socket) found = all }
+                }
+            }
+            socket.close()
         }
-        val l = object : NsdManager.DiscoveryListener {
-            override fun onDiscoveryStarted(t: String) {}
-            override fun onDiscoveryStopped(t: String) {}
-            override fun onStartDiscoveryFailed(t: String, e: Int) { android.util.Log.w("DirectGames", "no search for televisions: $e") }
-            override fun onStopDiscoveryFailed(t: String, e: Int) {}
-            override fun onServiceFound(s: NsdServiceInfo) { ui.post { waiting.addLast(s); next() } }
-            override fun onServiceLost(s: NsdServiceInfo) { ui.post { found = found.filter { it.name != s.serviceName } } }
-        }
-        search = l; found = emptyList()
-        runCatching { nsd.discoverServices(Wire.SERVICE, NsdManager.PROTOCOL_DNS_SD, l) }.onFailure { search = null }
     }
-    fun rest(c: Context) { search?.let { runCatching { c.applicationContext.getSystemService(NsdManager::class.java).stopServiceDiscovery(it) } }; search = null }
+    fun rest() { search = null }
+
+    /** Every address in the home networks this device is in; of a large one only those near its own. */
+    private fun neighbours(): List<InetAddress> = NetworkInterface.getNetworkInterfaces().toList().filter { runCatching { it.isUp && !it.isLoopback && !it.isPointToPoint }.getOrDefault(false) }.flatMap { it.interfaceAddresses }
+        .filter { it.address is Inet4Address && it.address.isSiteLocalAddress }.flatMap { i -> val own = i.address.address; (1..254).filter { it != own[3].toInt() and 0xff }.map { InetAddress.getByAddress(byteArrayOf(own[0], own[1], own[2], it.toByte())) } + listOfNotNull(i.broadcast) }
 
     fun show(a: PlayScreen, tv: Tv) {
         stop()
