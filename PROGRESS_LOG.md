@@ -3,6 +3,13 @@
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
 
+## 2027-01-01 — Box64 for 32-bit programs: games with many threads stood still (fix/box64-order, not merged)
+- Seen on the Red Magic 12 Pro with the AIO test (32 bit, DX9, about 6400 pictures a second): with Box64 1 start in 8 stopped drawing, with 0.8.9 as with the new Wine. All threads asleep, each waiting for another; no crash.
+- Cause: the order of memory. PC processors keep it, phones do not, and our usual preset (Extreme) has it off. Long runs, time until it stood still: Box64 0.4.4 with the usual preset 13 to 44 s; levels 1, 2 and 3, and other settings one by one: as well, 15 to 57 s; level 4: once, after 82 s. FEX as we set it: never in 150 s, with its order switched off after 25 s.
+- Fix: Box64 0.4.6 and BOX64_DYNAREC_STRONGMEM=4 for 32-bit programs, unless a preset was picked by hand. 1085 s without a stop, about 2 % slower; in the built app, nothing set by hand: 2 x 75 s and 12 of 12 starts. 0.4.6 with the order off stops, too (63 s).
+- Parts: parts-c75190e6 (from parts-69d48254, run 53171633068). App run 53171739299, green; DirectGames-box64-order-test.apk, sha 3b8edd0b.
+- Open: the x86-64 Wine runs in Box64 with the same usual preset and was not looked at; what the strict order costs 64-bit games is not measured. With BOX64_DYNAREC_WAIT=0 (presets Stability and Denuvo) the same program did not come up within 25 s.
+
 ## 2027-01-01 — Wine update 1, whole shader lists, newest picture MERGED (11:19 AM EST, the owner's word; not released)
 Merge dfa035f6 of test/wine-089-b (7121e89a, app run 53162217515, parts-69d48254), tree the same as the tested app. Main before: refs/backup/20270101/main-before-wine-update-1. Next version code 50.
 - **On the Odin 3 Portal, by the owner:** CS:GO (32-bit, Steam, server page) 8 min at ~120 fps, Horizon Zero Dawn ~120, then 43-52 fps as with 0.8.3; both on this Wine (build b9336d90, the same but for the short sleeps). Rocket League (online match, anti-cheat on, 62 fps) and Halo Infinite (14 min, 31-35 fps at 1080p) run on the anti-cheat Wine, which is not changed. No crash, no lock-up of the graphics chip.
