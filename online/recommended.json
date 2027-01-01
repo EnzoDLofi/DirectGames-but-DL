@@ -1,5 +1,5 @@
 {
-  "about": "What DirectGames recommends at the moment (core/Recommended.kt, from version code 45 on). A new driver here reaches everybody who has not picked another one, at the latest an hour after the app was opened; putting the old lines back takes it away again. driver: for normal games. linuxDriver: for games with Easy Anti-Cheat, fetched right before one starts. linux: the whole package around it, only when more than the driver changes. Tried on a device first.",
+  "about": "What DirectGames recommends at the moment (core/Recommended.kt, from version code 45 on). A new driver here reaches everybody who has not picked another one, the next time the app is opened (up to version code 49 it looks once an hour at most, later ones every ten minutes); putting the old lines back takes it away again. driver: for normal games. linuxDriver: for games with Easy Anti-Cheat, fetched right before one starts. linux: the whole package around it, only when more than the driver changes. Tried on a device first.",
   "driver": {
     "name": "Banners-Turnip AIO 20270101-r3",
     "app": 45,

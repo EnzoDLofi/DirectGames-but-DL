@@ -16,7 +16,7 @@ object Recommended {
     private const val LIST = "https://raw.githubusercontent.com/The412Banner/DirectGames/main/online/recommended.json"
     /** Only our own releases. */
     private const val FROM = "https://github.com/The412Banner/"
-    private const val HOUR = 3_600_000L
+    private const val PAUSE = 10 * 60_000L
 
     /** [name]: of a driver; of the anti-cheat package its version. */
     data class Item(val name: String, val url: String, val bytes: Long, val sum: String)
@@ -64,11 +64,11 @@ object Recommended {
         if (!new.renameTo(file)) new.delete()
     }
 
-    /** Reads the list at most once an hour and fetches the driver. Without a connection everything stays as it is. */
+    /** Reads the list at most every ten minutes and fetches the driver. Without a connection everything stays as it is. */
     @Synchronized fun look(c: Context) {
         val app = c.packageManager.getPackageInfo(c.packageName, 0).longVersionCode.toInt()
         if (!Phone.current.wantsTurnip || !Components.ready(c)) return
-        if (System.currentTimeMillis() - (kept()?.optLong("looked") ?: 0) in 0 until HOUR) return
+        if (System.currentTimeMillis() - (kept()?.optLong("looked") ?: 0) in 0 until PAUSE) return
         runCatching { take(Components.open(LIST).use { it.reader().readText() }, app, Components::open) }
             .onFailure { android.util.Log.w("DirectGames", "recommended", it) }
     }
