@@ -1980,6 +1980,21 @@ class CoreTest {
         assertEquals("Dust II", com.directgames.stores.ServerList.mapName("workshop/1/de_dust2"))
     }
 
+    @Test fun `each server is shown once and with the players it has`() {
+        fun s(at: String, name: String, map: String, players: Int, max: Int, ms: Int, listed: Int? = null, bots: Int = 0) = com.directgames.stores.GameServer(at, at, name, map, players, bots, max, ms, true, listed)
+        // As on January 1, 2027: one address with dozens of stand-ins, half of them always full.
+        val stand = (1..14).map { s("166.88.182.63:${40000 + it}", "FB $it", "awp_lego_2_fbcs", 63, 64, 21, 7) } + (1..24).map { s("166.88.182.63:${41000 + it}", "Elite", "de_dust2", 16, 40, 24, 16) } +
+            listOf(s("166.88.182.63:42001", "FB AWP", "awp_lego_2_fbcs", 6, 27, 25), s("166.88.182.63:42002", "FREEZ AWP", "awp_lego_2_fbcs", 6, 27, 25))
+        val elite = s("191.96.94.111:27015", "Elite", "de_dust2", 16, 40, 109, 16)
+        val other = s("1.1.1.1:27015", "Other", "de_dust2", 31, 32, 60, 30)
+        val (good, bad) = com.directgames.stores.GameServer.honest(stand + elite + other + s("2.2.2.2:27015", "Invented", "de_nuke", 255, 255, 30) + s("3.3.3.3:27015", "Says nothing", "de_nuke", 64, 64, 30) + s("4.4.4.4:27015", "Small liar", "de_nuke", 20, 32, 30, 2))
+        assertEquals(setOf(elite, other, s("166.88.182.63:42001", "FB AWP", "awp_lego_2_fbcs", 6, 27, 0)), good.toSet())
+        assertEquals(17, bad)
+        // Before they were asked nothing is known against one that is full.
+        assertEquals(1, com.directgames.stores.GameServer.honest(listOf(s("5.5.5.5:1", "Full", "de_nuke", 64, 64, 0))).first.size)
+        assertEquals(4, s("a", "b", "c", 9, 20, 30, 4).people); assertEquals(8, s("a", "b", "c", 9, 20, 30, 8, 1).people)
+    }
+
     @Test fun `the phone's details are shared out in columns`() {
         val all = listOf(4, 6, 2, 9, 1).map { n -> DeviceInfo.Section("s$n", List(n) { "a" to "b" }) }
         assertEquals(listOf("s4 s6 s2 s9 s1"), com.directgames.ui.columns(all, 1).map { c -> c.joinToString(" ") { it.title } })

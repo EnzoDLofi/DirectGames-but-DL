@@ -11,14 +11,36 @@ import org.json.JSONObject
 import java.io.File
 
 /** A server that players run. [join]: where the game connects to, [at]: where it answers questions. */
-data class GameServer(val at: String, val join: String, val name: String, val map: String, val players: Int, val bots: Int, val max: Int, /** Its time in milliseconds, 0 = not known. */ val ms: Int, val secure: Boolean) {
-    /** Without bots. */
-    val people get() = (players - bots).coerceAtLeast(0)
+data class GameServer(val at: String, val join: String, val name: String, val map: String, val players: Int, val bots: Int, val max: Int, /** Its time in milliseconds, 0 = not known. */ val ms: Int, val secure: Boolean, /** So many players it names when asked for them; null = it does not say, or was not asked. */ val listed: Int? = null) {
+    /** Without bots; those it cannot name do not count. */
+    val people get() = (players - bots).coerceAtLeast(0).let { n -> if (listed != null && listed * 2 < n) listed else n }
     val full get() = max in 1..players
 
     companion object {
-        /** More than any of these games lets in: such servers only want to stand at the top. */
-        const val MOST = 128
+        /** More than any of these games lets in. */
+        private const val MOST = 128
+
+        /** So many on one address are no servers but stand-ins: they answer from nearby for one that is far away. */
+        private const val CROWD = 20
+        private val GameServer.host get() = at.substringBefore(':')
+
+        /** Claims a crowd, but nobody is there when asked for names. */
+        private fun lies(s: GameServer) = s.max > MOST || s.ms > 0 && s.players >= 10 && (if (s.listed != null) s.listed * 2 < s.players else s.max >= 40 && s.players >= s.max - 2)
+
+        /**
+         * What is worth showing, and how many were left out for their invented numbers. Advertisers put dozens of
+         * stand-ins for one server everywhere, many of them always full: each server is shown once, its stand-ins
+         * only where it is not there itself, and without their time, which is not that of the server.
+         */
+        fun honest(all: List<GameServer>): Pair<List<GameServer>, Int> {
+            val crowds = all.groupingBy { it.host }.eachCount().filterValues { it >= CROWD }.keys
+            fun brim(s: GameServer) = s.max >= 40 && s.players >= s.max - 2
+            val alike = all.filter(::brim).groupingBy { it.players to it.max }.eachCount().filterValues { it >= 4 }.keys
+            val (bad, good) = all.partition { lies(it) || brim(it) && (it.players to it.max) in alike }
+            val once = good.map { if (it.host in crowds) it.copy(ms = 0) else it }.sortedWith(compareBy({ it.host in crowds }, { if (it.ms > 0) it.ms else 999 })).distinctBy { Triple(it.name, it.map, it.max) }
+            val (own, others) = once.partition { it.host !in crowds }
+            return own + others.distinctBy { it.map to it.people } to bad.size
+        }
 
         fun of(o: JSONObject) = GameServer(o.getString("at"), o.optString("join").ifEmpty { o.getString("at") }, clean(o.optString("name")), o.optString("map"), o.optInt("players"), o.optInt("bots"), o.optInt("max"), o.optInt("ms"), o.optBoolean("secure"))
 
@@ -53,22 +75,25 @@ class ServerList(val game: GameEntry, private val ask: (String, JSONObject) -> A
         if (loading) return
         loading = true; wrong = null
         try {
-            val said = ask("game_servers", JSONObject().put("app", game.origin!!.app).put("folder", Launch.place(game).path)) as JSONObject
-            val list = said.optJSONArray("servers").objects()
-            android.util.Log.i("DirectGames", "servers of ${game.name}: ${said.optJSONArray("asked")}, the first: ${list.firstOrNull()}")
+            val answer = ask("game_servers", JSONObject().put("app", game.origin!!.app).put("folder", Launch.place(game).path)) as JSONObject
+            val list = answer.optJSONArray("servers").objects()
+            android.util.Log.i("DirectGames", "servers of ${game.name}: ${answer.optJSONArray("asked")}, the first: ${list.firstOrNull()}")
             // Nobody can type a password here.
             val open = list.filter { !it.optBoolean("locked") }.map(GameServer::of).distinctBy { it.at }
-            invented = open.count { it.max > GameServer.MOST }
-            all = open.filter { it.max <= GameServer.MOST }
-            for (part in order(all!!, ServerFilter.PEOPLE, emptySet(), null).let { it + (all!! - it.toSet()) }.take(360).chunked(60)) {
+            var now = open
+            fun show() { val (good, bad) = GameServer.honest(now); invented = bad; all = good }
+            show()
+            for (part in order(now, ServerFilter.PEOPLE, emptySet(), null).let { it + (now - it.toSet()) }.take(360).chunked(60)) {
                 if (!goOn()) return
-                val now = ask("servers_now", JSONObject().put("at", JSONArray(part.map { it.at }))) as JSONObject
+                val said = ask("servers_now", JSONObject().put("at", JSONArray(part.map { it.at }))) as JSONObject
                 val asked = part.map { it.at }.toSet()
-                android.util.Log.i("DirectGames", "servers: ${now.length()} of ${part.size} answer")
+                android.util.Log.i("DirectGames", "servers: ${said.length()} of ${part.size} answer")
                 // Where no one answers the network lets no such questions through.
-                if (now.length() == 0) continue
-                all = all!!.mapNotNull { s -> if (s.at !in asked) s else now.optJSONObject(s.at)?.let { o -> s.copy(map = o.optString("map").ifEmpty { s.map }, players = o.optInt("players"), bots = o.optInt("bots"), max = o.optInt("max"), ms = o.optInt("ms").coerceAtLeast(1), secure = o.optBoolean("secure")) }?.takeIf { it.max <= GameServer.MOST && !now.getJSONObject(s.at).optBoolean("locked") } }
+                if (said.length() == 0) continue
+                now = now.mapNotNull { s -> if (s.at !in asked) s else said.optJSONObject(s.at)?.takeIf { !it.optBoolean("locked") }?.let { o -> s.copy(map = o.optString("map").ifEmpty { s.map }, players = o.optInt("players"), bots = o.optInt("bots"), max = o.optInt("max"), ms = o.optInt("ms").coerceAtLeast(1), secure = o.optBoolean("secure"), listed = if (o.has("listed")) o.optInt("listed") else null) } }
+                show()
             }
+            android.util.Log.i("DirectGames", "servers: $invented invented, the fullest: ${now.sortedByDescending { it.players }.take(12).joinToString { "${it.at} ${it.players}/${it.max} ${it.ms} ms, ${it.listed} named" }}")
         } catch (e: StoreProblem) { wrong = e.message } catch (e: Exception) { android.util.Log.w("DirectGames", "servers", e); wrong = "No connection" } finally { loading = false }
     }
 

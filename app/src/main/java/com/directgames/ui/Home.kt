@@ -241,7 +241,7 @@ fun Home(activity: MainActivity) {
                     when (page) {
                         0 -> key(filter, search, if (filter == StoreId.XBOX.name) kind else "", layout) {
                             val g = Games(list, own, front, wide, clouds, filter == ALL && search.isEmpty(), if (games.isEmpty() && filters.size == 1) "Add your first game" else "No games found", plays,
-                                { shown = it.id }, { files { adding = true } }, { play(it) }, { details = it.id }, { if (it.here) options = it })
+                                { shown = it.id }, { files { adding = true } }, { play(it) }, { details = it.id }, { if (it.here) options = it }, { g: GameEntry -> servers = g }.takeIf { remember(front?.id, front?.exe) { front?.let(ServerList::has) == true } })
                             GamesPage(g, layout, remember(looks) { Settings.letters(layout) }, activity.turn.intValue, back)
                         }
                         1 -> StoresPage(activity) { s -> page = 0; filter(s.name) }
