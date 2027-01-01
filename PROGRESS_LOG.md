@@ -3,6 +3,11 @@
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
 
+## 2027-01-01 — Newest driver built in, new recommended drivers found sooner, MERGED (4:22 PM EST, the owner's word; not released)
+- Owner: "can it be included in dg main? so it goes out on next release?" and "can it be faster?": yes to both.
+- Built-in driver: Banners-Turnip AIO 20270101-r3 (parts-da1b810f). It fixes F1 2020, which stopped at its start on every Adreno; tried on the Odin with F1 2020 and DiRT Showdown.
+- The app looks at online/recommended.json every ten minutes instead of once an hour (Recommended.kt, PAUSE).
+- Checks: run 53200848033 (252bbc07), all green. Merged by fast-forward; backup main-before-driver-r3-in-app.
 ## 2027-01-01 — Xbox downloads and random crashes, MERGED (3:26 PM EST, the owner's word; not released)
 fix/xbox-locks + fix/wine-certs, joined as test/next (0605589, app run 53188415259, all tests green), on the Odin 3 Portal. Main before: refs/backup/20270101/main-before-xbox-certs.
 - **Xbox games could not be installed** ("This game is already being loaded", "Download stopped"): the Xbox part locks a game's folder with flock(), which Android's shared storage and the card answer with "Function not implemented". native/extra/flock.c, loaded into that part, makes the lock in its other form. Proven by the owner: A Game About Digging A Hole Together, 896 MB to the SD card, starts, signed in, ~60 fps.
