@@ -36,7 +36,11 @@ object ToTv {
     /** Looks for televisions that wait, until [rest]. */
     fun look() {
         if (search != null) return
-        val socket = runCatching { DatagramSocket().apply { broadcast = true; soTimeout = 400 } }.getOrNull() ?: return
+        val socket = runCatching { DatagramSocket().apply {
+            broadcast = true; soTimeout = 400
+            // Questions to addresses nobody has wait in here for seconds; with the usual size the last ones are thrown away.
+            sendBufferSize = 1 shl 20
+        } }.getOrNull() ?: return
         search = socket; found = emptyList()
         thread(name = "tv-search") {
             val question = Wire.packet(Wire.WHO, 5).putInt(Wire.VERSION).array()
