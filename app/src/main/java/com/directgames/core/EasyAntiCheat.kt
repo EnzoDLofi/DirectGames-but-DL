@@ -135,7 +135,7 @@ object EasyAntiCheat {
             val b = ProcessBuilder(File(Paths.libraries, "libdirectaudiorelay.so").path, "--socket", at.path).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.appendTo(log))
             b.environment().apply { clear(); put("PATH", "/system/bin"); put("WINEPREFIX", env.getValue("WINEPREFIX")) }
             b.start()
-            val until = System.currentTimeMillis() + 2000
+            val until = System.currentTimeMillis() + 10_000
             while (!at.exists() && System.currentTimeMillis() < until) Thread.sleep(20)
         }.onFailure { android.util.Log.w("DirectGames", "sound", it) }
     }
