@@ -1,6 +1,9 @@
 package com.directgames.core
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
@@ -21,6 +24,8 @@ object Recommended {
     data class Item(val name: String, val url: String, val bytes: Long, val sum: String)
 
     private val file get() = File(Paths.components, "online.json")
+    /** The driver that has just come, until the app has said so; only if games use it and not one the user has chosen. */
+    var news by mutableStateOf<String?>(null); internal set
     private fun kept() = runCatching { JSONObject(file.readText()) }.getOrNull()
 
     /** The driver that was fetched; null: the one of the app. */
@@ -77,13 +82,15 @@ object Recommended {
         val new = item(list, "driver", app)
         val here = Components.list(PartType.DRIVER)
         // Ours already, or one the user has added under the same name.
+        var came = false
         val name = when {
             new == null || here.any { it.name == new.name && it.ours && !Components.fetched(it) } -> null
             here.any { it.name == new.name } -> new.name
-            else -> { fetch(new, open) { Components.addOurs(it, new.name) }; new.name }
+            else -> { fetch(new, open) { Components.addOurs(it, new.name) }; came = true; new.name }
         }
         val before = driver
         keep(name, linux, list.optJSONObject("linuxDriver")?.takeIf { item(list, "linuxDriver", app) != null })
+        if (came && Components.there(PartType.DRIVER, Settings.part(PartType.DRIVER)) == null) news = name
         // The one before stays: a game may be running on it, and it is the way back.
         for (p in here) if (Components.fetched(p) && p.name != name && p.name != before) Wipe.folder(p.dir)
     }

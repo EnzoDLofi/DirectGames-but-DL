@@ -56,6 +56,20 @@ class RecommendedTest {
         assertEquals("Banners A", Components.chosen(PartType.DRIVER, "Banners A", phoneDriver = false)?.name)
     }
 
+    @Test fun `only a driver that has just come and is used is news`() {
+        val b = zip(1); val c = zip(2)
+        fun said() = Recommended.news.also { Recommended.news = null }
+        try {
+            said(); take(JSONObject().put("driver", entry("Banners B", b)), b); assertEquals("Banners B", said())
+            take(JSONObject().put("driver", entry("Banners B", b)), null); assertNull(said())
+            assertThrows(IOException::class.java) { take(JSONObject().put("driver", entry("Banners C", c)), b) }; assertNull(said())
+            // The user's own choice stays, so nothing changes for the games.
+            Settings.setPart(PartType.DRIVER, "Banners A"); take(JSONObject().put("driver", entry("Banners C", c)), c); assertNull(said())
+            // Chosen once and gone: games use ours.
+            Settings.setPart(PartType.DRIVER, "Banners 0"); take(JSONObject().put("driver", entry("Banners D", b)), b); assertEquals("Banners D", said())
+        } finally { Settings.setPart(PartType.DRIVER, null); said() }
+    }
+
     @Test fun `a choice that is gone is not named any more`() {
         assertEquals("Banners A", Components.there(PartType.DRIVER, "Banners A"))
         assertNull(Components.there(PartType.DRIVER, "Banners 0")); assertNull(Components.there(PartType.DRIVER, null))

@@ -429,6 +429,17 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
         } finally { u.found = null; u.done = 0; u.speed = 0 }
     }
 
+    @Test fun `a new driver says so for seven seconds`() {
+        val r = com.directgames.core.Recommended
+        try {
+            r.news = "Banners B"; rule.waitForIdle(); rule.onNodeWithText("Driver updated").assertIsDisplayed(); shot("driver-updated")
+            rule.mainClock.advanceTimeBy(6_000); rule.waitForIdle(); rule.onNodeWithText("Driver updated").assertIsDisplayed()
+            rule.mainClock.advanceTimeBy(1_500); rule.waitForIdle(); rule.onNodeWithText("Driver updated").assertDoesNotExist(); assertNull(r.news)
+            // A tap takes it away at once.
+            r.news = "Banners C"; rule.waitForIdle(); rule.onNodeWithText("Driver updated").performClick(); rule.waitForIdle(); rule.onNodeWithText("Driver updated").assertDoesNotExist()
+        } finally { r.news = null }
+    }
+
     @Test fun `the cog beside Steam opens its servers`() {
         SteamServers.pretend = true
         SteamServers.take(JSONObject("""{"chosen":"","fastest":{"id":"fra1","ms":38},"places":[{"id":"iad1","country":"US","city":"Virginia"},{"id":"fra1","country":"DE","city":"Frankfurt"},{"id":"lhr1","country":"GB","city":"London"},{"id":"sgp1","country":"SG","city":"Singapore"},{"id":"dxb1","country":"AE","city":"Dubai"},{"id":"tyo1","country":"JP","city":"Tokyo"},{"id":"lim1","country":"PE","city":"Lima"}]}"""))

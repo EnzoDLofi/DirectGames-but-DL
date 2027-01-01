@@ -233,7 +233,8 @@ fun Home(activity: MainActivity) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         UpdatePill(!wide && (Downloads.items.isNotEmpty() || Ports.jobs.isNotEmpty() || com.directgames.core.MacImage.jobs.isNotEmpty()), { updating = true }) { loading = true }
                         DownloadPill { loading = true }
-                        Shelf.steam?.let { SteamSign(it, !beside && (wide || Downloads.items.isEmpty() && Ports.jobs.isEmpty() && com.directgames.core.MacImage.jobs.isEmpty() && !Updates.shown)) { friends = true } }
+                        DriverPill()
+                        Shelf.steam?.let { SteamSign(it, !beside && (wide || Downloads.items.isEmpty() && Ports.jobs.isEmpty() && com.directgames.core.MacImage.jobs.isEmpty() && !Updates.shown && com.directgames.core.Recommended.news == null)) { friends = true } }
                     }
                 }
                 if (!beside) chips(Modifier)
