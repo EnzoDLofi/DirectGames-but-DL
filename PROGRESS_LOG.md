@@ -11,7 +11,9 @@ Main before: refs/backup/20270101/main-before-prs-40-42. Tested together as test
 - **#43** waits for its author: conflict with StartWatch, and the second try after a picture has to be seen on a device.
 - Counter-Strike: Source had no controller buttons bound in its config.cfg (sticks work without); the binds of its own 360controller.cfg in cfg/autoexec.cfg help. Idea: do that by itself for Source games.
 
-## 2027-01-01 — Box64 for 32-bit programs: games with many threads stood still (fix/box64-order, not merged)
+## 2027-01-01 — Box64 for 32-bit programs: games with many threads stood still (MERGED 1:05 PM EST, the owner's word; not released)
+- Joined with main as test/box64-main (app run 53176037245, all tests green), on the Odin 3 Portal: GTA 4 runs with it. Main before: refs/backup/20270101/main-before-box64-order.
+- DiRT Showdown ends before its first picture with Box64: 6 of 6 starts with the old 0.4.4 as well (any order, two presets), so it is older than this. "Exception frame is not in stack limits" right after our 32-bit XINPUT1_3.dll is loaded. With FEX it runs. Being looked into.
 - Seen on the Red Magic 12 Pro with the AIO test (32 bit, DX9, about 6400 pictures a second): with Box64 1 start in 8 stopped drawing, with 0.8.9 as with the new Wine. All threads asleep, each waiting for another; no crash.
 - Cause: the order of memory. PC processors keep it, phones do not, and our usual preset (Extreme) has it off. Long runs, time until it stood still: Box64 0.4.4 with the usual preset 13 to 44 s; levels 1, 2 and 3, and other settings one by one: as well, 15 to 57 s; level 4: once, after 82 s. FEX as we set it: never in 150 s, with its order switched off after 25 s.
 - Fix: Box64 0.4.6 and BOX64_DYNAREC_STRONGMEM=4 for 32-bit programs, unless a preset was picked by hand. 1085 s without a stop, about 2 % slower; in the built app, nothing set by hand: 2 x 75 s and 12 of 12 starts. 0.4.6 with the order off stops, too (63 s).
