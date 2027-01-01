@@ -18,7 +18,7 @@ env:
   # The Wine this build belongs to: Proton 11.0-19.1 (layer v21) with update 1. Its layers are kept as a draft
   # release here, wine-layer-<commit> (the builds of github.com/The412Banner/proton-wine for that commit).
   WINE_REPO: The412Banner/proton-wine
-  WINE_COMMIT: 3ba7c0f17ccda0e299d8a1ed71cb0bdd7239d50a
+  WINE_COMMIT: 7b3aae619647070735be66fbe8fc8b9e0a94d020
   KIND: ${{ inputs.kind || 'arm64ec' }}
   # The processor of the Unix side, and of the 64-bit Windows side.
   CPU: ${{ inputs.kind == 'x86_64' && 'x86_64' || 'aarch64' }}
