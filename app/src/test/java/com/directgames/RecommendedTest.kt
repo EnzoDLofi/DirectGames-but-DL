@@ -56,6 +56,12 @@ class RecommendedTest {
         assertEquals("Banners A", Components.chosen(PartType.DRIVER, "Banners A", phoneDriver = false)?.name)
     }
 
+    @Test fun `a choice that is gone is not named any more`() {
+        assertEquals("Banners A", Components.there(PartType.DRIVER, "Banners A"))
+        assertNull(Components.there(PartType.DRIVER, "Banners 0")); assertNull(Components.there(PartType.DRIVER, null))
+        assertEquals(Components.PHONE_DRIVER, Components.there(PartType.DRIVER, Components.PHONE_DRIVER)); assertEquals(Components.NONE, Components.there(PartType.VKD3D, Components.NONE))
+    }
+
     @Test fun `only whole files of ours for this version of the app are taken`() {
         val b = zip(1)
         fun refused(o: JSONObject) { take(JSONObject().put("driver", o), null); assertEquals("Banners A", used()) }

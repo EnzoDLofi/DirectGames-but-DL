@@ -68,6 +68,10 @@ object Components {
         return list(type).firstOrNull { it.name == name } ?: recommended(type, phoneDriver = phoneDriver)
     }
 
+    /** The name of a choice for the pages; null if that part is gone, because then our suggestion is used. */
+    fun there(type: PartType, name: String?): String? =
+        name?.takeIf { it == PHONE_DRIVER || it == NONE || it == EasyAntiCheat.WINE || list(type).any { p -> p.name == it } }
+
     /** DirectX for a game in [wine]: a Wine made of PC programs cannot run files for ARM, so there it is our suggestion instead of those. */
     fun directX(type: PartType, own: String?, wine: Part, phoneDriver: Boolean = !Phone.current.wantsTurnip): Part? =
         chosen(type, own, phoneDriver)?.let { if (wine.kind.pc && forArm(it.dir)) recommended(type, phoneDriver = phoneDriver) else it }

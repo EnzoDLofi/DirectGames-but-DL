@@ -62,14 +62,14 @@ private fun ComponentLines(activity: MainActivity, files: (() -> Unit) -> Unit) 
     var addType by remember { mutableStateOf<PartType?>(null) }
     var mali by remember { mutableStateOf(false) }
     var card by remember { mutableStateOf(false) }
-    version.let { for (t in PartType.entries - PartType.BOX64) if (t == PartType.FEX) Line(TRANSLATOR, Translation(null).says) { open = t } else Line(t.title, Settings.part(t) ?: RECOMMENDED) { open = t }; if (Mali.here) Line("Mali", maliSays(null)) { mali = true }; Line("Graphics card games see", cardSays(Settings.card)) { card = true } }
+    version.let { for (t in PartType.entries - PartType.BOX64) if (t == PartType.FEX) Line(TRANSLATOR, Translation(null).says) { open = t } else Line(t.title, Components.there(t, Settings.part(t)) ?: RECOMMENDED) { open = t }; if (Mali.here) Line("Mali", maliSays(null)) { mali = true }; Line("Graphics card games see", cardSays(Settings.card)) { card = true } }
     if (card) CardSheet(Settings.card, false, { card = false }) { Settings.card = it.orEmpty(); version++ }
     if (mali) MaliSheet(null, { mali = false }) { version++ }
     Row(Modifier.padding(top = 8.dp)) { PillButton("Add component", main = true) { files { adding = true } } }
     open?.let { t ->
         if (t == PartType.FEX) TranslatorSheet(Translation(null), { open = null }, { k -> open = null; files { addType = k; adding = true } }) { version++ }
         else if (t == PartType.DXVK) DirectXSheet(null, { open = null }, { open = null; files { addType = t; adding = true } }) { version++ }
-        else PartChooser(t, Settings.part(t), Words.of(RECOMMENDED) + " (${Words.of(Components.recommended(t)?.name ?: Components.PHONE_DRIVER)})", { open = null }, removable = true, onAdd = { open = null; files { addType = t; adding = true } }) {
+        else PartChooser(t, Components.there(t, Settings.part(t)), Words.of(RECOMMENDED) + " (${Words.of(Components.recommended(t)?.name ?: Components.PHONE_DRIVER)})", { open = null }, removable = true, onAdd = { open = null; files { addType = t; adding = true } }) {
             Settings.setPart(t, it); version++; open = null
         }
     }
@@ -346,7 +346,7 @@ internal fun PartPick(title: String, type: PartType, now: String?, onAdd: (() ->
     title,
     listOf(recommended()) + (if (type == PartType.DRIVER) listOf(Option<String?>(Components.PHONE_DRIVER, Components.PHONE_DRIVER)) else emptyList()) +
         Components.list(type).map { Option<String?>(it.name, it.name, if (it.ours) "Built in" else "Added") } + if (type == PartType.VKD3D) listOf(Option<String?>(Components.NONE, Components.NONE)) else emptyList(),
-    now, onAdd = onAdd,
+    Components.there(type, now), onAdd = onAdd,
 ) { set(it) }
 
 /** The refresh rates of the display at its present size. */
@@ -557,7 +557,7 @@ fun GameOptions(activity: MainActivity, start: GameEntry, onClose: () -> Unit, f
                         Line("Graphics card games see", cardSays(game.card)) { open = "card" }
                     }
                     Fold("DirectX", state(listOf(PartType.DXVK, PartType.VKD3D).any { it in game.parts } || game.directX.isNotEmpty())) {
-                        Line(PartType.DXVK.title, game.parts[PartType.DXVK] ?: RECOMMENDED) { open = "directx" }
+                        Line(PartType.DXVK.title, Components.there(PartType.DXVK, game.parts[PartType.DXVK]) ?: RECOMMENDED) { open = "directx" }
                         part(PartType.VKD3D)
                     }
                     Fold("Windows", state(PartType.WINE in game.parts || game.windowsParts != null || game.variables.isNotBlank() || game.battleye != null)) {
