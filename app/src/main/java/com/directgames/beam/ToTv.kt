@@ -1,6 +1,8 @@
 package com.directgames.beam
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
@@ -37,6 +39,8 @@ object ToTv {
     /** Frames and delay, as the television measures them. */
     var times by mutableStateOf(""); private set
     fun here(id: String) = found.firstOrNull { it.id == id }
+    /** What the televisions show, small, by their numbers. */
+    var looks by mutableStateOf<Map<String, Bitmap>>(emptyMap()); private set
 
     private val ui = Handler(Looper.getMainLooper())
     @Volatile private var search: DatagramSocket? = null
@@ -65,7 +69,8 @@ object ToTv {
             val question = Wire.packet(Wire.WHO, 5).putInt(Wire.VERSION).array()
             fun ask(a: InetAddress) { runCatching { socket.send(DatagramPacket(question, question.size, a, Wire.PORT)) } }
             val seen = HashMap<String, Pair<Found, Long>>()
-            val p = DatagramPacket(ByteArray(1000), 1000)
+            val p = DatagramPacket(ByteArray(1400), 1400)
+            val pieces = HashMap<String, Pair<Int, Array<ByteArray?>>>()
             var round = 0
             while (search === socket) {
                 // Those we know first; all the others less often.
@@ -74,13 +79,22 @@ object ToTv {
                 // The television says that we are connected, and asks its user the first time.
                 if (now == null) Tvs.of(Tvs.chosen)?.let { t -> runCatching { val b = Wire.packet(Wire.LINK, 420).text(Settings.device).text(android.os.Build.MODEL); socket.send(DatagramPacket(b.array(), b.position(), InetAddress.getByName(t.host), Wire.PORT)) } }
                 var asks = false
+                val busy = seen.values.filter { it.first.state != Wire.READY_FOR_MORE }.map { it.first }
+                if (curious > 0 && now == null) for (f in busy) runCatching { val b = Wire.packet(Wire.LOOK, 220).text(Settings.device); socket.send(DatagramPacket(b.array(), b.position(), InetAddress.getByName(f.host), Wire.PORT)) }
+                if (looks.keys.any { k -> busy.none { it.id == k } }) ui.post { looks = looks.filterKeys { k -> busy.any { it.id == k } } }
                 val end = System.currentTimeMillis() + 1500
                 while (search === socket && System.currentTimeMillis() < end) {
-                    p.length = 1000
+                    p.length = 1400
                     runCatching { socket.receive(p) }.onSuccess {
                         runCatching {
                             val b = ByteBuffer.wrap(p.data, 0, p.length); val kind = b.get().toInt()
                             if (kind == Wire.ASKS) asks = true
+                            if (kind == Wire.LOOKS) {
+                                val n = b.get().toInt(); val part = b.get().toInt(); val parts = b.get().toInt(); val host = p.address.hostAddress!!
+                                val l = pieces.getOrPut(host) { n to arrayOfNulls(parts) }.let { if (it.first == n && it.second.size == parts) it else (n to arrayOfNulls<ByteArray>(parts)).also { x -> pieces[host] = x } }
+                                l.second[part] = ByteArray(b.remaining()).also { b.get(it) }
+                                if (l.second.all { it != null }) { pieces -= host; val all = l.second.fold(ByteArray(0)) { a, x -> a + x!! }; val id = seen.values.firstOrNull { it.first.host == host }?.first?.id; val picture = BitmapFactory.decodeByteArray(all, 0, all.size); if (id != null && picture != null) ui.post { looks = looks + (id to picture) } }
+                            }
                             if (kind == Wire.HERE) { val state = b.get().toInt(); val name = b.text(); val id = b.text(); val f = Found(id, name, p.address.hostAddress!!, state, b.text()); seen[id] = f to System.currentTimeMillis(); Tvs.meet(id, name, f.host) }
                         }
                     }

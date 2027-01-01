@@ -19,6 +19,7 @@ class Guest(private val context: Context, host: String, private val id: String, 
         fun shows(on: Boolean)
         fun rumble(strong: Int, weak: Int, ms: Int)
         fun asks()
+        fun players(all: List<Seat>)
         fun over()
     }
 
@@ -59,6 +60,7 @@ class Guest(private val context: Context, host: String, private val id: String, 
                     Wire.JOINED -> told.joined(b.get().toInt(), b.get().toInt() == 1, b.text())
                     Wire.ASKS -> told.asks()
                     Wire.HELLO -> greet(b)
+                    Wire.PLAYERS -> told.players(Seat.read(b))
                     Wire.RUMBLE -> { b.get(); told.rumble(b.short.toInt() and 0xffff, b.short.toInt() and 0xffff, b.short.toInt() and 0xffff) }
                     else -> synchronized(this) { receiver }?.take(kind, b)
                 }
@@ -80,6 +82,8 @@ class Guest(private val context: Context, host: String, private val id: String, 
         told.size(h.width, h.height)
         r.hello(h); surface?.let { r.surface(it) }
     }
+
+    fun assign(key: String, player: Int) { runCatching { outbox.execute { val b = Wire.packet(Wire.ASSIGN, 230).text(key).put(player.toByte()); send(b.array(), b.position()) } } }
 
     fun surface(s: Surface?) { surface = s; synchronized(this) { receiver }?.surface(s) }
 

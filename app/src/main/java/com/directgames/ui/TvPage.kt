@@ -23,6 +23,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -65,8 +67,8 @@ internal fun TvPage(activity: MainActivity, games: List<GameEntry>, onPlay: () -
     FocusFirst(first, all.isEmpty())
     fun join(id: String, watch: Boolean) { ToTv.here(id)?.let { GuestActivity.open(activity, it, Tvs.of(id)?.title ?: it.name, watch) } }
     fun ask(watch: Boolean) {
-        val l = found.filter { !watch || it.state == Wire.SHOWS }
-        when (l.size) { 0 -> Toast.makeText(activity, Words.of(if (watch) "No TV shows a device's game" else "No TV found"), Toast.LENGTH_LONG).show(); 1 -> join(l[0].id, watch); else -> joins = watch }
+        val l = found.filter { !watch || it.state != Wire.READY_FOR_MORE }
+        when (l.size) { 0 -> Toast.makeText(activity, Words.of(if (watch) "No TV plays anything" else "No TV found"), Toast.LENGTH_LONG).show(); 1 -> join(l[0].id, watch); else -> joins = watch }
     }
     Column(Modifier.fillMaxSize()) {
         LazyRow(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -81,7 +83,7 @@ internal fun TvPage(activity: MainActivity, games: List<GameEntry>, onPlay: () -
             item { Text("Open DirectGames-TV on a television in the same Wi-Fi and it appears here", Modifier.fillMaxWidth().padding(18.dp), color = Color.White.copy(alpha = 0.6f), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium) }
         }
     }
-    joins?.let { watch -> Sheet("TV", { joins = null }) { for (f in found.filter { !watch || it.state == Wire.SHOWS }) Line(Tvs.of(f.id)?.title ?: f.name, id = f.id) { joins = null; join(f.id, watch) } } }
+    joins?.let { watch -> Sheet("TV", { joins = null }) { for (f in found.filter { !watch || it.state != Wire.READY_FOR_MORE }) Line(Tvs.of(f.id)?.title ?: f.name, id = f.id) { joins = null; join(f.id, watch) } } }
     settings?.let { id -> Tvs.of(id)?.let { t -> Sheet(t.title, { settings = null }) { TvSettings(t) } } ?: SideEffect { settings = null } }
 }
 
@@ -90,13 +92,15 @@ private fun TvCard(t: Tvs.Tv, here: ToTv.Found?, chosen: Boolean, games: List<Ga
     val (word, colour) = if (chosen && here != null && ToTv.said == ToTv.ALLOW) ToTv.ALLOW to Color(0xFFF7B955) else state(t, here, chosen)
     val shape = RoundedCornerShape(22.dp)
     val game = here?.game?.ifEmpty { null }
-    val art = remember(game, games) { game?.let { n -> games.firstOrNull { it.name == n } }?.let { g -> g.art.takeIf { it.isFile } ?: g.picture() } }
+    val art = remember(game, games) { game?.let { n -> (games.firstOrNull { it.name == n }?.let { g -> g.art.takeIf { it.isFile } ?: g.picture() } ?: com.directgames.retro.RetroGames.games.firstOrNull { it.name == n }?.cover?.takeIf { it.isFile }) } }
+    val live = ToTv.looks[t.id]?.let { b -> remember(b) { b.asImageBitmap() } }.takeIf { here != null }
+    val large = chosen || live != null
     BoxWithConstraints(Modifier.fillMaxWidth().then(if (chosen) Modifier.border(2.5.dp, Brush.linearGradient(listOf(Cyan, Indigo)), shape) else Modifier).clip(shape).background(Color.White.copy(alpha = 0.07f)).padding(14.dp)) {
         val wide = maxWidth > 620.dp
         val buttons: @Composable () -> Unit = {
             @OptIn(ExperimentalLayoutApi::class)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (here?.state == Wire.SHOWS) PillButton("Watch", onClick = onWatch)
+                if (here != null && here.state != Wire.READY_FOR_MORE) PillButton("Watch", onClick = onWatch)
                 if (chosen) PillButton("Disconnect", focus = first, onClick = onDisconnect) else if (here != null) PillButton("Connect", main = true, focus = first, onClick = onConnect)
                 PillButton("Settings", focus = if (here == null && !chosen) first else null, onClick = onSettings)
                 if (here == null && !chosen) PillButton("Forget", onClick = onForget)
@@ -111,10 +115,10 @@ private fun TvCard(t: Tvs.Tv, here: ToTv.Found?, chosen: Boolean, games: List<Ga
                 }
             }
         }
-        if (wide) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) { Television(Modifier.width(if (chosen) 176.dp else 112.dp), colour, art); words(Modifier.weight(1f)); buttons() }
+        if (wide) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) { Television(Modifier.width(if (large) 200.dp else 112.dp), colour, art, live); words(Modifier.weight(1f)); buttons() }
         else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (chosen && art != null) { Television(Modifier.fillMaxWidth(0.74f).align(Alignment.CenterHorizontally), colour, art); words(Modifier.fillMaxWidth()) }
-            else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) { Television(Modifier.width(96.dp), colour, art); words(Modifier.weight(1f)) }
+            if (live != null || chosen && art != null) { Television(Modifier.fillMaxWidth(0.74f).align(Alignment.CenterHorizontally), colour, art, live); words(Modifier.fillMaxWidth()) }
+            else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) { Television(Modifier.width(96.dp), colour, art, live); words(Modifier.weight(1f)) }
             buttons()
         }
     }
@@ -122,9 +126,9 @@ private fun TvCard(t: Tvs.Tv, here: ToTv.Found?, chosen: Boolean, games: List<Ga
 
 /** A television, with what it shows. */
 @Composable
-private fun Television(modifier: Modifier, colour: Color, art: java.io.File?) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+private fun Television(modifier: Modifier, colour: Color, art: java.io.File?, live: ImageBitmap?) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
     val shape = RoundedCornerShape(7.dp)
-    Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(shape).background(Color(0xFF06090F)).border(2.dp, colour, shape)) { rememberPicture(art, 400)?.let { Image(it, null, Modifier.fillMaxSize().padding(3.dp).clip(RoundedCornerShape(5.dp)), contentScale = ContentScale.Crop) } }
+    Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(shape).background(Color(0xFF06090F)).border(2.dp, colour, shape)) { (live ?: rememberPicture(art, 400))?.let { Image(it, null, Modifier.fillMaxSize().padding(3.dp).clip(RoundedCornerShape(5.dp)), contentScale = if (live != null) ContentScale.Fit else ContentScale.Crop) } }
     Canvas(Modifier.padding(top = 3.dp).fillMaxWidth(0.24f).height(3.dp)) { drawRoundRect(colour, cornerRadius = CornerRadius(3f)) }
 }
 
