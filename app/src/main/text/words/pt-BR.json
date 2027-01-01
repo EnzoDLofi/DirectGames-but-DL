@@ -1174,5 +1174,20 @@
 "The copy is not the same": "A cópia não é igual",
 "Name and art": "Nome e arte",
 "Tools": "Ferramentas",
-"The first start takes a few minutes": "A primeira inicialização leva alguns minutos"
+"The first start takes a few minutes": "A primeira inicialização leva alguns minutos",
+"Servers": "Servidores",
+"Near me": "Perto de mim",
+"Favorites": "Favoritos",
+"Join": "Entrar",
+"Protected": "Protegido",
+"Map": "Mapa",
+"All maps": "Todos os mapas",
+"No favorites yet": "Ainda não há favoritos",
+"No servers found": "Nenhum servidor encontrado",
+"Bots": "Bots",
+"This game has no such servers": "Este jogo não tem servidores assim",
+"Steam's answer cannot be read": "Não é possível ler a resposta da Steam",
+"Not full": "Não cheio",
+"Not empty": "Não vazio",
+"History": "Histórico"
 }

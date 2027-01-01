@@ -1174,5 +1174,20 @@
 "The copy is not the same": "النسخة غير مطابقة",
 "Name and art": "الاسم والصور",
 "Tools": "أدوات",
-"The first start takes a few minutes": "يستغرق التشغيل الأول بضع دقائق"
+"The first start takes a few minutes": "يستغرق التشغيل الأول بضع دقائق",
+"Servers": "الخوادم",
+"Near me": "بالقرب مني",
+"Favorites": "المفضلة",
+"Join": "انضمام",
+"Protected": "محمي",
+"Map": "الخريطة",
+"All maps": "كل الخرائط",
+"No favorites yet": "لا توجد مفضلات بعد",
+"No servers found": "لم يتم العثور على خوادم",
+"Bots": "روبوتات",
+"This game has no such servers": "ليس لهذه اللعبة خوادم كهذه",
+"Steam's answer cannot be read": "تعذرت قراءة رد Steam",
+"Not full": "غير ممتلئ",
+"Not empty": "غير فارغ",
+"History": "السجل"
 }

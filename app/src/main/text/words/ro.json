@@ -1174,5 +1174,20 @@
 "The copy is not the same": "Copia nu este identică",
 "Name and art": "Nume și grafică",
 "Tools": "Instrumente",
-"The first start takes a few minutes": "Prima pornire durează câteva minute"
+"The first start takes a few minutes": "Prima pornire durează câteva minute",
+"Servers": "Servere",
+"Near me": "Lângă mine",
+"Favorites": "Favorite",
+"Join": "Intră",
+"Protected": "Protejat",
+"Map": "Hartă",
+"All maps": "Toate hărțile",
+"No favorites yet": "Încă nu există favorite",
+"No servers found": "Nu s-au găsit servere",
+"Bots": "Boți",
+"This game has no such servers": "Acest joc nu are astfel de servere",
+"Steam's answer cannot be read": "Răspunsul Steam nu poate fi citit",
+"Not full": "Nu e plin",
+"Not empty": "Nu e gol",
+"History": "Istoric"
 }

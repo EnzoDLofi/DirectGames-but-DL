@@ -33,7 +33,8 @@ def pack(folder, name):
 
 
 wine, direct = unpack("wine"), unpack("winedirect")
-# Only its Unix half changes from build to build in a way that matters; the Windows halves stay labelled as they are.
+# Its Unix half changes from build to build in a way that matters, and wow64.dll is Wine's own with our fix; the other
+# Windows files stay labelled as they are.
 # nsiproxy.so is Wine's own list of network cards with our fix, for every Wine our display part is put into.
 for new, wines, own in ((arm / "aarch64-unix", wine / "lib/wine/aarch64-unix", direct / "11.0-19.1/aarch64-unix"),
                         (x86 / "x86_64-unix", None, direct / "11.0-19.1-x86_64/x86_64-unix")):
@@ -41,6 +42,11 @@ for new, wines, own in ((arm / "aarch64-unix", wine / "lib/wine/aarch64-unix", d
         for folder in filter(None, (wines, own)):
             assert (folder / name).is_file() or (name == "nsiproxy.so" and folder == own and folder.is_dir()), folder / name
             shutil.copy(new / name, folder / name)
+if (arm / "aarch64-windows/wow64.dll").is_file():
+    for folder in (wine / "lib/wine/aarch64-windows", direct / "11.0-19.1/aarch64-windows"):
+        assert folder.is_dir(), folder
+        shutil.copy(arm / "aarch64-windows/wow64.dll", folder / "wow64.dll")
+subprocess.run([sys.executable, "-I", Path(__file__).resolve().parent / "starts.py", wine / "lib/wine/i386-windows"], check=True)
 pack(wine, "wine")
 pack(direct, "winedirect")
 if opengl:

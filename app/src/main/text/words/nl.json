@@ -1174,5 +1174,20 @@
 "The copy is not the same": "De kopie is niet gelijk",
 "Name and art": "Naam en artwork",
 "Tools": "Hulpmiddelen",
-"The first start takes a few minutes": "De eerste start duurt een paar minuten"
+"The first start takes a few minutes": "De eerste start duurt een paar minuten",
+"Servers": "Servers",
+"Near me": "Bij mij in de buurt",
+"Favorites": "Favorieten",
+"Join": "Meedoen",
+"Protected": "Beschermd",
+"Map": "Map",
+"All maps": "Alle maps",
+"No favorites yet": "Nog geen favorieten",
+"No servers found": "Geen servers gevonden",
+"Bots": "Bots",
+"This game has no such servers": "Dit spel heeft zulke servers niet",
+"Steam's answer cannot be read": "Het antwoord van Steam is onleesbaar",
+"Not full": "Niet vol",
+"Not empty": "Niet leeg",
+"History": "Geschiedenis"
 }

@@ -1174,5 +1174,20 @@
 "The copy is not the same": "สำเนาไม่ตรงกัน",
 "Name and art": "ชื่อและภาพ",
 "Tools": "เครื่องมือ",
-"The first start takes a few minutes": "การเริ่มครั้งแรกใช้เวลาสองสามนาที"
+"The first start takes a few minutes": "การเริ่มครั้งแรกใช้เวลาสองสามนาที",
+"Servers": "เซิร์ฟเวอร์",
+"Near me": "ใกล้ฉัน",
+"Favorites": "รายการโปรด",
+"Join": "เข้าร่วม",
+"Protected": "มีการป้องกัน",
+"Map": "แผนที่",
+"All maps": "แผนที่ทั้งหมด",
+"No favorites yet": "ยังไม่มีรายการโปรด",
+"No servers found": "ไม่พบเซิร์ฟเวอร์",
+"Bots": "บอต",
+"This game has no such servers": "เกมนี้ไม่มีเซิร์ฟเวอร์แบบนี้",
+"Steam's answer cannot be read": "อ่านคำตอบของ Steam ไม่ได้",
+"Not full": "ไม่เต็ม",
+"Not empty": "ไม่ว่าง",
+"History": "ประวัติ"
 }

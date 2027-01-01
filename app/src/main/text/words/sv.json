@@ -1174,5 +1174,20 @@
 "The copy is not the same": "Kopian är inte likadan",
 "Name and art": "Namn och bilder",
 "Tools": "Verktyg",
-"The first start takes a few minutes": "Den första starten tar några minuter"
+"The first start takes a few minutes": "Den första starten tar några minuter",
+"Servers": "Servrar",
+"Near me": "Nära mig",
+"Favorites": "Favoriter",
+"Join": "Gå med",
+"Protected": "Skyddad",
+"Map": "Karta",
+"All maps": "Alla kartor",
+"No favorites yet": "Inga favoriter ännu",
+"No servers found": "Inga servrar hittades",
+"Bots": "Botar",
+"This game has no such servers": "Det här spelet har inga sådana servrar",
+"Steam's answer cannot be read": "Steams svar går inte att läsa",
+"Not full": "Inte full",
+"Not empty": "Inte tom",
+"History": "Historik"
 }

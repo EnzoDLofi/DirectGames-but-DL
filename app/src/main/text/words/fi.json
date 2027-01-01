@@ -1174,5 +1174,20 @@
 "The copy is not the same": "Kopio ei ole samanlainen",
 "Name and art": "Nimi ja kuvat",
 "Tools": "Työkalut",
-"The first start takes a few minutes": "Ensimmäinen käynnistys kestää muutaman minuutin"
+"The first start takes a few minutes": "Ensimmäinen käynnistys kestää muutaman minuutin",
+"Servers": "Palvelimet",
+"Near me": "Lähellä",
+"Favorites": "Suosikit",
+"Join": "Liity",
+"Protected": "Suojattu",
+"Map": "Kartta",
+"All maps": "Kaikki kartat",
+"No favorites yet": "Ei vielä suosikkeja",
+"No servers found": "Palvelimia ei löytynyt",
+"Bots": "Botit",
+"This game has no such servers": "Tällä pelillä ei ole tällaisia palvelimia",
+"Steam's answer cannot be read": "Steamin vastausta ei voi lukea",
+"Not full": "Ei täynnä",
+"Not empty": "Ei tyhjä",
+"History": "Historia"
 }

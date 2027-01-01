@@ -1174,5 +1174,20 @@
 "The copy is not the same": "副本不一致",
 "Name and art": "名称和图像",
 "Tools": "工具",
-"The first start takes a few minutes": "首次启动需要几分钟"
+"The first start takes a few minutes": "首次启动需要几分钟",
+"Servers": "服务器",
+"Near me": "离我近",
+"Favorites": "收藏",
+"Join": "加入",
+"Protected": "受保护",
+"Map": "地图",
+"All maps": "所有地图",
+"No favorites yet": "还没有收藏",
+"No servers found": "未找到服务器",
+"Bots": "机器人",
+"This game has no such servers": "这个游戏没有这样的服务器",
+"Steam's answer cannot be read": "无法读取 Steam 的回复",
+"Not full": "未满",
+"Not empty": "非空",
+"History": "历史"
 }

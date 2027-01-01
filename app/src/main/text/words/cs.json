@@ -1174,5 +1174,20 @@
 "The copy is not the same": "Kopie se neshoduje",
 "Name and art": "Název a obrázky",
 "Tools": "Nástroje",
-"The first start takes a few minutes": "První spuštění trvá několik minut"
+"The first start takes a few minutes": "První spuštění trvá několik minut",
+"Servers": "Servery",
+"Near me": "Poblízku",
+"Favorites": "Oblíbené",
+"Join": "Připojit",
+"Protected": "Chráněný",
+"Map": "Mapa",
+"All maps": "Všechny mapy",
+"No favorites yet": "Zatím nic oblíbeného",
+"No servers found": "Žádné servery nenalezeny",
+"Bots": "Boti",
+"This game has no such servers": "Tato hra takové servery nemá",
+"Steam's answer cannot be read": "Odpověď Steamu nelze přečíst",
+"Not full": "Není plný",
+"Not empty": "Není prázdný",
+"History": "Historie"
 }

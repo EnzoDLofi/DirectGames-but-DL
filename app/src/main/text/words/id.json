@@ -1174,5 +1174,20 @@
 "The copy is not the same": "Salinannya tidak sama",
 "Name and art": "Nama dan gambar",
 "Tools": "Alat",
-"The first start takes a few minutes": "Peluncuran pertama memerlukan beberapa menit"
+"The first start takes a few minutes": "Peluncuran pertama memerlukan beberapa menit",
+"Servers": "Server",
+"Near me": "Di dekat saya",
+"Favorites": "Favorit",
+"Join": "Gabung",
+"Protected": "Terlindungi",
+"Map": "Peta",
+"All maps": "Semua peta",
+"No favorites yet": "Belum ada favorit",
+"No servers found": "Server tidak ditemukan",
+"Bots": "Bot",
+"This game has no such servers": "Game ini tidak punya server seperti itu",
+"Steam's answer cannot be read": "Jawaban Steam tidak dapat dibaca",
+"Not full": "Tidak penuh",
+"Not empty": "Tidak kosong",
+"History": "Riwayat"
 }

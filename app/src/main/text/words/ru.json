@@ -1174,5 +1174,20 @@
 "The copy is not the same": "Копия не совпадает",
 "Name and art": "Название и арт",
 "Tools": "Инструменты",
-"The first start takes a few minutes": "Первый запуск занимает несколько минут"
+"The first start takes a few minutes": "Первый запуск занимает несколько минут",
+"Servers": "Серверы",
+"Near me": "Рядом со мной",
+"Favorites": "Избранное",
+"Join": "Войти",
+"Protected": "Защищён",
+"Map": "Карта",
+"All maps": "Все карты",
+"No favorites yet": "В избранном пока пусто",
+"No servers found": "Серверы не найдены",
+"Bots": "Боты",
+"This game has no such servers": "У этой игры нет таких серверов",
+"Steam's answer cannot be read": "Не удалось прочитать ответ Steam",
+"Not full": "Не полный",
+"Not empty": "Не пустой",
+"History": "История"
 }
