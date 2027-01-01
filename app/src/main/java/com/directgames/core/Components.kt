@@ -17,7 +17,7 @@ enum class PartType(val title: String, val catalogNames: Set<String>) {
     DXVK("DirectX 8-11", setOf("DXVK")),
     VKD3D("DirectX 12", setOf("VKD3D")),
     FEX("FEXCore, Box64EC, Cross86", setOf("FEXCore", "Box64EC")),
-    BOX64("Box64", setOf("WOWBox64", "WowBox64")),
+    BOX64("WowBox64", setOf("WOWBox64", "WowBox64")),
     WINE("Wine", setOf("Proton", "Wine")),
 }
 

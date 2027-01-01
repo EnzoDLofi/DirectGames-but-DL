@@ -320,7 +320,7 @@ private fun TranslatorSheet(what: Translation, onClose: () -> Unit, onAdd: ((Par
     }
     remove?.let { p -> RemovePart(p, { remove = null }) { if (what.own(p.type) == p.name) what.set(p.type, null); remove = null; changed() }; return }
     val type = what.types[tab.coerceAtMost(what.types.size - 1)]
-    Sheet(TRANSLATOR, onClose, tabs = what.types.map { if (it == PartType.FEX) "FEXCore" else "Box64" }, tab = tab, onTab = { tab = it }, bottom = if (onAdd != null && what.wine?.kind != Kind.X86) ({ PillButton("Add", main = true) { onAdd(type) } }) else null) {
+    Sheet(TRANSLATOR, onClose, tabs = what.types.map { if (it == PartType.FEX) "FEXCore" else if (what.wine?.kind == Kind.X86) "Box64" else it.title }, tab = tab, onTab = { tab = it }, bottom = if (onAdd != null && what.wine?.kind != Kind.X86) ({ PillButton("Add", main = true) { onAdd(type) } }) else null) {
         version.let {
             val engine = what.part(type)?.engine ?: Engine.FEX
             // Beside FEXCore and its like it is only there for 32-bit programs.

@@ -787,14 +787,14 @@ val main = Thread.getAllStackTraces().keys.first { it.name.startsWith("SDK") }
     }
 
     @Test fun `the translator has two tabs`() {
-        for ((t, n, f) in listOf(Triple("fex", "FEX 2612", "libarm64ecfex"), Triple("fex", "Box64EC 0.4.5", "box64ec"), Triple("fex", "Cross86 0.1.0", "libarm64ecfex"), Triple("box64", "Box64 0.4.4", "wowbox64")))
+        for ((t, n, f) in listOf(Triple("fex", "FEX 2612", "libarm64ecfex"), Triple("fex", "Box64EC 0.4.5", "box64ec"), Triple("fex", "Cross86 0.1.0", "libarm64ecfex"), Triple("box64", "WowBox64 0.4.6", "wowbox64")))
             File(Paths.components, "$t/$n/system32/$f.dll").apply { parentFile!!.mkdirs(); writeText("x"); File(parentFile!!.parentFile, "part.json").writeText("""{"name":"$n","ours":true}""") }
         rule.onAllNodesWithText("Settings").onFirst().performClick(); rule.waitForIdle()
         rule.onNodeWithText("Components").performClick(); rule.waitForIdle()
         rule.onNodeWithText("PC code translator").performScrollTo().performClick(); rule.waitForIdle(); shot("translator")
         rule.onNodeWithText("Cross86 0.1.0").performScrollTo().performClick(); rule.waitForIdle()
         assertEquals("Cross86 0.1.0", Settings.part(PartType.FEX))
-        rule.onNodeWithText("Box64").performClick(); rule.waitForIdle(); shot("translator-box64")
+        rule.onNodeWithText("WowBox64").performClick(); rule.waitForIdle(); shot("translator-wowbox64")
         rule.onNodeWithText("Use for 32-bit games").performClick(); rule.waitForIdle()
         assertEquals(true, Settings.boxed)
         Settings.boxed = false; Settings.setPart(PartType.FEX, null)
