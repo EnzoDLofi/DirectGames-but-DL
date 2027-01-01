@@ -43,6 +43,10 @@ for new, wines, own in ((arm / "aarch64-unix", wine / "lib/wine/aarch64-unix", d
             assert (folder / name).is_file() or (name == "nsiproxy.so" and folder == own and folder.is_dir()), folder / name
             shutil.copy(new / name, folder / name)
 if (arm / "aarch64-windows/wow64.dll").is_file():
+    d = (arm / "aarch64-windows/wow64.dll").read_bytes()
+    # It takes the place of the layer's: what that one can do must not get lost (Box64 for 32-bit programs did).
+    for needed in ("HODLL".encode("utf-16le"), b"BTCpuNotifyMemoryWrite"):
+        assert needed in d, f"wow64.dll lacks {needed!r}"
     for folder in (wine / "lib/wine/aarch64-windows", direct / "11.0-19.1/aarch64-windows"):
         assert folder.is_dir(), folder
         shutil.copy(arm / "aarch64-windows/wow64.dll", folder / "wow64.dll")

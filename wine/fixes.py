@@ -271,6 +271,33 @@ change("dlls/advapi32/cred.c", "*Credentials = NULL;  /* DirectGames */",
     *Credentials = NULL;
 """))
 
+# What runs a game's 32-bit code is chosen by the app through HODLL (FEX or Box64). Wine itself only knows an entry of
+# the registry. From the layers' dlls_wow64_syscall.c.patch (Hangover), which our own build of this file had lost:
+# the choice of Box64 then did nothing.
+change("dlls/wow64/syscall.c", 'L"HODLL"',
+       ("""/**********************************************************************
+ *           get_cpu_dll_name
+""", """/* The app's choice; the function for it in kernel32 is not there yet. */
+static BOOL chosen_cpu_dll( WCHAR *name, UINT len )
+{
+    UNICODE_STRING var, value;
+
+    RtlInitUnicodeString( &var, L"HODLL" );
+    value.Length = 0;
+    value.MaximumLength = (len - 1) * sizeof(WCHAR);
+    value.Buffer = name;
+    if (RtlQueryEnvironmentVariable_U( NULL, &var, &value ) || !value.Length) return FALSE;
+    name[value.Length / sizeof(WCHAR)] = 0;
+    return TRUE;
+}
+
+
+/**********************************************************************
+ *           get_cpu_dll_name
+"""),
+       ("    HANDLE key;\n    ULONG size;\n\n    switch (current_machine)\n",
+        "    HANDLE key;\n    ULONG size;\n\n    if (chosen_cpu_dll( (WCHAR *)buffer, sizeof(buffer) / sizeof(WCHAR) )) return (WCHAR *)buffer;\n\n    switch (current_machine)\n"))
+
 # FEX keeps pages it has translated code from write-protected, to notice changes. A program that writes into
 # its own code through Windows then failed where the page also held the call it writes with. FEX has a function
 # to be told of such a write (BTCpuNotifyMemoryWrite); newer Wines of DroidDeck call it, and so does this one:
