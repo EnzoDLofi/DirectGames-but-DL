@@ -879,7 +879,7 @@ class CoreTest {
         val d = Hand(false)
         d.down(100, 100); d.rest(50); d.up(); d.rest(100); d.down(118, 90); d.move(119, 90); d.rest(40); d.up()
         assertEquals("at 100,100; press; lift; at 100,100; press; lift", d.said())
-        d.rest(1000); d.down(118, 90); d.up()
+        d.rest(1000); d.down(118, 90); d.up(); d.rest(50)
         assertEquals("at 118,90; press; lift", d.said())
     }
 
@@ -900,7 +900,7 @@ class CoreTest {
 
     @Test fun `direct touch holds the button while the finger stays`() {
         val h = Hand(false)
-        h.down(10, 20); h.move(50, 60); h.up()
+        h.down(10, 20); h.move(50, 60); h.up(); h.rest(50)
         assertEquals("at 10,20; press; at 50,60; lift", h.said())
     }
 
