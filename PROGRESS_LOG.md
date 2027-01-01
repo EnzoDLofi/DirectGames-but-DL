@@ -9,6 +9,7 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 - F1 2020 with that app and nothing set by hand: 88 s, built-in driver 20270101-r3, opening film at 60 a second.
 - Seen: Settings > Components names a driver that was chosen once and is no longer there (20261216-r2), while games rightly use the recommended one. Only the label.
 - Owner, 4:53 PM, "1 yes, 2 yes": the pause between two looks at online/recommended.json is gone (each time the app comes to the front, also after a game), and that label is right now (Components.there).
+- Owner, 4:56 PM: "like a downloading game, can you show a driver updated notification in the app for 7 seconds?": DriverPill, beside the download notice, on every page, 33 languages; only for a driver that was just fetched and that games use.
 ## 2027-01-01 — Newest driver built in, new recommended drivers found sooner, MERGED (4:22 PM EST, the owner's word; not released)
 - Owner: "can it be included in dg main? so it goes out on next release?" and "can it be faster?": yes to both.
 - Built-in driver: Banners-Turnip AIO 20270101-r3 (parts-da1b810f). It fixes F1 2020, which stopped at its start on every Adreno; tried on the Odin with F1 2020 and DiRT Showdown.
