@@ -136,8 +136,8 @@ OPEN void AAudioStreamBuilder_setDataCallback(AAudioStreamBuilder *b, AAudioStre
     if (!real) { void *l = dlopen("libaaudio.so", RTLD_NOW); real = l ? (set_t)dlsym(l, "AAudioStreamBuilder_setDataCallback") : NULL; }
     if (!real) return;
     if (!atomic_load(&ours)) { const char *p = getenv("DG_EARS"); if (p && *p) atomic_store(&ours, map(p)); }
+    // A few bytes for each stream a game opens. They stay: nobody tells when Android has asked for the last time.
     struct tap *t = f && atomic_load(&ours) ? calloc(1, sizeof(*t)) : NULL;
-    // A few bytes for each stream a game opens; when Android has asked for the last time is not known, so they stay.
     if (!t) { real(b, f, user); return; }
     t->next = f; t->user = user; t->slot = -1;
     t->id = ((uint32_t)getpid() << 10 | (atomic_fetch_add(&count, 1) & 1023)) | 1u << 31;

@@ -1360,8 +1360,11 @@ class CoreTest {
     }
 
     @Test fun `a game gives its sound to our library besides what it loads already`() {
-        assertEquals("/lib/libdgears.so", com.directgames.beam.Tap.preload(emptyMap()) { File("/lib") }["LD_PRELOAD"])
-        assertEquals("/a.so:/lib/libdgears.so", com.directgames.beam.Tap.preload(mapOf("LD_PRELOAD" to "/a.so")) { File("/lib") }["LD_PRELOAD"])
+        val at = java.nio.file.Files.createTempDirectory("lib").toFile()
+        assertEquals("without it the game starts all the same", emptyMap<String, String>(), com.directgames.beam.Tap.preload(mapOf("LD_PRELOAD" to "/a.so")) { at })
+        val ours = File(at, "libdgears.so").apply { writeText("") }
+        assertEquals(ours.path, com.directgames.beam.Tap.preload(emptyMap()) { at }["LD_PRELOAD"])
+        assertEquals("/a.so:${ours.path}", com.directgames.beam.Tap.preload(mapOf("LD_PRELOAD" to "/a.so")) { at }["LD_PRELOAD"])
     }
     @Test fun `a network with dead IPv6 is noticed and only its games lose it`() {
         val here = java.net.ServerSocket(0, 5, java.net.InetAddress.getByName("127.0.0.1"))

@@ -24,7 +24,8 @@ class Tap(at: File, to: Sender) : Hearing {
 
         /** A program of Windows gives its sound to our library first. */
         fun preload(env: Map<String, String>, libraries: () -> File = { com.directgames.core.Paths.libraries }): Map<String, String> =
-            mapOf("LD_PRELOAD" to listOfNotNull(env["LD_PRELOAD"], File(libraries(), "libdgears.so").path).joinToString(":"))
+            // A program told to load what is not there does not start at all.
+            File(libraries(), "libdgears.so").takeIf { it.isFile }?.let { mapOf("LD_PRELOAD" to listOfNotNull(env["LD_PRELOAD"], it.path).joinToString(":")) } ?: emptyMap()
 
         @JvmStatic private external fun here(path: String)
         @JvmStatic private external fun into(name: String): Boolean

@@ -133,7 +133,7 @@ object EasyAntiCheat {
         val at = File(env.getValue("XDG_RUNTIME_DIR"), "directaudio-relay").apply { delete() }
         runCatching {
             val b = ProcessBuilder(File(Paths.libraries, "libdirectaudiorelay.so").path, "--socket", at.path).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.appendTo(log))
-            b.environment().apply { clear(); put("PATH", "/system/bin"); put("WINEPREFIX", env.getValue("WINEPREFIX")); env["DG_EARS"]?.let { put("DG_EARS", it); put("LD_PRELOAD", File(Paths.libraries, "libdgears.so").path) } }
+            b.environment().apply { clear(); put("PATH", "/system/bin"); put("WINEPREFIX", env.getValue("WINEPREFIX")); env["DG_EARS"]?.let { put("DG_EARS", it); putAll(com.directgames.beam.Tap.preload(emptyMap())) } }
             b.start()
             val until = System.currentTimeMillis() + 2000
             while (!at.exists() && System.currentTimeMillis() < until) Thread.sleep(20)
