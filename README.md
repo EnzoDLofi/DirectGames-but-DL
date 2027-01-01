@@ -70,6 +70,7 @@ Some phones give full speed only to games and test programs they know by name. T
 - Join starts the game and goes straight to the server
 - Counter-Strike: Global Offensive plays online, with a controller
 - Slower phones get the time they need to start a game
+- Controllers no longer stop working in all games after one game sets itself up
 - Very short taps on the screen reach the game
 
 All of it: [release 0.8.9](https://github.com/The412Banner/DirectGames/releases/tag/v0.8.9). Earlier versions are under [Releases](https://github.com/The412Banner/DirectGames/releases).

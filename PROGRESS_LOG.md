@@ -4,11 +4,11 @@ Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.
 
 
 ## 2027-01-01 — 0.8.9 prepared (version code 49, branch release/0.8.9, NOT released)
-- Text: docs/releases/0.8.9.md; README and CREDITS brought up to date. Parts: parts-0decaf02.
+- Text: docs/releases/0.8.9.md; README and CREDITS brought up to date. Parts: parts-021c8bea.
 - In it since 0.8.8: play on a television, servers that players run, Counter-Strike: Global Offensive, patience with slow phones.
 - Owner, 8:34 AM EST: the TV page stays visible, the app DirectGames-TV is not released yet. The text says it is coming.
-- Waits for the Box64 choice for 32-bit programs (wow64.dll in parts-0decaf02 lost HODLL; branch fix/box64-choice).
-- Before the release: a game without a television (start, sound, controller); a new picture of the server list (docs/screenshots/servers.jpg shows the star on the right, it stands on the left now).
+- In it, too: fix/shared-files (controllers lost in all games) and fix/box64-choice (proven on the REDMAGIC 12 Pro: wowbox64.dll is loaded again).
+- Before the release, with this build: a game that is there already and a fresh one (start, sound, controller), as both fixes change how Wine starts; a new picture of the server list (docs/screenshots/servers.jpg shows the star on the right, it stands on the left now).
 
 ## 2027-01-01 — The guard of the shared files never worked; controllers lost in every game (fix/shared-files)
 - Seen: DiRT Showdown on the owner's Odin: started, sound, no controller. The app handed the buttons over (controller.txt), the game's log had no line of our XInput: pads/*/xinput1_1 to 1_3.dll were Microsoft's. Date: the minute Microsoft's DirectX installer ran in Counter-Strike: Global Offensive (12:53 AM).
