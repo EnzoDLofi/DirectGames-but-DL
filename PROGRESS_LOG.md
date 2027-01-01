@@ -3,6 +3,12 @@
 Versions: the owner started the count again on 2026-12-23, 9:09 PM EST. After 0.8.3 comes 0.0.1, then 0.0.2, 0.0.3 and so on, one step each time. Android's version code stays at 23 for all of them until a stable release (owner, 9:10 PM EST); it must never go below 23, or the phone refuses the update.
 
 
+## 2027-01-01 — The guard of the shared files never worked; controllers lost in every game (fix/shared-files)
+- Seen: DiRT Showdown on the owner's Odin: started, sound, no controller. The app handed the buttons over (controller.txt), the game's log had no line of our XInput: pads/*/xinput1_1 to 1_3.dll were Microsoft's. Date: the minute Microsoft's DirectX installer ran in Counter-Strike: Global Offensive (12:53 AM).
+- Cause: native/extra/share.c is to keep such writes in the game's own folder. With it Wine's server ended at once ("failed to load l_intl.nls"): our realpath took /proc/self/exe for a link to a shared file and gave back a path in /proc, so it did not find its tables. Wine then started a server of its own, without the guard. The same server and guard are in 0.8.8 and before.
+- Fix: names in /proc are left alone. The files for controllers are not replaced even in one game: what an installer writes goes beside them (".theirs"). The app says so in the log when the guarded server ends. Once after this update all parts that came with the app are unpacked anew (components/guarded), for phones where they were overwritten.
+- Proven on the Odin in a copy of a game's Windows, with the app's own environment: copying over, moving over and deleting (cmd) changed a shared file with the old guard; with the new one none of 4174 shared files changed, and the game had its own copy. The installer itself stopped earlier there, as there was no display.
+
 ## 2027-01-01 — A game's sound goes to the TV without Android's question (merged at the owner's word, 8:26 AM EST; not tried in a game yet)
 - Why: the owner: "can the share screen not have to pop up also?" Android hands out an app's sound only after a question at each start.
 - native/extra/ears.c (libdgears.so) stands in front of AAudio's setDataCallback and copies what a game plays into a ring the app reads, while a television listens: LD_PRELOAD for Wine and for the Linux sound helper, the call table of the Mac engine, linked into the retro player, WebRTC's callback for Xbox streams (beam/Tap.kt). "On the TV" now silences the game, not the whole device.

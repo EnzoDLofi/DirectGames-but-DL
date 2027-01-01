@@ -290,7 +290,8 @@ class Runner private constructor(private val process: Process, private val env: 
             if (wine.kind != Kind.ARM) return
             val b = ProcessBuilder(wine.program("wineserver"))
             b.environment().apply { clear(); putAll(env); put("DG_SHARED", Paths.files.path); put("LD_PRELOAD", File(Paths.libraries, "libdgshare.so").path) }
-            runCatching { b.start().waitFor(5, TimeUnit.SECONDS) }.onFailure { android.util.Log.w("DirectGames", "guard", it) }
+            // Without it the game runs all the same, and that is how nobody saw for a week that it was never there.
+            runCatching { val p = b.start(); if (p.waitFor(5, TimeUnit.SECONDS) && p.exitValue() != 0) android.util.Log.w("DirectGames", "guard: Wine's server ended with ${p.exitValue()}") }.onFailure { android.util.Log.w("DirectGames", "guard", it) }
         }
 
         fun server(env: Map<String, String>, wine: Part, option: String): Process {
