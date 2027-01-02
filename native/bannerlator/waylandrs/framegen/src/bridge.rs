@@ -566,6 +566,7 @@ impl FrameGen {
                 n_gen = g as u32;
                 self.planned = n_gen;
                 controls::publish_planned(n_gen);
+                self.publish_engine_state();
                 break;
             }
             out.images[g] = r.img;
