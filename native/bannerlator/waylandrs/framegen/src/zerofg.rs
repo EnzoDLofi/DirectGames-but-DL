@@ -21,7 +21,7 @@ impl Engine{
 pub fn init(r:&DeviceRefs,c:&FeatureSupport,enabled:bool)->Option<Self>{
 let cfg=DeviceFeatureConfig{vulkan_memory_model:c.vulkan_memory_model,device_scope:c.vulkan_memory_model_device_scope,shader_float16:c.shader_float16,storage_image_write_without_format:c.storage_image_write_without_format,storage_image_extended_formats:c.storage_image_extended_formats,synchronization2:c.synchronization2};let mut status=-1;
 let ptr=unsafe{bwl_zerofg_create(r.instance.handle().as_raw(),r.pd.as_raw(),r.dev.handle().as_raw(),r.gipa as usize as u64,c.device_api_version,u32::from(enabled&&cfg.synchronization2),u32::from(enabled&&cfg.storage_image_extended_formats),&mut status)};
-if ptr.is_null()||status!=0{if !ptr.is_null(){unsafe{bwl_zerofg_destroy(ptr)};}lcat!(ERROR,TAG,"native: Interpolator::Create failed (status {})",status);return None;}lcat!(INFO,TAG,"native: ZeroFG 1.3.0 initialized with Compat backend");
+if ptr.is_null()||status!=0{if !ptr.is_null(){unsafe{bwl_zerofg_destroy(ptr)};}lcat!(ERROR,TAG,"native: Interpolator::Create failed (status {})",status);return None;}lcat!(INFO,TAG,"native: ZeroFG 1.4.0 initialized with Compat backend");
 Some(Self{dev:r.dev.clone(),mem:r.mem,ptr,ring:[Slot::default();2],curr:0,history:0,frames:0,multiplier:2,width:0,height:0,format:vk::Format::UNDEFINED,unavailable:false})}
 pub fn unavailable(&self)->bool{self.unavailable}
 pub fn configure(&mut self,m:u32){self.multiplier=m.clamp(2,MAX_GENERATIONS+1);}

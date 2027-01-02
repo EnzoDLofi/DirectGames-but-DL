@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Host adapter for ZeroFG 1.3.0. The vendored engine remains unmodified.
+// Host adapter for ZeroFG 1.4.0. The vendored engine remains unmodified.
 #include <cstdint>
 #include <type_traits>
 #include <vulkan/vulkan.h>

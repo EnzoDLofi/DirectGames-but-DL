@@ -138,7 +138,7 @@ fn build_wfg(manifest: &Path, winlator: &Path) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-/// Build ZeroFG 1.3.0 from vendored source and shipped SPIR-V.
+/// Build ZeroFG 1.4.0 from vendored source and shipped SPIR-V.
 fn build_zerofg(manifest: &Path) -> Result<(), Box<dyn Error>> {
     let root=manifest.join("third_party/zerofg"); let src=root.join("src"); let shaders=root.join("shaders/prebuilt/rc3");
     // Watch the vendored trees, not only the translation units: edits to included private
