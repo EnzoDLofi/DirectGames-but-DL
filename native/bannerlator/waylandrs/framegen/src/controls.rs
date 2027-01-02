@@ -234,6 +234,9 @@ pub fn problem() -> i32 {
 /// `nativeFrameGenCapsReason`: why the LSFG gates fail, or "supported (…)"; "not probed"
 /// before the device is up.
 pub fn caps_reason() -> String {
+    if KIND.load(Ordering::SeqCst) == ENGINE_ZEROFG && DEV_READY.load(Ordering::SeqCst) && !caps_ok(ENGINE_ZEROFG) {
+        return "device lacks Vulkan features or storage-image support required by ZeroFG".to_owned();
+    }
     let g = lock(&CAPS_REASON);
     if g.is_empty() {
         "not probed".to_owned()

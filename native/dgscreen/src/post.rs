@@ -634,7 +634,7 @@ pub fn making() -> bool { bwl_framegen::controls::running().1 > 0 }
 pub fn problem() -> Option<String> {
     match bwl_framegen::controls::problem() {
         1 => Some(bwl_framegen::controls::caps_reason()),
-        2 => Some("it did not start".into()),
+        2 => Some("the selected frame-generation engine failed to start or became unavailable; see the game log for details".into()),
         _ => None,
     }
 }
