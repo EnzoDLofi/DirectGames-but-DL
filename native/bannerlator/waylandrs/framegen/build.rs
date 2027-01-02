@@ -150,6 +150,6 @@ fn build_zerofg(manifest: &Path) -> Result<(), Box<dyn Error>> {
         println!("cargo:rerun-if-changed={}", f.display());
     }
     cc::Build::new().cpp(true).cpp_link_stdlib("c++_static").std("c++20").file(src.join("zerofg.cc")).file(src.join("df/df_context.cc")).file(src.join("hud/hud_layer.cc")).file(manifest.join("src/zerofg_ffi.cc")).include(root.join("include")).include(&src).include(src.join("df")).include(src.join("hud")).include(&shaders).flag("-fvisibility=hidden").flag("-w").warnings(false).compile("bwl_zerofg");
-    println!("cargo:rustc-link-lib=static=c++abi");
+    println!("cargo:rustc-link-lib=static:-bundle=c++abi");
     Ok(())
 }
